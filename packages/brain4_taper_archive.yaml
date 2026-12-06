@@ -1,0 +1,50 @@
+# brain4_taper_archive.yaml
+# -----------------------------------------------------------------------------
+# Banks paired (SoC, charge power) samples into the dedicated MariaDB table
+# `brain4_taper_archive` so the paired-carry design's P10-by-5%-SoC-bin charge
+# taper table survives the recorder's states purge.
+#
+# Engine: /config/scripts/brain4_taper_archive.py — harvests active-charge state
+# changes from the recorder since its own watermark, so one periodic run captures
+# full state resolution without a fast-firing automation. Idempotent via
+# UNIQUE(sample_ts) + INSERT IGNORE.
+#
+# Why: a causal replay needs a taper table built only from data preceding each
+# decision cursor. At purge_keep_days 30 the only cursor that could satisfy a
+# 30-day pre-decision requirement is today, leaving no replay window after it.
+# See docs/brain_v4/paired-carry-causal-gate-status-20260807.md.
+#
+# Shadow-only: this writes one dedicated table and nothing else. No entity, no
+# decision path, no actuator.
+# -----------------------------------------------------------------------------
+
+brain4_taper_archive:
+  shell_command:
+    brain4_taper_archive: "python3 /config/scripts/brain4_taper_archive.py"
+
+  automation:
+    - id: brain4_taper_archive_tick
+      alias: "Brain4 - archive charge taper inputs (15 min)"
+      description: >
+        Harvest active-charge (SoC, charge kW) pairs from the recorder into the
+        brain4_taper_archive table every 15 minutes and once at startup. The
+        first run backfills whatever the recorder still retains. Idempotent.
+      mode: single
+      max_exceeded: silent
+      triggers:
+        - trigger: time_pattern
+          minutes: "/15"
+        - trigger: homeassistant
+          event: start
+      conditions: []
+      actions:
+        - action: shell_command.brain4_taper_archive
+          response_variable: taper_result
+        - if:
+            - condition: template
+              value_template: "{{ taper_result.returncode | default(1) != 0 }}"
+          then:
+            - action: logbook.log
+              data:
+                name: "Brain4 taper archive"
+                message: "archiver FAILED rc={{ taper_result.returncode }} {{ taper_result.stderr | default('') }}"

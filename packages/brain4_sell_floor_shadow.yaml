@@ -1,0 +1,278 @@
+# /config/packages/brain4_sell_floor_shadow.yaml
+# ─────────────────────────────────────────────────────────────────────────────
+# Brain4 sell gate 2 — LIVE INPUTS since Task 486 Phase B cutover (2026-11-16).
+# Built as a shadow (Phase A, 2026-11-15); names keep the _shadow suffix to
+# preserve history. brain4_economics.yaml now reads:
+#   sensor.brain4_sell_floor_soc_shadow           -> sensor.brain4_sell_floor_soc
+#   sensor.brain4_expected_replacement_price_shadow -> sensor.brain4_replacement_risk_acceptable
+# (feeds_decision: true on those and their inputs). The risk-acceptable and
+# gate2 verdict sensors below remain comparison-only (feeds_decision: false).
+# Removing this file now makes economics fall back to the previous formulas.
+#
+# Approved design: docs/brain_v4/refill-point-and-sell-floor-decision-20261115.md
+#   1. Night (residual-draw) sell floor: reserve = max(residual draw to dawn,
+#      live overnight_required) + safety - today's remaining solar, never below
+#      15 % of capacity. The residual draw comes from
+#      /config/scripts/brain4_residual_draw_profile.py (recorder, last 7 usable
+#      nights, per half-hour clock time; p75 once 7 nights exist, else median).
+#      Version 2 (2026-11-16): draw = max(house load - PV - EV to dawn, SoC drop
+#      net of Force Discharge export), so nights with sales or Force Charges are
+#      measured, not excluded.
+#   2. Sell-relative refill point: the replacement price is taken from the
+#      earliest forecast import slot at or below
+#      min(0.30, sell_now * rte - spread - friction) — any slot that makes the
+#      round trip pay — instead of the earliest slot <= buy_limit. The price is
+#      the chronological mean of the 3 h window after that slot, exactly as the
+#      live expected_replacement_price computes it (15 min back-off included).
+#
+# Fail direction: if the profile is unavailable the floor falls back to the live
+# overnight model + safety; if no refill slot qualifies the replacement price
+# falls back to the current import price (blocks selling). Same as live.
+#
+# Kill switch / removal: delete this file and reload template entities. No
+# helpers, no automations that act, no actuator writes.
+#
+# Phase B (cutover) will point sensor.brain4_sell_floor_soc and
+# sensor.brain4_expected_replacement_price at this logic in brain4_economics.yaml
+# after 2-3 evenings of agreement with the replay and no dawn SoC below 15 %.
+# ─────────────────────────────────────────────────────────────────────────────
+brain4_sell_floor_shadow:
+  command_line:
+    - sensor:
+        name: "Brain4 Residual Draw Profile"
+        unique_id: brain4_residual_draw_profile
+        command: "python3 /config/scripts/brain4_residual_draw_profile.py"
+        command_timeout: 60
+        scan_interval: 1800
+        # State = clean nights used (always numeric). The per-slot draw lives in
+        # the `profile` attribute; the reserve template reads only that.
+        value_template: "{{ value_json.state | int(0) }}"
+        json_attributes:
+          - error
+          - median_now
+          - p75_now
+          - n_now
+          - slot
+          - capacity_kwh
+          - profile
+          - nights_used
+          - nights_excluded
+          - night_detail
+          - method
+          - computed_at
+
+  template:
+    - sensor:
+        # ── 1. Night floor ───────────────────────────────────────────────────
+        - name: "Brain4 Residual Draw Reserve kWh Shadow"
+          unique_id: brain4_residual_draw_reserve_kwh_shadow
+          unit_of_measurement: "kWh"
+          state_class: measurement
+          state: >
+            {% set prof = state_attr('sensor.brain4_residual_draw_profile', 'profile') or {} %}
+            {% set slot = now().strftime('%H:') ~ ('30' if now().minute >= 30 else '00') %}
+            {% set row = prof.get(slot) %}
+            {% set live_night = states('sensor.brain4_overnight_required_kwh') | float(none) %}
+            {% set safety = states('input_number.brain4_safety_buffer_kwh') | float(1.5) %}
+            {% set solar = states('sensor.brain4_today_remaining_solar_kwh') | float(0) %}
+            {% set cap = states('input_number.brain4_battery_capacity_kwh') | float(40.32) %}
+            {% set hard_min = 0.15 * cap %}
+            {# live overnight_required already includes the safety buffer; strip it so
+               the two terms compare like for like, then add it back once. #}
+            {% set live_draw = (live_night - safety) if live_night is not none else none %}
+            {% if row is not none and (row.n | int(0)) >= 3 %}
+              {% set stat = (row.p75 if (row.n | int(0)) >= 7 else row.median) | float(0) %}
+              {% set draw = [stat, live_draw if live_draw is not none else 0] | max %}
+            {% elif live_draw is not none %}
+              {% set draw = live_draw %}
+            {% else %}
+              {% set draw = none %}
+            {% endif %}
+            {% if draw is none %}
+              unavailable
+            {% else %}
+              {{ ([draw + safety - solar, hard_min] | max) | round(2) }}
+            {% endif %}
+          attributes:
+            feeds_decision: true
+            slot: "{{ now().strftime('%H:') ~ ('30' if now().minute >= 30 else '00') }}"
+            profile_row: >
+              {% set prof = state_attr('sensor.brain4_residual_draw_profile', 'profile') or {} %}
+              {{ prof.get(now().strftime('%H:') ~ ('30' if now().minute >= 30 else '00')) }}
+            source: >
+              {% set prof = state_attr('sensor.brain4_residual_draw_profile', 'profile') or {} %}
+              {% set row = prof.get(now().strftime('%H:') ~ ('30' if now().minute >= 30 else '00')) %}
+              {% set live_night = states('sensor.brain4_overnight_required_kwh') | float(none) %}
+              {% if row is not none and (row.n | int(0)) >= 7 %}max(p75_profile, live_overnight)
+              {% elif row is not none and (row.n | int(0)) >= 3 %}max(median_profile, live_overnight)
+              {% elif live_night is not none %}live_overnight_only
+              {% else %}unavailable{% endif %}
+            live_overnight_required_kwh: "{{ states('sensor.brain4_overnight_required_kwh') }}"
+            today_remaining_solar_kwh: "{{ states('sensor.brain4_today_remaining_solar_kwh') }}"
+            live_day_reserve_kwh: "{{ states('sensor.brain4_dynamic_reserve_floor_kwh') }}"
+
+        - name: "Brain4 Sell Floor SoC Shadow"
+          unique_id: brain4_sell_floor_soc_shadow
+          unit_of_measurement: "%"
+          state: >
+            {% set reserve = states('sensor.brain4_residual_draw_reserve_kwh_shadow') | float(none) %}
+            {% if reserve is none %}
+              unavailable
+            {% else %}
+              {% set cap = states('input_number.brain4_battery_capacity_kwh') | float(40.32) %}
+              {% set fox_floor = states('number.fox_min_soc_on_grid') | float(10) %}
+              {% set buffer = states('input_number.brain4_sell_buffer_soc') | float(10) %}
+              {{ ((reserve / cap) * 100 + fox_floor) | round(0) + buffer }}
+            {% endif %}
+          attributes:
+            feeds_decision: true
+            live_sell_floor_soc: "{{ states('sensor.brain4_sell_floor_soc') }}"
+            delta_vs_live_pp: >
+              {% set a = states('sensor.brain4_sell_floor_soc_shadow') | float(none) %}
+              {% set b = states('sensor.brain4_sell_floor_soc') | float(none) %}
+              {{ (a - b) | round(0) if a is not none and b is not none else none }}
+
+        # ── 2. Sell-relative refill point ────────────────────────────────────
+        - name: "Brain4 Hours Until Refill Shadow"
+          unique_id: brain4_hours_until_refill_shadow
+          unit_of_measurement: "h"
+          state_class: measurement
+          state: >
+            {% set slots = state_attr('sensor.amber_general_forecast', 'forecasts') or [] %}
+            {% set sell = states('sensor.amber_feed_in_price') | float(0) %}
+            {% set rte = states('input_number.brain4_round_trip_efficiency') | float(0.88) %}
+            {% set spread = states('input_number.brain4_min_profitable_spread') | float(0.03) %}
+            {% set friction = states('input_number.brain4_battery_friction_aud_per_kwh') | float(0) %}
+            {% set limit = [0.30, sell * rte - spread - friction] | min %}
+            {% set max_h = states('input_number.brain4_max_refill_horizon_h') | float(24) %}
+            {% set ns = namespace(hours=max_h) %}
+            {% for s in slots %}
+              {% set price = s.per_kwh | default(999) | float(999) %}
+              {% set t = as_datetime(s.nem_date | default(s.start_time | default(none))) %}
+              {% if t and price <= limit %}
+                {% set h = ((as_timestamp(t) - as_timestamp(now())) / 3600) %}
+                {% if h >= 0 and h < ns.hours %}
+                  {% set ns.hours = h %}
+                {% endif %}
+              {% endif %}
+            {% endfor %}
+            {{ ns.hours | round(2) }}
+          attributes:
+            feeds_decision: true
+            limit_used: >
+              {% set sell = states('sensor.amber_feed_in_price') | float(0) %}
+              {% set rte = states('input_number.brain4_round_trip_efficiency') | float(0.88) %}
+              {% set spread = states('input_number.brain4_min_profitable_spread') | float(0.03) %}
+              {% set friction = states('input_number.brain4_battery_friction_aud_per_kwh') | float(0) %}
+              {{ ([0.30, sell * rte - spread - friction] | min) | round(4) }}
+            refill_at: >
+              {% set slots = state_attr('sensor.amber_general_forecast', 'forecasts') or [] %}
+              {% set sell = states('sensor.amber_feed_in_price') | float(0) %}
+              {% set rte = states('input_number.brain4_round_trip_efficiency') | float(0.88) %}
+              {% set spread = states('input_number.brain4_min_profitable_spread') | float(0.03) %}
+              {% set friction = states('input_number.brain4_battery_friction_aud_per_kwh') | float(0) %}
+              {% set limit = [0.30, sell * rte - spread - friction] | min %}
+              {% set max_h = states('input_number.brain4_max_refill_horizon_h') | float(24) %}
+              {% set ns = namespace(hours=max_h, t=none, p=none) %}
+              {% for s in slots %}
+                {% set price = s.per_kwh | default(999) | float(999) %}
+                {% set t = as_datetime(s.nem_date | default(s.start_time | default(none))) %}
+                {% if t and price <= limit %}
+                  {% set h = ((as_timestamp(t) - as_timestamp(now())) / 3600) %}
+                  {% if h >= 0 and h < ns.hours %}
+                    {% set ns.hours = h %}{% set ns.t = t %}{% set ns.p = price %}
+                  {% endif %}
+                {% endif %}
+              {% endfor %}
+              {{ (ns.t.strftime('%a %H:%M') ~ ' @ ' ~ (ns.p | round(4))) if ns.t else 'none within horizon' }}
+            live_hours_until_refill: "{{ states('sensor.brain4_hours_until_refill') }}"
+
+        - name: "Brain4 Expected Replacement Price Shadow"
+          unique_id: brain4_expected_replacement_price_shadow
+          unit_of_measurement: "$/kWh"
+          state: >
+            {% set fc = state_attr('sensor.amber_general_forecast', 'forecasts') or [] %}
+            {% set cap = states('input_number.brain4_replacement_horizon_hours') | float(24) %}
+            {% set refill_h = states('sensor.brain4_hours_until_refill_shadow') | float(0) %}
+            {% set window = states('input_number.brain4_replacement_refill_window_hours') | float(3) %}
+            {% set start_h = [refill_h, cap] | min %}
+            {% set end_h = [refill_h + window, cap] | min %}
+            {% set nowt = now() %}
+            {% set w_start = nowt + timedelta(hours=start_h) - timedelta(minutes=15) %}
+            {% set w_end = nowt + timedelta(hours=end_h) %}
+            {% set ns = namespace(prices=[]) %}
+            {% for f in fc %}
+              {% set t = as_datetime(f.nem_date) %}
+              {% if t and t >= w_start and t <= w_end %}
+                {% set ns.prices = ns.prices + [f.per_kwh | float(999)] %}
+              {% endif %}
+            {% endfor %}
+            {% if ns.prices | length == 0 %}
+              {{ states('sensor.amber_general_price') | float(999) }}
+            {% else %}
+              {{ (ns.prices | sum / ns.prices | length) | round(4) }}
+            {% endif %}
+          attributes:
+            feeds_decision: true
+            hours_until_refill_shadow: "{{ states('sensor.brain4_hours_until_refill_shadow') }}"
+            live_expected_replacement_price: "{{ states('sensor.brain4_expected_replacement_price') }}"
+            refill_window: >
+              {% set cap = states('input_number.brain4_replacement_horizon_hours') | float(24) %}
+              {% set refill_h = states('sensor.brain4_hours_until_refill_shadow') | float(0) %}
+              {% set window = states('input_number.brain4_replacement_refill_window_hours') | float(3) %}
+              {% set s = now() + timedelta(hours=[refill_h, cap] | min) %}
+              {% set e = now() + timedelta(hours=[refill_h + window, cap] | min) %}
+              {{ s.strftime('%a %H:%M') }} -> {{ e.strftime('%a %H:%M') }}
+
+        - name: "Brain4 Replacement Risk Acceptable Shadow"
+          unique_id: brain4_replacement_risk_acceptable_shadow
+          state: >
+            {% set sell_price = states('sensor.amber_feed_in_price') | float(0) %}
+            {% set req = states('sensor.brain4_required_profitable_sell_price') | float(999) %}
+            {% set margin = states('input_number.brain4_replacement_margin') | float(0.05) %}
+            {% set replacement = states('sensor.brain4_expected_replacement_price_shadow') | float(999) %}
+            {% set rte = states('input_number.brain4_round_trip_efficiency') | float(0.88) %}
+            {% set friction = states('input_number.brain4_battery_friction_aud_per_kwh') | float(0) %}
+            {% set replacement_true_cost = ((replacement / rte) + friction) if rte > 0 else 999 %}
+            {{ sell_price >= req and sell_price >= (replacement_true_cost + margin) }}
+          attributes:
+            feeds_decision: false
+            sell_price_needed: >
+              {% set margin = states('input_number.brain4_replacement_margin') | float(0.05) %}
+              {% set replacement = states('sensor.brain4_expected_replacement_price_shadow') | float(999) %}
+              {% set rte = states('input_number.brain4_round_trip_efficiency') | float(0.88) %}
+              {% set friction = states('input_number.brain4_battery_friction_aud_per_kwh') | float(0) %}
+              {{ (((replacement / rte) + friction + margin) | round(4)) if rte > 0 else 999 }}
+            live_risk_acceptable: "{{ states('sensor.brain4_replacement_risk_acceptable') }}"
+
+        # ── 3. One-line verdict for the soak ─────────────────────────────────
+        - name: "Brain4 Sell Gate2 Shadow"
+          unique_id: brain4_sell_gate2_shadow
+          icon: mdi:flask-outline
+          state: >
+            {% set sell = states('sensor.amber_feed_in_price') | float(0) %}
+            {% set soft = states('input_number.brain4_sell_soft_limit') | float(0.15) %}
+            {% set soc = states('sensor.brain4_fast_soc_pct') | float(-1) %}
+            {% set floor = states('sensor.brain4_sell_floor_soc_shadow') | float(none) %}
+            {% set risk = is_state('sensor.brain4_replacement_risk_acceptable_shadow', 'True') %}
+            {% if floor is none or soc < 0 %}invalid_input
+            {% elif sell < soft %}blocked_price
+            {% elif soc <= floor %}blocked_floor
+            {% elif not risk %}blocked_risk
+            {% else %}would_sell{% endif %}
+          attributes:
+            feeds_decision: false
+            sell_price: "{{ states('sensor.amber_feed_in_price') }}"
+            soc: "{{ states('sensor.brain4_fast_soc_pct') }}"
+            shadow_floor: "{{ states('sensor.brain4_sell_floor_soc_shadow') }}"
+            live_floor: "{{ states('sensor.brain4_sell_floor_soc') }}"
+            shadow_replacement: "{{ states('sensor.brain4_expected_replacement_price_shadow') }}"
+            live_replacement: "{{ states('sensor.brain4_expected_replacement_price') }}"
+            shadow_risk_ok: "{{ states('sensor.brain4_replacement_risk_acceptable_shadow') }}"
+            live_risk_ok: "{{ states('sensor.brain4_replacement_risk_acceptable') }}"
+            live_reason: "{{ states('sensor.brain4_reason') }}"
+            sellable_kwh_shadow: >
+              {% set soc = states('sensor.brain4_fast_soc_pct') | float(0) %}
+              {% set floor = states('sensor.brain4_sell_floor_soc_shadow') | float(100) %}
+              {% set cap = states('input_number.brain4_battery_capacity_kwh') | float(40.32) %}
+              {{ ([(soc - floor) / 100 * cap, 0] | max) | round(2) }}

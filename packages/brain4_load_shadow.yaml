@@ -1,0 +1,262 @@
+brain4_load_shadow:
+  # ────────────────────────────────────────────────────────────────────
+  # Brain4 overnight LOAD model — live input since 2026-07-24.
+  # The historical shadow name is retained. brain4_shadow.yaml consumes this
+  # projection only when ev_subtracted is true; otherwise it uses its fallback.
+  # This package computes/refreshes a sensor and has no actuator writer.
+  #
+  # THE TWO DEFECTS THIS SHADOWS (both understate; both worst in early evening)
+  #
+  #   (1) SAWTOOTH MEAN. The live load term is
+  #       sensor.house_overnight_energy_avg_7d_clamped, a `statistics` sensor
+  #       (state_characteristic: mean, configuration.yaml:457) over
+  #       sensor.house_energy_night — a utility_meter that RESETS DAILY.
+  #       Time-averaging a resetting counter gives ~half the true nightly
+  #       total: it reads 5.5 kWh while the meter's own last_period is 8.0.
+  #       It is not an average of nightly energy, it is the mean height of a
+  #       sawtooth.
+  #
+  #   (2) WINDOW MISMATCH. That figure covers only the `night` TARIFF window,
+  #       which excludes the evening peak — yet it is applied to
+  #       hours_until_dawn, which at 17:45 spans the whole evening peak. The
+  #       scaling term night_frac = min(hrs/10, 1) is capped at 1, so it never
+  #       scales UP for a horizon longer than 10 h.
+  #
+  #   Measured hour-of-day load: ~0.56 kW at 03:00 vs ~1.5 kW at 18:00. One
+  #   flat scalar cannot represent both, which is why the fix is a profile.
+  #
+  # WHY THIS MATTERS MORE THAN IT LOOKS: the phantom EV reserve in
+  # overnight_required (it reserves for a charge the EV guard will not deliver
+  # overnight) is currently ~the same size as this understatement, and the two
+  # cancel. Removing the EV phantom FIRST would unmask this and run the
+  # battery to floor overnight. Fix the load model before the EV term.
+  #
+  # Engine: /config/scripts/brain4_load_profile.py (median hour-of-day profile
+  # from recorder long-term statistics, integrated across the real horizon).
+  #
+  # EV DECONTAMINATION (2026-07-23, Step 2 of the cutover plan): the engine now
+  # subtracts a conservative LOWER-BOUND of Tesla draw from each matched hourly
+  # sample (TeslaMate hourly-mean amps x 0.190 kW/A — below the 196 V minimum
+  # observed during real charging), EXCLUDES samples with no matched EV
+  # telemetry (never zero-fills), and only reports `ev_subtracted: true` when
+  # every hour-of-day bucket holds >= 5 matched days. On gate failure it falls
+  # back to the raw all-samples profile (pre-2026-07-23 behaviour) and flags
+  # `ev_subtracted: false`. ANY live consumer (Phase B cutover, Step 3) must
+  # require `ev_subtracted == true` before trusting projected_kwh — this is what
+  # resolves the double-count warning above (the live EV term stays; the
+  # profile no longer secretly contains the car).
+  # ────────────────────────────────────────────────────────────────────
+
+  command_line:
+    - sensor:
+        name: "Brain4 Shadow Overnight Load"
+        unique_id: brain4_shadow_overnight_load
+        # NIGHT WINDOW (Phase 0, 2026-07-20) is computed by the two template
+        # sensors below, NOT inline here. The command template is kept to a
+        # single line with nothing but substitutions.
+        #
+        # ⚠️ WHY: a first attempt put the sun.sun arithmetic inline as a
+        # multi-line {% if %}/{% elif %} block in this folded (`>-`) scalar. In a
+        # YAML FOLDED scalar, lines indented MORE than the first line keep their
+        # newlines rather than being folded to spaces -- so the rendered command
+        # carried embedded newlines and the sensor silently produced no value at
+        # all: entity registered on the command_line platform, no attributes, no
+        # log line, never updated. Rendering via /api/template did NOT show it
+        # (that endpoint strips), and the command ran perfectly by hand. Same
+        # family as the shell_command whitespace trap in the runbook: keep
+        # command scalars trivial and put logic in template sensors, where it is
+        # also observable in the UI and testable on its own.
+        #
+        # ⚠️ STARTUP RACE (found 2026-07-20 on the first reload after the above
+        # was introduced): command_line fired before the two template sensors had
+        # values, so `| float(12)` / `| float(0)` silently supplied a plausible
+        # 12 h window and the sensor published a confidently wrong number for a
+        # full scan_interval (15 min). The defaults are now impossible sentinels
+        # (-1) that the script rejects, AND `availability` prevents publishing
+        # a usable state until both window sensors are real. A VALID default
+        # value is indistinguishable from a real reading -- make fallbacks fail
+        # loud, not plausible.
+        command: >-
+          python3 /config/scripts/brain4_load_profile.py --hours {{ states('sensor.brain4_night_window_hours') | float(-1) }} --start-offset-h {{ states('sensor.brain4_night_window_offset_h') | float(-1) }}
+        availability: >-
+          {{ states('sensor.brain4_night_window_hours') | float(-1) > 0
+             and states('sensor.brain4_night_window_offset_h') | float(-1) >= 0 }}
+        unit_of_measurement: "kWh"
+        scan_interval: 900
+        command_timeout: 60
+        # Shadow: fail LOUD (unknown), never substitute a plausible number.
+        value_template: >-
+          {% set p = value_json.get('projected_kwh') %}
+          {{ p if p is not none else 'unknown' }}
+        json_attributes:
+          - projected_kwh_mean
+          - hours
+          - start_offset_h
+          - start_hour
+          - hours_covered
+          - samples_min
+          - method
+          - source
+          # EV decontamination fields (2026-07-23). ev_subtracted is the gate
+          # every live consumer must check; the rest are evidence/observability.
+          - ev_subtracted
+          - ev_kwh_removed
+          - ev_coverage_pct
+          - excluded_samples
+          - ev_comparator_kwh
+          - ev_removal_ratio
+          - ratio_ok
+          - matched_days_min
+          - error
+          - profile_kw_median
+
+  # A first scan can precede template initialisation. Recover as soon as the
+  # inputs and command sensor have become ready, rather than waiting for the
+  # 900 s poll.
+  # The startup trigger covers inputs already ready when triggers attach.
+  # The template trigger covers delayed readiness, including after the bounded
+  # startup wait expires. Numeric minute updates keep it true and do not fire.
+  automation:
+    - id: brain4_overnight_load_refresh_when_ready
+      alias: "Brain4 - refresh overnight load when inputs become ready"
+      mode: single
+      max_exceeded: silent
+      triggers:
+        - trigger: homeassistant
+          event: start
+        - trigger: template
+          value_template: >-
+            {{ states('sensor.brain4_night_window_hours') | float(-1) > 0
+               and 0 <= states('sensor.brain4_night_window_offset_h') | float(-1) <= 24 }}
+        - trigger: state
+          entity_id: sensor.brain4_shadow_overnight_load
+          to:
+            - unknown
+            - unavailable
+      actions:
+        - wait_template: >-
+            {{ states('sensor.brain4_night_window_hours') | float(-1) > 0
+               and 0 <= states('sensor.brain4_night_window_offset_h') | float(-1) <= 24 }}
+          timeout: "00:02:00"
+          continue_on_timeout: false
+        - condition: template
+          value_template: >-
+            {{ states('sensor.brain4_shadow_overnight_load') in ['unknown', 'unavailable'] }}
+        - action: homeassistant.update_entity
+          target:
+            entity_id: sensor.brain4_shadow_overnight_load
+
+  template:
+    - sensor:
+        # ── NIGHT WINDOW ────────────────────────────────────────────────
+        # The coming night, from sun.sun:
+        #   daytime  -> opens at sunset, length = sunset -> sunrise
+        #   night    -> opens now,       length = now    -> sunrise
+        # The +1 h on sunrise mirrors brain4_hours_until_dawn's own fudge (PV is
+        # still trivial in the first hour after sunrise) so the shadow and the
+        # live figure stay measured over comparable horizons.
+        - name: "Brain4 Night Window Offset h"
+          unique_id: brain4_night_window_offset_h
+          unit_of_measurement: "h"
+          state: >
+            {% set nr = as_timestamp(state_attr('sun.sun','next_rising') or 0) + 3600 %}
+            {% set ns = as_timestamp(state_attr('sun.sun','next_setting') or 0) %}
+            {% set t = as_timestamp(now()) %}
+            {% set daytime = ns > 0 and nr > t and ns < nr %}
+            {{ ([(ns - t) / 3600, 0] | max) | round(3) if daytime else 0 }}
+
+        - name: "Brain4 Night Window Hours"
+          unique_id: brain4_night_window_hours
+          unit_of_measurement: "h"
+          state: >
+            {% set nr = as_timestamp(state_attr('sun.sun','next_rising') or 0) + 3600 %}
+            {% set ns = as_timestamp(state_attr('sun.sun','next_setting') or 0) %}
+            {% set t = as_timestamp(now()) %}
+            {% if nr <= t or ns <= 0 %}
+              12
+            {% elif ns < nr %}
+              {{ ((nr - ns) / 3600) | round(3) }}
+            {% else %}
+              {{ ((nr - t) / 3600) | round(3) }}
+            {% endif %}
+          attributes:
+            regime: >
+              {% set nr = as_timestamp(state_attr('sun.sun','next_rising') or 0) + 3600 %}
+              {% set ns = as_timestamp(state_attr('sun.sun','next_setting') or 0) %}
+              {% set t = as_timestamp(now()) %}
+              {{ 'daytime_awaiting_sunset' if (ns > 0 and nr > t and ns < nr) else 'night_in_progress' }}
+
+        - name: "Brain4 Shadow Overnight Required kWh"
+          unique_id: brain4_shadow_overnight_required_kwh
+          unit_of_measurement: "kWh"
+          state: >
+            {% set load = states('sensor.brain4_shadow_overnight_load') | float(-1) %}
+            {% if load < 0 %}
+              unknown
+            {% else %}
+              {# The EV term is DERIVED from the live sensor's own attributes
+                 rather than reimplemented here. brain4_shadow.yaml already
+                 carries twin decision/reason templates that must be kept in
+                 sync by hand; duplicating the EV sizing logic a third time
+                 would add another drift surface. Deriving it means this
+                 shadow differs from live in exactly ONE term — the load. #}
+              {% set live = states('sensor.brain4_overnight_required_kwh') | float(0) %}
+              {% set live_load = state_attr('sensor.brain4_overnight_required_kwh', 'overnight_energy_kwh') | float(0) %}
+              {% set safety = state_attr('sensor.brain4_overnight_required_kwh', 'safety_buffer_kwh') | float(1.5) %}
+              {% set ev = [live - live_load - safety, 0] | max %}
+              {{ (load + safety + ev) | round(2) }}
+            {% endif %}
+          attributes:
+            corrected_load_kwh: >
+              {{ states('sensor.brain4_shadow_overnight_load') | float(0) }}
+            live_load_kwh: >
+              {{ state_attr('sensor.brain4_overnight_required_kwh', 'overnight_energy_kwh') | float(0) }}
+            load_understated_by_kwh: >
+              {% set c = states('sensor.brain4_shadow_overnight_load') | float(-1) %}
+              {% set l = state_attr('sensor.brain4_overnight_required_kwh', 'overnight_energy_kwh') | float(0) %}
+              {{ (c - l) | round(2) if c >= 0 else 'unknown' }}
+            ev_term_derived_kwh: >
+              {% set live = states('sensor.brain4_overnight_required_kwh') | float(0) %}
+              {% set ll = state_attr('sensor.brain4_overnight_required_kwh', 'overnight_energy_kwh') | float(0) %}
+              {% set sb = state_attr('sensor.brain4_overnight_required_kwh', 'safety_buffer_kwh') | float(1.5) %}
+              {{ [live - ll - sb, 0] | max | round(2) }}
+            hours_until_dawn: >
+              {{ states('sensor.brain4_hours_until_dawn') | float(0) }}
+
+        # House-only view: what the battery actually has to carry to dawn if the
+        # car draws nothing (which is the normal overnight case — the EV guard's
+        # cheap-grid line is 6c and overnight rarely goes near it).
+        - name: "Brain4 Shadow Overnight House Only kWh"
+          unique_id: brain4_shadow_overnight_house_only_kwh
+          unit_of_measurement: "kWh"
+          state: >
+            {% set load = states('sensor.brain4_shadow_overnight_load') | float(-1) %}
+            {% if load < 0 %}
+              unknown
+            {% else %}
+              {% set safety = state_attr('sensor.brain4_overnight_required_kwh', 'safety_buffer_kwh') | float(1.5) %}
+              {{ (load + safety) | round(2) }}
+            {% endif %}
+
+        - name: "Brain4 Shadow Overnight Gap kWh"
+          unique_id: brain4_shadow_overnight_gap_kwh
+          unit_of_measurement: "kWh"
+          state: >
+            {% set req = states('sensor.brain4_shadow_overnight_required_kwh') | float(-999) %}
+            {% set avail = states('sensor.brain4_overnight_available_kwh') | float(-999) %}
+            {% if req == -999 or avail == -999 %}
+              unknown
+            {% else %}
+              {{ (req - avail) | round(2) }}
+            {% endif %}
+          attributes:
+            live_gap_kwh: >
+              {{ states('sensor.brain4_overnight_gap_kwh') | float(0) }}
+            gap_understated_by_kwh: >
+              {% set sreq = states('sensor.brain4_shadow_overnight_required_kwh') | float(-999) %}
+              {% set lreq = states('sensor.brain4_overnight_required_kwh') | float(0) %}
+              {{ (sreq - lreq) | round(2) if sreq != -999 else 'unknown' }}
+            house_only_gap_kwh: >
+              {% set h = states('sensor.brain4_shadow_overnight_house_only_kwh') | float(-999) %}
+              {% set avail = states('sensor.brain4_overnight_available_kwh') | float(0) %}
+              {{ (h - avail) | round(2) if h != -999 else 'unknown' }}

@@ -1,0 +1,124 @@
+from typing import TYPE_CHECKING, override
+
+from ..light import (
+    ATTR_BRIGHTNESS,
+    ATTR_EFFECT,
+    ATTR_RGB_COLOR,
+    ATTR_TRANSITION,
+    MSL_LUMINANCE_MAX,
+    ColorMode,
+    LightBase,
+    brightness_to_native,
+    native_to_brightness,
+    native_to_rgb,
+    rgb_to_native,
+)
+from ..merossclient.device.handler import MappingParserHandler
+from ..merossclient.protocol import const as mc
+from ..sensor import SensorParser
+from .spray import Spray
+
+if TYPE_CHECKING:
+    from typing import Mapping
+
+    from ..helpers.device import MerossMessage
+    from ..merossclient.protocol import types as mt
+
+
+class DiffuserLight(LightBase):
+    """
+    light entity for Meross diffuser (MOD100)
+    """
+
+    if TYPE_CHECKING:
+        ns_value: mt.diffuser.Light
+        effect_list: list[str]
+
+    _INIT_effect_list = mc.DIFFUSER_LIGHT_MODE_LIST
+    _attr_supported_color_modes = {ColorMode.RGB}
+
+    @override
+    def __call__(self, payload: "mt.diffuser.Light", /):
+        # taken from https://github.com/bwp91/homebridge-meross/blob/latest/lib/device/diffuser.js
+        if self.ns_value != payload:
+            self.ns_value = payload
+            self.is_on = payload[mc.KEY_ONOFF]
+            self.brightness = native_to_brightness(payload[mc.KEY_LUMINANCE])
+            self.rgb_color = native_to_rgb(payload[mc.KEY_RGB])
+            mode = payload[mc.KEY_MODE]
+            if mode == mc.DIFFUSER_LIGHT_MODE_COLOR:
+                self.color_mode = ColorMode.RGB
+                self.effect = None
+            else:
+                self.color_mode = ColorMode.BRIGHTNESS
+                self.effect = self.effect_list[mode]
+            self.flush_state()
+
+    @override
+    async def async_turn_on(self, **kwargs):
+        self.cancel_callback(self._transition_callback)
+
+        _light = dict(self.ns_value)
+        _light[mc.KEY_ONOFF] = 1
+        if ATTR_TRANSITION in kwargs:
+            _t_duration = self._transition_setup(_light, kwargs)
+            if self._t_rgb_end:
+                _light[mc.KEY_MODE] = mc.DIFFUSER_LIGHT_MODE_COLOR
+            elif self._t_temp_end:
+                _light[mc.KEY_MODE] = mc.DIFFUSER_LIGHT_MODE_TEMPERATURE
+        else:
+            _t_duration = None
+            if ATTR_BRIGHTNESS in kwargs:
+                _light[mc.KEY_LUMINANCE] = brightness_to_native(kwargs[ATTR_BRIGHTNESS])
+            elif not _light.get(mc.KEY_LUMINANCE, 0):
+                _light[mc.KEY_LUMINANCE] = MSL_LUMINANCE_MAX
+            if ATTR_EFFECT in kwargs:
+                _light[mc.KEY_MODE] = self.effect_list.index(kwargs[ATTR_EFFECT])  # type: ignore
+            elif ATTR_RGB_COLOR in kwargs:
+                _light[mc.KEY_RGB] = rgb_to_native(kwargs[ATTR_RGB_COLOR])
+                _light[mc.KEY_MODE] = mc.DIFFUSER_LIGHT_MODE_COLOR
+
+        await self.async_request_parse(_light)
+        if _t_duration:
+            self._transition_schedule(_t_duration)
+
+    @override
+    async def async_turn_off(self, **kwargs):
+        await self.async_request_payload({mc.KEY_ONOFF: 0})
+        if self.is_on:
+            self.is_on = False
+            self.flush_state()
+
+
+class DiffuserSpray(Spray):
+
+    _INIT_options_map = {
+        mc.DIFFUSER_SPRAY_MODE_OFF: Spray._INIT_options_map[mc.SPRAY_MODE_OFF],
+        mc.DIFFUSER_SPRAY_MODE_ECO: Spray._INIT_options_map[mc.SPRAY_MODE_INTERMITTENT],
+        mc.DIFFUSER_SPRAY_MODE_FULL: Spray._INIT_options_map[mc.SPRAY_MODE_CONTINUOUS],
+    }
+
+
+class DiffuserSensor(MappingParserHandler):
+
+    if TYPE_CHECKING:
+        parser_defs: Mapping[str, MappingParserHandler.ParserType]  # type: ignore[override]
+
+    _INIT_parser_defs = {
+        mc.KEY_HUMIDITY: SensorParser.DEF(**SensorParser.HUMIDITY_ARGS),
+        mc.KEY_TEMPERATURE: SensorParser.DEF(
+            **(SensorParser.TEMPERATURE_ARGS | {"device_scale": 10})
+        ),
+    }
+
+    def _handle(self, message: "MerossMessage", /):
+        # We need to intercept here since this ns is not conforming to grammar rules (ns.key)
+        for key in self.parser_defs:
+            try:
+                self.parsers[key](message.payload[key])
+            except KeyError as ke:
+                if (ke.args[0] != key) or (key in self.parsers):
+                    raise
+                self.parsers[key] = self.parser_defs[key](
+                    None, self.parent, ns_value=message.payload[key][mc.KEY_VALUE]
+                )

@@ -1,0 +1,356 @@
+# /config/packages/brain4_replacement_v4_shadow.yaml
+# ─────────────────────────────────────────────────────────────────────────────
+# Step 6a — Jinja port of the minute-weighted replacement engine. SHADOW ONLY.
+# FEEDS NO LIVE DECISION OR ACTUATOR.
+#
+# WHY JINJA AND NOT THE PYTHON command_line SHADOW (Rich's call, 2026-07-31):
+# `expected_replacement_price` is decision-critical — it feeds the sell gate,
+# the replacement-risk gate and ev_protect. A command_line producer would import
+# the ledger's silent-death failure mode into that path (a dead producer keeps
+# serving its last good payload and is indistinguishable from a live one). A
+# template sensor has no producer to die: it either renders from live entity
+# state or it does not render at all.
+#
+# The Python engine (/config/scripts/brain4_replacement_engine.py, 139 oracle
+# and surface tests + full-July replay) remains the REFERENCE implementation. This template is
+# validated by parity against it, entity-for-entity, before any cutover — the
+# same "deploy side-by-side, verify parity, then repoint" method used for the v2
+# surplus repoint.
+#
+# ALGORITHM (identical to the engine):
+#   1. normalise every forecast slot to real minute boundaries (Amber starts
+#      intervals at :01 past) using start_time/end_time, NOT nem_date;
+#   2. reconstruct the in-flight interval, which Amber's forecasts array
+#      EXCLUDES, from the current-price entity;
+#   3. refill point = now if the current interval is already at/below buy_limit
+#      (v3 could never express this), else the earliest eligible future slot;
+#   4. window = [max(refill, now), refill + window_h], both capped at now + cap;
+#   5. clip every slot to the window, sort by (start, end), then sweep a
+#      frontier so overlapping/duplicate slots contribute NO new minutes;
+#   6. price = sum(minutes x price) / covered_minutes;
+#   7. coverage_ok = covered >= window_minutes - 5.
+#
+# THE WHOLE CALCULATION IS DONE ONCE, in `calc`, which returns a dict. Every
+# attribute reads from that dict. This is deliberate: recomputing the algorithm
+# per attribute is precisely the duplication that caused the 2026-07-17
+# decision/reason mirror drift, and this template is far too long to keep two
+# copies honest.
+#
+# ⛔⛔ SCOPE: PRICING ONLY. DO NOT REPOINT THE BRIDGE AT THIS REFILL POINT.
+# (External re-review 2026-07-31 16:20 — this is a proven cutover blocker, not a
+# theoretical concern.)
+#
+# This template computes its refill point INTERNALLY and deliberately does not
+# read `sensor.brain4_hours_until_refill`. That sensor must keep its current v3
+# semantics because the BRIDGE consumes it —
+# `sensor.brain4_bridge_required_kwh`, `sensor.brain4_bridge_available_kwh` and
+# `sensor.brain4_conservative_solar_until_refill_kwh` all multiply a load rate
+# by it.
+#
+# THE COUNTEREXAMPLE, from a full-July replay (permanent fixture in
+# test_brain4_replacement_engine.py):
+#   2026-07-17 13:01 AEST — current interval eligible at $0.11 vs a $0.20 limit.
+#   Refill horizon 24 h -> 0 h. Bridge required 79.5 kWh -> 1.5 kWh.
+#   Bridge status SHORT -> SURPLUS. A real BRIDGE_SHORT Force Charge recovery
+#   request would have been CANCELLED, at 50% SoC, mid-recovery.
+#
+# WHY: `hours_until_refill = 0` correctly answers "when does cheap energy
+# START" — which is what a pricing window needs. The bridge asks a different
+# question: "how long must the battery carry the house, and how much reserve
+# must be restored". As the reviewer put it: **arrival at a cheap interval is
+# the start of replenishment, not proof that replenishment is complete.** The
+# two answers coincided only while a refill was always in the future; once the
+# answer can legitimately be 0, the bridge's horizon collapses to nothing.
+#
+# A whole-path cutover therefore requires the bridge to be given its own
+# survival/recovery horizon (or hysteretic SHORT until the reserve gap closes),
+# and all 27 recorded natural BRIDGE_SHORT samples to replay with zero lost
+# recovery requests. Until then Step 6a is scoped to the replacement PRICE only
+# and the semantic split is deliberate and documented.
+#
+# ISOLATION — verify any time (must return NOTHING):
+#   grep -rn "brain4_replacement_v4" /config/packages/*.yaml /config/automations.yaml \
+#     | grep -v brain4_replacement_v4_shadow.yaml
+# Scope guard — this template must NEVER *use* the bridge's refill sensor.
+# The prose above mentions it deliberately, so the check must ignore comments:
+#   grep -vE '^\s*#' /config/packages/brain4_replacement_v4_shadow.yaml \
+#     | grep -n "brain4_hours_until_refill"
+#   (must return NOTHING)
+# ─────────────────────────────────────────────────────────────────────────────
+
+brain4_replacement_v4_shadow_pkg:
+  template:
+    - trigger:
+        - platform: state
+          entity_id:
+            - sensor.amber_general_forecast
+            - sensor.amber_general_price
+            - input_number.brain4_buy_limit
+            - input_number.brain4_replacement_refill_window_hours
+            - input_number.brain4_replacement_horizon_hours
+            - input_number.brain4_max_refill_horizon_h
+            - input_number.brain4_forecast_max_age_min
+            - input_number.brain4_data_max_age_min
+        - platform: time_pattern
+          minutes: "/1"
+        - platform: homeassistant
+          event: start
+      variables:
+        calc: >-
+          {% set fc = state_attr('sensor.amber_general_forecast', 'forecasts') or [] %}
+          {% set knob_ids = ['input_number.brain4_buy_limit',
+                             'input_number.brain4_replacement_refill_window_hours',
+                             'input_number.brain4_replacement_horizon_hours',
+                             'input_number.brain4_max_refill_horizon_h',
+                             'input_number.brain4_forecast_max_age_min',
+                             'input_number.brain4_data_max_age_min'] %}
+          {% set nk = namespace(valid=true, missing=[]) %}
+          {% for k in knob_ids %}
+            {% if not has_value(k) or (states(k) | float(-1e9)) <= -1e8 %}
+              {% set nk.valid = false %}
+              {% set nk.missing = nk.missing + [k] %}
+            {% endif %}
+          {% endfor %}
+          {% set buy_limit = states('input_number.brain4_buy_limit') | float(0.20) %}
+          {% set window_h = states('input_number.brain4_replacement_refill_window_hours') | float(3) %}
+          {% set cap_h = states('input_number.brain4_replacement_horizon_hours') | float(24) %}
+          {% set max_refill_h = states('input_number.brain4_max_refill_horizon_h') | float(24) %}
+          {% set max_age_s = (states('input_number.brain4_forecast_max_age_min') | float(180)) * 60 %}
+          {% set max_price_age_s = (states('input_number.brain4_data_max_age_min') | float(15)) * 60 %}
+          {% set cur_price = states('sensor.amber_general_price') | float(-999) %}
+          {% set price_ok = has_value('sensor.amber_general_price') and cur_price > -900 %}
+          {% set now_ts = as_timestamp(now()) %}
+          {% set fc_obj = states.sensor.amber_general_forecast %}
+          {% set fc_age = (now_ts - as_timestamp(fc_obj.last_updated)) if fc_obj else none %}
+          {% set fc_fresh = (fc_age is not none) and (fc_age <= max_age_s) %}
+          {% set pr_obj = states.sensor.amber_general_price %}
+          {% set pr_age = (now_ts - as_timestamp(pr_obj.last_updated)) if pr_obj else none %}
+          {% set pr_fresh = price_ok and (pr_age is not none) and (pr_age <= max_price_age_s) %}
+          {% set inputs_valid = nk.valid and price_ok %}
+          {% set ns = namespace(slots=[], invalid=0) %}
+          {% for f in fc %}
+            {% set p = f.per_kwh | default(-999) | float(-999) %}
+            {% set sr = f.start_time | default(none) %}
+            {% set er = f.end_time | default(none) %}
+            {% if p > -900 and sr and er %}
+              {% set sd = as_datetime(sr) %}
+              {% set ed = as_datetime(er) %}
+              {% if sd and ed %}
+                {% set st = ((as_timestamp(sd) / 60) | round | int) * 60 %}
+                {% set en = ((as_timestamp(ed) / 60) | round | int) * 60 %}
+                {% if en > st %}
+                  {% set ns.slots = ns.slots + [{'s': st, 'e': en, 'p': p}] %}
+                {% else %}
+                  {% set ns.invalid = ns.invalid + 1 %}
+                {% endif %}
+              {% else %}
+                {% set ns.invalid = ns.invalid + 1 %}
+              {% endif %}
+            {% else %}
+              {% set ns.invalid = ns.invalid + 1 %}
+            {% endif %}
+          {% endfor %}
+          {% if ns.slots | length == 0 %}
+            {{ {'ok': false, 'reason': 'no_valid_slots', 'price': none,
+                'coverage_ok': false, 'coverage_temporal_ok': false,
+                'forecast_fresh': fc_fresh, 'price_fresh': pr_fresh,
+                  'price_age_s': (pr_age | round(1)) if pr_age is not none else none,
+                  'max_price_age_s': max_price_age_s, 'inputs_valid': inputs_valid,
+                'missing_knobs': nk.missing,
+                'forecast_age_s': (fc_age | round(1)) if fc_age is not none else none,
+                'max_forecast_age_s': max_age_s,
+                'coverage_pct': 0, 'covered_min': 0,
+                'window_min': 0, 'slots_used': 0, 'slots_overlapping': 0,
+                'overlap_min': 0, 'overlap_conflicts': 0,
+                'slots_invalid': ns.invalid, 'bounded_by': 'none',
+                'hours_until_refill': none, 'refill_selector': 'none',
+                'current_interval_used': false, 'fallback_used': false} }}
+          {% else %}
+            {% set first_start = ns.slots | map(attribute='s') | list | min %}
+            {% set cur_dur = state_attr('sensor.amber_general_price', 'duration') | float(5) %}
+            {% set cur_start = first_start - ([cur_dur, 1] | max) * 60 %}
+            {% set cur_ok = (cur_price > -900) and (now_ts >= cur_start) and (now_ts < first_start) %}
+            {% set nsr = namespace(refill=none) %}
+            {% if cur_ok and cur_price <= buy_limit %}
+              {% set nsr.refill = now_ts %}
+              {% set selector = 'current_interval' %}
+            {% else %}
+              {% for s in ns.slots %}
+                {% if s.p <= buy_limit and s.e > now_ts %}
+                  {% set cand = [s.s, now_ts] | max %}
+                  {% if ((cand - now_ts) / 3600) <= max_refill_h %}
+                    {% if nsr.refill is none or cand < nsr.refill %}
+                      {% set nsr.refill = cand %}
+                    {% endif %}
+                  {% endif %}
+                {% endif %}
+              {% endfor %}
+              {% set selector = 'earliest_eligible' if nsr.refill is not none else 'capped' %}
+            {% endif %}
+            {% set refill_start = nsr.refill if nsr.refill is not none else (now_ts + max_refill_h * 3600) %}
+            {% set cap_end = now_ts + cap_h * 3600 %}
+            {% set w_start_raw = [refill_start, now_ts] | max %}
+            {% set w_end_raw = refill_start + window_h * 3600 %}
+            {% set w_end = [w_end_raw, cap_end] | min %}
+            {% set w_start = [w_start_raw, cap_end] | min %}
+            {% set bounded = 'cap' if (w_end_raw > cap_end or w_start_raw > cap_end) else 'refill+window' %}
+            {% set window_min = (w_end - w_start) / 60 %}
+            {% if window_min <= 0 %}
+              {{ {'ok': false, 'reason': 'degenerate_window', 'price': none,
+                  'coverage_ok': false, 'coverage_temporal_ok': false,
+                  'forecast_fresh': fc_fresh, 'price_fresh': pr_fresh,
+                  'price_age_s': (pr_age | round(1)) if pr_age is not none else none,
+                  'max_price_age_s': max_price_age_s, 'inputs_valid': inputs_valid,
+                  'missing_knobs': nk.missing,
+                  'forecast_age_s': (fc_age | round(1)) if fc_age is not none else none,
+                  'max_forecast_age_s': max_age_s,
+                  'coverage_pct': 0, 'covered_min': 0,
+                  'window_min': 0, 'slots_used': 0, 'slots_overlapping': 0,
+                  'overlap_min': 0, 'overlap_conflicts': 0,
+                  'slots_invalid': ns.invalid, 'bounded_by': bounded,
+                  'hours_until_refill': ((refill_start - now_ts) / 3600) | round(4),
+                  'refill_selector': selector,
+                  'current_interval_used': cur_ok, 'fallback_used': false} }}
+            {% else %}
+              {% set nsp = namespace(pool=[]) %}
+              {% for s in ns.slots %}
+                {% set cs = [s.s, w_start] | max %}
+                {% set ce = [s.e, w_end] | min %}
+                {% if ce > cs %}
+                  {% set nsp.pool = nsp.pool + [{'s': cs, 'e': ce, 'p': s.p}] %}
+                {% endif %}
+              {% endfor %}
+              {% if cur_ok %}
+                {% set cs = [cur_start, w_start] | max %}
+                {% set ce = [first_start, w_end] | min %}
+                {% if ce > cs %}
+                  {% set nsp.pool = nsp.pool + [{'s': cs, 'e': ce, 'p': cur_price}] %}
+                {% endif %}
+              {% endif %}
+              {% set ordered = nsp.pool | sort(attribute='e') | sort(attribute='s') %}
+              {% set nsu = namespace(cov=0.0, wgt=0.0, frontier=w_start, used=0,
+                                     overlap=0, ovmin=0.0, conflicts=0, segs=[]) %}
+              {% for c in ordered %}
+                {% set ov_end = [c.e, nsu.frontier] | min %}
+                {% if ov_end > c.s %}
+                  {% set nsu.ovmin = nsu.ovmin + ((ov_end - c.s) / 60) %}
+                  {% set nc = namespace(hit=false) %}
+                  {% for g in nsu.segs %}
+                    {% if (g.s < ov_end) and (g.e > c.s) and ((g.p - c.p) | abs > 1e-6) %}
+                      {% set nc.hit = true %}
+                    {% endif %}
+                  {% endfor %}
+                  {% if nc.hit %}
+                    {% set nsu.conflicts = nsu.conflicts + 1 %}
+                  {% endif %}
+                {% endif %}
+                {% set eff = [c.s, nsu.frontier] | max %}
+                {% if c.e > eff %}
+                  {% set m = (c.e - eff) / 60 %}
+                  {% set nsu.cov = nsu.cov + m %}
+                  {% set nsu.wgt = nsu.wgt + m * c.p %}
+                  {% set nsu.segs = nsu.segs + [{'s': eff, 'e': c.e, 'p': c.p}] %}
+                  {% set nsu.frontier = c.e %}
+                  {% set nsu.used = nsu.used + 1 %}
+                {% else %}
+                  {% set nsu.overlap = nsu.overlap + 1 %}
+                {% endif %}
+              {% endfor %}
+              {% set cov_temporal = nsu.cov > 0 and nsu.cov >= (window_min - 5) %}
+              {{ {'ok': nsu.cov > 0,
+                  'reason': ('no_coverage' if nsu.cov <= 0
+                             else ('insufficient_coverage' if not cov_temporal
+                             else ('inputs_invalid' if not inputs_valid
+                             else ('forecast_stale' if not fc_fresh
+                             else ('price_stale' if not pr_fresh
+                             else ('overlap_conflict' if nsu.conflicts > 0
+                             else 'ok')))))),
+                  'price': ((nsu.wgt / nsu.cov) | round(4)) if nsu.cov > 0 else none,
+                  'coverage_ok': (cov_temporal and fc_fresh and pr_fresh and inputs_valid and nsu.conflicts == 0),
+                  'coverage_temporal_ok': cov_temporal,
+                  'forecast_fresh': fc_fresh, 'price_fresh': pr_fresh,
+                  'price_age_s': (pr_age | round(1)) if pr_age is not none else none,
+                  'max_price_age_s': max_price_age_s,
+                  'inputs_valid': inputs_valid,
+                  'missing_knobs': nk.missing,
+                  'forecast_age_s': (fc_age | round(1)) if fc_age is not none else none,
+                  'max_forecast_age_s': max_age_s,
+                  'coverage_pct': ((nsu.cov / window_min * 100) | round(2)) if window_min > 0 else 0,
+                  'covered_min': nsu.cov | round(3),
+                  'window_min': window_min | round(3),
+                  'slots_used': nsu.used,
+                  'slots_overlapping': nsu.overlap,
+                  'overlap_min': nsu.ovmin | round(3),
+                  'overlap_conflicts': nsu.conflicts,
+                  'slots_invalid': ns.invalid,
+                  'bounded_by': bounded,
+                  'hours_until_refill': ((refill_start - now_ts) / 3600) | round(4),
+                  'refill_selector': selector,
+                  'current_interval_used': cur_ok,
+                  'fallback_used': false} }}
+            {% endif %}
+          {% endif %}
+      sensor:
+        - name: "Brain4 Replacement V4 Shadow"
+          unique_id: brain4_replacement_v4_shadow
+          unit_of_measurement: "$/kWh"
+          state: >-
+            {% set p = calc.price %}
+            {{ p if p is not none else 'unknown' }}
+          attributes:
+            shadow_only: true
+            feeds_decision: false
+            reason: "{{ calc.reason }}"
+            # coverage_ok is the COMBINED gate a consumer must read: temporal
+            # coverage AND fresh forecast AND valid inputs AND no conflicting
+            # overlap. The components are published separately so a false gate
+            # is always explainable from the payload alone.
+            coverage_ok: "{{ calc.coverage_ok }}"
+            coverage_temporal_ok: "{{ calc.coverage_temporal_ok }}"
+            forecast_fresh: "{{ calc.forecast_fresh }}"
+            price_fresh: "{{ calc.price_fresh }}"
+            price_age_s: "{{ calc.price_age_s }}"
+            max_price_age_s: "{{ calc.max_price_age_s }}"
+            inputs_valid: "{{ calc.inputs_valid }}"
+            missing_knobs: "{{ calc.missing_knobs }}"
+            forecast_age_s: "{{ calc.forecast_age_s }}"
+            max_forecast_age_s: "{{ calc.max_forecast_age_s }}"
+            overlap_min: "{{ calc.overlap_min }}"
+            overlap_conflicts: "{{ calc.overlap_conflicts }}"
+            coverage_pct: "{{ calc.coverage_pct }}"
+            covered_min: "{{ calc.covered_min }}"
+            window_min: "{{ calc.window_min }}"
+            slots_used: "{{ calc.slots_used }}"
+            slots_overlapping: "{{ calc.slots_overlapping }}"
+            slots_invalid: "{{ calc.slots_invalid }}"
+            bounded_by: "{{ calc.bounded_by }}"
+            hours_until_refill: "{{ calc.hours_until_refill }}"
+            refill_selector: "{{ calc.refill_selector }}"
+            current_interval_used: "{{ calc.current_interval_used }}"
+            # Live parity surfaces, so divergence from the reference Python
+            # engine and from the incumbent v3 is visible without a query.
+            #
+            # READ parity_delta_vs_engine TOGETHER WITH python_engine_age_min.
+            # A non-zero delta here is EXPECTED and is almost always a sampling
+            # artifact, not an algorithmic difference: this template renders
+            # every minute from live entity state, while the Python shadow runs
+            # every 5 min and reads the RECORDER, which lags further still. The
+            # two therefore price different instants, and the window slides
+            # continuously with now().
+            # Algorithmic parity was established the only way it can be — by
+            # rendering both at the SAME instant on the same inputs, which
+            # matched exactly on every field (price to 4dp, coverage, slot
+            # count, covered minutes, refill selector) across 3 consecutive
+            # runs. Treat a delta as suspicious only if it persists while
+            # python_engine_age_min is small.
+            python_engine_price: "{{ states('sensor.brain4_replacement_shadow') }}"
+            python_engine_age_min: "{{ states('sensor.brain4_replacement_shadow_age') }}"
+            parity_delta_vs_engine: >-
+              {% set a = calc.price %}
+              {% set b = states('sensor.brain4_replacement_shadow') | float(-999) %}
+              {{ ((a - b) | round(5)) if (a is not none and b > -900) else 'unknown' }}
+            live_v3_price: "{{ states('sensor.brain4_expected_replacement_price') }}"
+            delta_vs_v3: >-
+              {% set a = calc.price %}
+              {% set b = states('sensor.brain4_expected_replacement_price') | float(-999) %}
+              {{ ((a - b) | round(5)) if (a is not none and b > -900) else 'unknown' }}

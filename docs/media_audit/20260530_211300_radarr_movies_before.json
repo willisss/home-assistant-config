@@ -1,0 +1,5455 @@
+[
+  {
+    "title": "Wicked: For Good",
+    "originalTitle": "Wicked: For Good",
+    "originalLanguage": {
+      "id": 1,
+      "name": "English"
+    },
+    "alternateTitles": [
+      {
+        "sourceType": "tmdb",
+        "movieMetadataId": 1,
+        "title": "Wicked: Part Two",
+        "id": 1
+      },
+      {
+        "sourceType": "tmdb",
+        "movieMetadataId": 1,
+        "title": "Wicked: Parte 2",
+        "id": 2
+      },
+      {
+        "sourceType": "tmdb",
+        "movieMetadataId": 1,
+        "title": "מרשעת: חלק 2",
+        "id": 3
+      },
+      {
+        "sourceType": "tmdb",
+        "movieMetadataId": 1,
+        "title": "Злая: Часть вторая",
+        "id": 4
+      },
+      {
+        "sourceType": "tmdb",
+        "movieMetadataId": 1,
+        "title": "Malvada: Para Sempre",
+        "id": 5
+      },
+      {
+        "sourceType": "tmdb",
+        "movieMetadataId": 1,
+        "title": "魔法坏女巫2",
+        "id": 6
+      },
+      {
+        "sourceType": "tmdb",
+        "movieMetadataId": 1,
+        "title": "Zlica 2. dio",
+        "id": 7
+      },
+      {
+        "sourceType": "tmdb",
+        "movieMetadataId": 1,
+        "title": "Phù Thủy Xứ Oz: Phần 2",
+        "id": 8
+      },
+      {
+        "sourceType": "tmdb",
+        "movieMetadataId": 1,
+        "title": "Wicked: Pour de bon",
+        "id": 9
+      },
+      {
+        "sourceType": "tmdb",
+        "movieMetadataId": 1,
+        "title": "Злая: Навсегда",
+        "id": 10
+      },
+      {
+        "sourceType": "tmdb",
+        "movieMetadataId": 1,
+        "title": "Wicked 2",
+        "id": 11
+      },
+      {
+        "sourceType": "tmdb",
+        "movieMetadataId": 1,
+        "title": "Wicked: Parte II",
+        "id": 12
+      },
+      {
+        "sourceType": "tmdb",
+        "movieMetadataId": 1,
+        "title": "Wicked 2 - For Good",
+        "id": 13
+      },
+      {
+        "sourceType": "tmdb",
+        "movieMetadataId": 1,
+        "title": "Čarodejka: Druhá časť",
+        "id": 180
+      },
+      {
+        "sourceType": "tmdb",
+        "movieMetadataId": 1,
+        "title": "ウィキッド 永遠の約束",
+        "id": 235
+      }
+    ],
+    "secondaryYearSourceId": 0,
+    "sortTitle": "wicked for good",
+    "sizeOnDisk": 6588271266,
+    "status": "released",
+    "overview": "As an angry mob rises against the Wicked Witch, Glinda and Elphaba will need to come together one final time. With their singular friendship now the fulcrum of their futures, they will need to truly see each other, with honesty and empathy, if they are to change themselves, and all of Oz, for good.",
+    "inCinemas": "2025-11-19T00:00:00Z",
+    "physicalRelease": "2026-01-20T00:00:00Z",
+    "digitalRelease": "2025-12-29T00:00:00Z",
+    "releaseDate": "2025-12-29T00:00:00Z",
+    "images": [
+      {
+        "coverType": "poster",
+        "url": "/MediaCover/1/poster.jpg?lastWrite=639148704269877241",
+        "remoteUrl": "https://image.tmdb.org/t/p/original/si9tolnefLSUKaqQEGz1bWArOaL.jpg"
+      },
+      {
+        "coverType": "fanart",
+        "url": "/MediaCover/1/fanart.jpg?lastWrite=639148704275617220",
+        "remoteUrl": "https://image.tmdb.org/t/p/original/cGbPBHKSFO7hSIjxkb3KOaGdOep.jpg"
+      }
+    ],
+    "website": "https://www.wickedmovie.com",
+    "year": 2025,
+    "youTubeTrailerId": "R2Xubj7lazE",
+    "studio": "Universal Pictures",
+    "path": "/share/Media/Movies/Wicked For Good (2025) [2160p] [4K] [WEB] [5.1] [YTS.LT]",
+    "qualityProfileId": 1,
+    "hasFile": true,
+    "movieFileId": 1,
+    "monitored": true,
+    "minimumAvailability": "released",
+    "isAvailable": true,
+    "folderName": "/share/Media/Movies/Wicked For Good (2025) [2160p] [4K] [WEB] [5.1] [YTS.LT]",
+    "runtime": 137,
+    "cleanTitle": "wickedforgood",
+    "imdbId": "tt19847976",
+    "tmdbId": 967941,
+    "titleSlug": "967941",
+    "rootFolderPath": "/share/Media/Movies",
+    "certification": "PG",
+    "genres": [
+      "Fantasy",
+      "Adventure",
+      "Romance"
+    ],
+    "keywords": [
+      "ambiguous",
+      "appreciative",
+      "based on novel or book",
+      "based on play or musical",
+      "con artist",
+      "corrupt politician",
+      "fantasy world",
+      "farm girl",
+      "female friendship",
+      "forgiveness and reconciliation",
+      "friends to rivals",
+      "governess",
+      "illegitimate child",
+      "interquel",
+      "munchkins",
+      "musical",
+      "political corruption",
+      "power struggle",
+      "prequel",
+      "sequel",
+      "witch",
+      "witch hunt",
+      "wizard",
+      "woman in wheelchair"
+    ],
+    "tags": [],
+    "added": "2026-02-27T11:50:18Z",
+    "ratings": {
+      "imdb": {
+        "votes": 66816,
+        "value": 6.6,
+        "type": "user"
+      },
+      "tmdb": {
+        "votes": 994,
+        "value": 6.63,
+        "type": "user"
+      },
+      "metacritic": {
+        "votes": 0,
+        "value": 58,
+        "type": "user"
+      },
+      "rottenTomatoes": {
+        "votes": 0,
+        "value": 66,
+        "type": "user"
+      },
+      "trakt": {
+        "votes": 4944,
+        "value": 6.93143,
+        "type": "user"
+      }
+    },
+    "movieFile": {
+      "movieId": 1,
+      "relativePath": "Wicked.For.Good.2025.2160p.4K.WEB.x265.10bit.AAC5.1-[YTS.LT].mkv",
+      "path": "/share/Media/Movies/Wicked For Good (2025) [2160p] [4K] [WEB] [5.1] [YTS.LT]/Wicked.For.Good.2025.2160p.4K.WEB.x265.10bit.AAC5.1-[YTS.LT].mkv",
+      "size": 6588271266,
+      "dateAdded": "2026-02-27T11:50:19Z",
+      "releaseGroup": "YTS.LT",
+      "edition": "",
+      "languages": [
+        {
+          "id": 1,
+          "name": "English"
+        }
+      ],
+      "quality": {
+        "quality": {
+          "id": 18,
+          "name": "WEBDL-2160p",
+          "source": "webdl",
+          "resolution": 2160,
+          "modifier": "none"
+        },
+        "revision": {
+          "version": 1,
+          "real": 0,
+          "isRepack": false
+        }
+      },
+      "indexerFlags": 0,
+      "mediaInfo": {
+        "audioBitrate": 0,
+        "audioChannels": 5.1,
+        "audioCodec": "AAC",
+        "audioLanguages": "",
+        "audioStreamCount": 1,
+        "videoBitDepth": 10,
+        "videoBitrate": 0,
+        "videoCodec": "x265",
+        "videoFps": 23.976,
+        "videoDynamicRange": "",
+        "videoDynamicRangeType": "",
+        "resolution": "3840x1606",
+        "runTime": "2:17:31",
+        "scanType": "Progressive",
+        "subtitles": "eng/eng/spa/fre"
+      },
+      "qualityCutoffNotMet": false,
+      "id": 1
+    },
+    "collection": {
+      "title": "Wicked Collection",
+      "tmdbId": 968080
+    },
+    "popularity": 9.1291,
+    "statistics": {
+      "movieFileCount": 1,
+      "sizeOnDisk": 6588271266,
+      "releaseGroups": [
+        "YTS.LT"
+      ]
+    },
+    "id": 1
+  },
+  {
+    "title": "One Battle After Another",
+    "originalTitle": "One Battle After Another",
+    "originalLanguage": {
+      "id": 1,
+      "name": "English"
+    },
+    "alternateTitles": [
+      {
+        "sourceType": "tmdb",
+        "movieMetadataId": 3,
+        "title": "BC Project",
+        "id": 14
+      },
+      {
+        "sourceType": "tmdb",
+        "movieMetadataId": 3,
+        "title": "一场又一场的战斗",
+        "id": 15
+      },
+      {
+        "sourceType": "tmdb",
+        "movieMetadataId": 3,
+        "title": "The Battle of Baktan Cross",
+        "id": 16
+      },
+      {
+        "sourceType": "tmdb",
+        "movieMetadataId": 3,
+        "title": "Una batalla tras otra",
+        "id": 17
+      },
+      {
+        "sourceType": "tmdb",
+        "movieMetadataId": 3,
+        "title": "원 배틀 애프터 어나더",
+        "id": 18
+      },
+      {
+        "sourceType": "tmdb",
+        "movieMetadataId": 3,
+        "title": "Savaş Üstüne Savaş",
+        "id": 19
+      },
+      {
+        "sourceType": "tmdb",
+        "movieMetadataId": 3,
+        "title": "หนึ่งศึกครั้งแล้วครั้งเล่า",
+        "id": 20
+      },
+      {
+        "sourceType": "tmdb",
+        "movieMetadataId": 3,
+        "title": "Jedna bitka za druhou",
+        "id": 21
+      },
+      {
+        "sourceType": "tmdb",
+        "movieMetadataId": 3,
+        "title": "Jedna bitva za druhou",
+        "id": 22
+      },
+      {
+        "sourceType": "tmdb",
+        "movieMetadataId": 3,
+        "title": "Müharibə Üstünə Müharibə",
+        "id": 23
+      },
+      {
+        "sourceType": "tmdb",
+        "movieMetadataId": 3,
+        "title": "Jedna bitwa po drugiej",
+        "id": 24
+      },
+      {
+        "sourceType": "tmdb",
+        "movieMetadataId": 3,
+        "title": "一场又一场的战役",
+        "id": 25
+      },
+      {
+        "sourceType": "tmdb",
+        "movieMetadataId": 3,
+        "title": "Uma Batalha Após a Outra",
+        "id": 26
+      },
+      {
+        "sourceType": "tmdb",
+        "movieMetadataId": 3,
+        "title": "Une bataille après l'autre",
+        "id": 221
+      }
+    ],
+    "secondaryYearSourceId": 0,
+    "sortTitle": "one battle after another",
+    "sizeOnDisk": 19932754739,
+    "status": "released",
+    "overview": "Washed-up revolutionary Bob exists in a state of stoned paranoia, surviving off-grid with his spirited, self-reliant daughter, Willa. When his evil nemesis resurfaces after 16 years and she goes missing, the former radical scrambles to find her, father and daughter both battling the consequences of his past.",
+    "inCinemas": "2025-09-23T00:00:00Z",
+    "physicalRelease": "2026-01-20T00:00:00Z",
+    "digitalRelease": "2025-11-13T00:00:00Z",
+    "releaseDate": "2025-11-13T00:00:00Z",
+    "images": [
+      {
+        "coverType": "poster",
+        "url": "/MediaCover/2/poster.jpg?lastWrite=639108089949336061",
+        "remoteUrl": "https://image.tmdb.org/t/p/original/lbBWwxBht4JFP5PsuJ5onpMqugW.jpg"
+      },
+      {
+        "coverType": "fanart",
+        "url": "/MediaCover/2/fanart.jpg?lastWrite=639115003033176518",
+        "remoteUrl": "https://image.tmdb.org/t/p/original/hiazLNa1UXuX35OTnMQRKOx3eTk.jpg"
+      }
+    ],
+    "website": "https://www.onebattleafteranothermovie.com",
+    "year": 2025,
+    "youTubeTrailerId": "u6GVb4p7oD4",
+    "studio": "Warner Bros. Pictures",
+    "path": "/share/Media/Movies/One Battle After Another (2025)",
+    "qualityProfileId": 4,
+    "hasFile": true,
+    "movieFileId": 3,
+    "monitored": true,
+    "minimumAvailability": "released",
+    "isAvailable": true,
+    "folderName": "/share/Media/Movies/One Battle After Another (2025)",
+    "runtime": 162,
+    "cleanTitle": "onebattleafteranother",
+    "imdbId": "tt30144839",
+    "tmdbId": 1054867,
+    "titleSlug": "1054867",
+    "rootFolderPath": "/share/Media/Movies",
+    "certification": "M",
+    "genres": [
+      "Thriller",
+      "Crime",
+      "Comedy"
+    ],
+    "keywords": [
+      "african american",
+      "aftercreditsstinger",
+      "anti-fascism",
+      "anti-racism",
+      "based on novel or book",
+      "father daughter relationship",
+      "immigration detention center",
+      "interracial relationship",
+      "missing daughter",
+      "on the run",
+      "rebellion",
+      "resistance",
+      "revolutionaries",
+      "riot",
+      "usa–mexico border",
+      "white supremacy",
+      "xenophobia"
+    ],
+    "tags": [],
+    "added": "2026-02-27T12:00:26Z",
+    "ratings": {
+      "imdb": {
+        "votes": 409011,
+        "value": 7.6,
+        "type": "user"
+      },
+      "tmdb": {
+        "votes": 3704,
+        "value": 7.4,
+        "type": "user"
+      },
+      "metacritic": {
+        "votes": 0,
+        "value": 95,
+        "type": "user"
+      },
+      "rottenTomatoes": {
+        "votes": 0,
+        "value": 94,
+        "type": "user"
+      },
+      "trakt": {
+        "votes": 16565,
+        "value": 7.45524,
+        "type": "user"
+      }
+    },
+    "movieFile": {
+      "movieId": 2,
+      "relativePath": "One.Battle.After.Another.2025.1080p.BluRay.x264-KNiVES.mkv",
+      "path": "/share/Media/Movies/One Battle After Another (2025)/One.Battle.After.Another.2025.1080p.BluRay.x264-KNiVES.mkv",
+      "size": 19932754739,
+      "dateAdded": "2026-02-27T13:06:28Z",
+      "sceneName": "One.Battle.After.Another.2025.1080p.BluRay.x264-KNiVES",
+      "releaseGroup": "KNiVES",
+      "edition": "",
+      "languages": [
+        {
+          "id": 1,
+          "name": "English"
+        }
+      ],
+      "quality": {
+        "quality": {
+          "id": 7,
+          "name": "Bluray-1080p",
+          "source": "bluray",
+          "resolution": 1080,
+          "modifier": "none"
+        },
+        "revision": {
+          "version": 1,
+          "real": 0,
+          "isRepack": false
+        }
+      },
+      "indexerFlags": 1,
+      "mediaInfo": {
+        "audioBitrate": 2838874,
+        "audioChannels": 7.1,
+        "audioCodec": "TrueHD Atmos",
+        "audioLanguages": "eng/eng",
+        "audioStreamCount": 2,
+        "videoBitDepth": 8,
+        "videoBitrate": 13046738,
+        "videoCodec": "x264",
+        "videoFps": 23.976,
+        "videoDynamicRange": "",
+        "videoDynamicRangeType": "",
+        "resolution": "1920x1080",
+        "runTime": "2:41:43",
+        "scanType": "Progressive",
+        "subtitles": "eng/fre/spa/fre/spa"
+      },
+      "originalFilePath": "One.Battle.After.Another.2025.1080p.BluRay.x264-KNiVES/one.battle.after.another.2025.1080p.bluray.x264-knives.mkv",
+      "qualityCutoffNotMet": false,
+      "id": 3
+    },
+    "popularity": 20.191,
+    "lastSearchTime": "2026-02-27T12:00:27Z",
+    "statistics": {
+      "movieFileCount": 1,
+      "sizeOnDisk": 19932754739,
+      "releaseGroups": [
+        "KNiVES"
+      ]
+    },
+    "id": 2
+  },
+  {
+    "title": "The Goonies",
+    "originalTitle": "The Goonies",
+    "originalLanguage": {
+      "id": 1,
+      "name": "English"
+    },
+    "alternateTitles": [
+      {
+        "sourceType": "tmdb",
+        "movieMetadataId": 4,
+        "title": "Dödskallegänget",
+        "id": 27
+      },
+      {
+        "sourceType": "tmdb",
+        "movieMetadataId": 4,
+        "title": "Goonies",
+        "id": 28
+      },
+      {
+        "sourceType": "tmdb",
+        "movieMetadataId": 4,
+        "title": "Buráci",
+        "id": 29
+      },
+      {
+        "sourceType": "tmdb",
+        "movieMetadataId": 4,
+        "title": "グーニーズ",
+        "id": 30
+      },
+      {
+        "sourceType": "tmdb",
+        "movieMetadataId": 4,
+        "title": "グーニーズ：1985",
+        "id": 31
+      }
+    ],
+    "secondaryYearSourceId": 0,
+    "sortTitle": "goonies",
+    "sizeOnDisk": 1607416374,
+    "status": "released",
+    "overview": "Young teen Mikey Walsh and his friends set off on a quest to find Pirate One-Eyed Willie's treasure in hopes of saving their homes from demolition. However, on their quest to find the treasure, they run into a family of recently escaped criminals, determined to capture the kids and reach the treasure first.",
+    "inCinemas": "1985-06-07T00:00:00Z",
+    "physicalRelease": "2001-08-21T00:00:00Z",
+    "digitalRelease": "1988-12-20T00:00:00Z",
+    "releaseDate": "1988-12-20T00:00:00Z",
+    "images": [
+      {
+        "coverType": "poster",
+        "url": "/MediaCover/3/poster.jpg?lastWrite=639110682422038746",
+        "remoteUrl": "https://image.tmdb.org/t/p/original/eBU7gCjTCj9n2LTxvCSIXXOvHkD.jpg"
+      },
+      {
+        "coverType": "fanart",
+        "url": "/MediaCover/3/fanart.jpg?lastWrite=639110682426118727",
+        "remoteUrl": "https://image.tmdb.org/t/p/original/5qsyqA7FeYRymBmNbPBqBgqWPO4.jpg"
+      }
+    ],
+    "website": "https://www.warnerbros.com/movies/goonies",
+    "year": 1985,
+    "youTubeTrailerId": "lYLAGAwcpSQ",
+    "studio": "Amblin Entertainment",
+    "path": "/share/Media/Movies/The Goonies (1985)",
+    "qualityProfileId": 4,
+    "hasFile": true,
+    "movieFileId": 2,
+    "monitored": true,
+    "minimumAvailability": "released",
+    "isAvailable": true,
+    "folderName": "/share/Media/Movies/The Goonies (1985)",
+    "runtime": 114,
+    "cleanTitle": "thegoonies",
+    "imdbId": "tt0089218",
+    "tmdbId": 9340,
+    "titleSlug": "9340",
+    "rootFolderPath": "/share/Media/Movies",
+    "certification": "PG",
+    "genres": [
+      "Adventure",
+      "Comedy",
+      "Family"
+    ],
+    "keywords": [
+      "booby trap",
+      "childhood friends",
+      "foreclosure",
+      "gang of thieves",
+      "gunfight",
+      "henchmen",
+      "lost treasure",
+      "oregon, usa",
+      "pirate",
+      "pirate ship",
+      "social outcast",
+      "treasure map",
+      "walking the plank",
+      "water slide"
+    ],
+    "tags": [],
+    "added": "2026-02-27T12:09:03Z",
+    "ratings": {
+      "imdb": {
+        "votes": 326947,
+        "value": 7.7,
+        "type": "user"
+      },
+      "tmdb": {
+        "votes": 6220,
+        "value": 7.5,
+        "type": "user"
+      },
+      "metacritic": {
+        "votes": 0,
+        "value": 62,
+        "type": "user"
+      },
+      "rottenTomatoes": {
+        "votes": 0,
+        "value": 77,
+        "type": "user"
+      },
+      "trakt": {
+        "votes": 12407,
+        "value": 7.92545,
+        "type": "user"
+      }
+    },
+    "movieFile": {
+      "movieId": 3,
+      "relativePath": "The Goonies (1985) 1080p BrRip x264 - 1.50GB -YIFY.mp4",
+      "path": "/share/Media/Movies/The Goonies (1985)/The Goonies (1985) 1080p BrRip x264 - 1.50GB -YIFY.mp4",
+      "size": 1607416374,
+      "dateAdded": "2026-02-27T13:01:58Z",
+      "sceneName": "The Goonies (1985) 1080p BrRip x264 - 1.50GB -YIFY",
+      "releaseGroup": "YIFY",
+      "edition": "",
+      "languages": [
+        {
+          "id": 1,
+          "name": "English"
+        }
+      ],
+      "quality": {
+        "quality": {
+          "id": 7,
+          "name": "Bluray-1080p",
+          "source": "bluray",
+          "resolution": 1080,
+          "modifier": "none"
+        },
+        "revision": {
+          "version": 1,
+          "real": 0,
+          "isRepack": false
+        }
+      },
+      "indexerFlags": 1,
+      "mediaInfo": {
+        "audioBitrate": 91999,
+        "audioChannels": 2,
+        "audioCodec": "AAC",
+        "audioLanguages": "und",
+        "audioStreamCount": 1,
+        "videoBitDepth": 8,
+        "videoBitrate": 1785584,
+        "videoCodec": "x264",
+        "videoFps": 23.976,
+        "videoDynamicRange": "",
+        "videoDynamicRangeType": "",
+        "resolution": "1920x800",
+        "runTime": "1:53:55",
+        "scanType": "Progressive",
+        "subtitles": ""
+      },
+      "originalFilePath": "The Goonies (1985) [1080p]/The.Goonies.1985.1080p.BrRip.x264.YIFY.mp4",
+      "qualityCutoffNotMet": false,
+      "id": 2
+    },
+    "popularity": 8.765,
+    "lastSearchTime": "2026-02-27T12:09:04Z",
+    "statistics": {
+      "movieFileCount": 1,
+      "sizeOnDisk": 1607416374,
+      "releaseGroups": [
+        "YIFY"
+      ]
+    },
+    "id": 3
+  },
+  {
+    "title": "The Toxic Avenger Unrated",
+    "originalTitle": "The Toxic Avenger Unrated",
+    "originalLanguage": {
+      "id": 1,
+      "name": "English"
+    },
+    "alternateTitles": [
+      {
+        "sourceType": "tmdb",
+        "movieMetadataId": 5,
+        "title": "Cheetah",
+        "id": 34
+      },
+      {
+        "sourceType": "tmdb",
+        "movieMetadataId": 5,
+        "title": "The Toxic Avenger",
+        "id": 35
+      },
+      {
+        "sourceType": "tmdb",
+        "movieMetadataId": 5,
+        "title": "Токсичный мститель",
+        "id": 36
+      },
+      {
+        "sourceType": "tmdb",
+        "movieMetadataId": 5,
+        "title": "Токсичний месник",
+        "id": 37
+      },
+      {
+        "sourceType": "tmdb",
+        "movieMetadataId": 5,
+        "title": "Toxic le ravageur",
+        "id": 38
+      },
+      {
+        "sourceType": "tmdb",
+        "movieMetadataId": 5,
+        "title": "The Toxic Avenger Uncut",
+        "id": 39
+      }
+    ],
+    "secondaryYear": 2023,
+    "secondaryYearSourceId": 0,
+    "sortTitle": "toxic avenger unrated",
+    "sizeOnDisk": 0,
+    "status": "released",
+    "overview": "When a downtrodden janitor, Winston Gooze, is exposed to a catastrophic toxic accident, he’s transformed into a new kind of hero: The Toxic Avenger. Now, Toxie must rise from outcast to savior, taking on ruthless corporate overlords and corrupt forces who threaten his son, his friends, and his community.",
+    "inCinemas": "2025-08-28T00:00:00Z",
+    "physicalRelease": "2025-10-28T00:00:00Z",
+    "digitalRelease": "2025-09-30T00:00:00Z",
+    "releaseDate": "2025-09-30T00:00:00Z",
+    "images": [
+      {
+        "coverType": "poster",
+        "url": "/MediaCover/4/poster.jpg?lastWrite=639116731406462644",
+        "remoteUrl": "https://image.tmdb.org/t/p/original/cCWojb6N9UcTzNVtS4bOM3vQ30x.jpg"
+      },
+      {
+        "coverType": "fanart",
+        "url": "/MediaCover/4/fanart.jpg?lastWrite=639116731412082662",
+        "remoteUrl": "https://image.tmdb.org/t/p/original/ewxiPfbKklk9FJZ2ECsDyJDQjvX.jpg"
+      }
+    ],
+    "website": "https://toxicavenger.com/",
+    "year": 2025,
+    "youTubeTrailerId": "BO3tPsmx8_8",
+    "studio": "Legendary Pictures",
+    "path": "/share/Media/Movies/The Toxic Avenger Unrated (2025)",
+    "qualityProfileId": 1,
+    "hasFile": false,
+    "movieFileId": 0,
+    "monitored": true,
+    "minimumAvailability": "released",
+    "isAvailable": true,
+    "folderName": "/share/Media/Movies/The Toxic Avenger Unrated (2025)",
+    "runtime": 102,
+    "cleanTitle": "thetoxicavengerunrated",
+    "imdbId": "tt1633359",
+    "tmdbId": 338969,
+    "titleSlug": "338969",
+    "rootFolderPath": "/share/Media/Movies",
+    "certification": "MA 15+",
+    "genres": [
+      "Action",
+      "Comedy",
+      "Science Fiction"
+    ],
+    "keywords": [
+      "action comedy",
+      "aftercreditsstinger",
+      "alcohol",
+      "anti establishment",
+      "apartment",
+      "autism",
+      "body horror",
+      "brother brother relationship",
+      "business tycoon",
+      "corrupt businessman",
+      "dead wife",
+      "dismemberment",
+      "drinking",
+      "drugs",
+      "duringcreditsstinger",
+      "evil corporation",
+      "forest",
+      "gore",
+      "gun",
+      "guns",
+      "high school",
+      "insurance",
+      "janitor",
+      "mansion",
+      "media satire",
+      "mobster",
+      "mutant",
+      "new jersey",
+      "police",
+      "polution",
+      "radical transformation",
+      "reboot",
+      "regeneration",
+      "remake",
+      "satire",
+      "single parent",
+      "smoking",
+      "splatter",
+      "stepfather",
+      "stepson",
+      "superhero",
+      "toxic waste",
+      "transformation",
+      "whistleblower"
+    ],
+    "tags": [],
+    "added": "2026-03-01T21:05:39Z",
+    "ratings": {
+      "imdb": {
+        "votes": 18261,
+        "value": 5.9,
+        "type": "user"
+      },
+      "tmdb": {
+        "votes": 377,
+        "value": 6,
+        "type": "user"
+      },
+      "metacritic": {
+        "votes": 0,
+        "value": 65,
+        "type": "user"
+      },
+      "rottenTomatoes": {
+        "votes": 0,
+        "value": 86,
+        "type": "user"
+      },
+      "trakt": {
+        "votes": 1627,
+        "value": 6.12354,
+        "type": "user"
+      }
+    },
+    "popularity": 5.303,
+    "lastSearchTime": "2026-03-01T21:05:42Z",
+    "statistics": {
+      "movieFileCount": 0,
+      "sizeOnDisk": 0,
+      "releaseGroups": []
+    },
+    "id": 4
+  },
+  {
+    "title": "The Long Walk",
+    "originalTitle": "The Long Walk",
+    "originalLanguage": {
+      "id": 1,
+      "name": "English"
+    },
+    "alternateTitles": [
+      {
+        "sourceType": "tmdb",
+        "movieMetadataId": 6,
+        "title": "Camina o muere",
+        "id": 40
+      },
+      {
+        "sourceType": "tmdb",
+        "movieMetadataId": 6,
+        "title": "La larga marcha",
+        "id": 41
+      },
+      {
+        "sourceType": "tmdb",
+        "movieMetadataId": 6,
+        "title": "La gran caminada",
+        "id": 229
+      }
+    ],
+    "secondaryYearSourceId": 0,
+    "sortTitle": "long walk",
+    "sizeOnDisk": 69138148954,
+    "status": "released",
+    "overview": "In a dystopian 1970s America, fifty teenage boys take part in a deadly annual walking contest, forced to maintain a minimum pace or be executed, until only one survivor remains.",
+    "inCinemas": "2025-09-10T00:00:00Z",
+    "digitalRelease": "2025-10-20T00:00:00Z",
+    "releaseDate": "2025-10-20T00:00:00Z",
+    "images": [
+      {
+        "coverType": "poster",
+        "url": "/MediaCover/5/poster.jpg?lastWrite=639148704270467239",
+        "remoteUrl": "https://image.tmdb.org/t/p/original/wobVTa99eW0ht6c1rNNzLkazPtR.jpg"
+      },
+      {
+        "coverType": "fanart",
+        "url": "/MediaCover/5/fanart.jpg?lastWrite=639148704276917215",
+        "remoteUrl": "https://image.tmdb.org/t/p/original/2dlt9I2ga6hweywz9zsFUz1PVii.jpg"
+      }
+    ],
+    "website": "https://www.thelongwalk.movie",
+    "year": 2025,
+    "youTubeTrailerId": "Toj3Zxun7aQ",
+    "studio": "Lionsgate",
+    "path": "/share/Media/Movies/The Long Walk (2025)",
+    "qualityProfileId": 1,
+    "hasFile": true,
+    "movieFileId": 4,
+    "monitored": true,
+    "minimumAvailability": "released",
+    "isAvailable": true,
+    "folderName": "/share/Media/Movies/The Long Walk (2025)",
+    "runtime": 108,
+    "cleanTitle": "thelongwalk",
+    "imdbId": "tt10374610",
+    "tmdbId": 604079,
+    "titleSlug": "604079",
+    "rootFolderPath": "/share/Media/Movies",
+    "certification": "MA 15+",
+    "genres": [
+      "Science Fiction",
+      "Thriller",
+      "Horror"
+    ],
+    "keywords": [
+      "authoritarian regime",
+      "based on novel or book",
+      "bullying",
+      "coming of age",
+      "fatal competition",
+      "forced march",
+      "hard",
+      "life‑or‑death stakes",
+      "male friendship",
+      "moral despair",
+      "oppressive system",
+      "psychological breakdown",
+      "psychological horror",
+      "stephen king",
+      "suicide",
+      "survival",
+      "survival horror",
+      "suspenseful",
+      "sympathetic",
+      "teenage boy",
+      "youth dystopia"
+    ],
+    "tags": [],
+    "added": "2026-03-01T21:05:39Z",
+    "ratings": {
+      "imdb": {
+        "votes": 118089,
+        "value": 6.7,
+        "type": "user"
+      },
+      "tmdb": {
+        "votes": 1481,
+        "value": 6.922,
+        "type": "user"
+      },
+      "metacritic": {
+        "votes": 0,
+        "value": 71,
+        "type": "user"
+      },
+      "rottenTomatoes": {
+        "votes": 0,
+        "value": 88,
+        "type": "user"
+      },
+      "trakt": {
+        "votes": 8367,
+        "value": 6.77543,
+        "type": "user"
+      }
+    },
+    "movieFile": {
+      "movieId": 5,
+      "relativePath": "The.Long.Walk.2025.BDRemux.2160p.HDR-DV.mkv",
+      "path": "/share/Media/Movies/The Long Walk (2025)/The.Long.Walk.2025.BDRemux.2160p.HDR-DV.mkv",
+      "size": 69138148954,
+      "dateAdded": "2026-03-02T14:15:52Z",
+      "sceneName": "The.Long.Walk.2025.BDRemux.2160p.HDR-DV",
+      "releaseGroup": "DV",
+      "edition": "",
+      "languages": [
+        {
+          "id": 11,
+          "name": "Russian"
+        },
+        {
+          "id": 32,
+          "name": "Ukrainian"
+        },
+        {
+          "id": 1,
+          "name": "English"
+        }
+      ],
+      "quality": {
+        "quality": {
+          "id": 31,
+          "name": "Remux-2160p",
+          "source": "bluray",
+          "resolution": 2160,
+          "modifier": "remux"
+        },
+        "revision": {
+          "version": 1,
+          "real": 0,
+          "isRepack": false
+        }
+      },
+      "indexerFlags": 1,
+      "mediaInfo": {
+        "audioBitrate": 384000,
+        "audioChannels": 5.1,
+        "audioCodec": "AC3",
+        "audioLanguages": "rus/rus/rus/rus/rus/ukr/eng/eng",
+        "audioStreamCount": 8,
+        "videoBitDepth": 10,
+        "videoBitrate": 77706678,
+        "videoCodec": "h265",
+        "videoFps": 23.976,
+        "videoDynamicRange": "HDR",
+        "videoDynamicRangeType": "DV HDR10",
+        "resolution": "3840x2160",
+        "runTime": "1:48:04",
+        "scanType": "Progressive",
+        "subtitles": "rus/rus/eng/eng"
+      },
+      "originalFilePath": "The.Long.Walk.2025.BDRemux.2160p.HDR-DV.mkv",
+      "qualityCutoffNotMet": false,
+      "id": 4
+    },
+    "popularity": 12.1013,
+    "lastSearchTime": "2026-03-01T21:05:40Z",
+    "statistics": {
+      "movieFileCount": 1,
+      "sizeOnDisk": 69138148954,
+      "releaseGroups": [
+        "DV"
+      ]
+    },
+    "id": 5
+  },
+  {
+    "title": "Project Hail Mary",
+    "originalTitle": "Project Hail Mary",
+    "originalLanguage": {
+      "id": 1,
+      "name": "English"
+    },
+    "alternateTitles": [
+      {
+        "sourceType": "tmdb",
+        "movieMetadataId": 7,
+        "title": "Projet dernière chance",
+        "id": 222
+      },
+      {
+        "sourceType": "tmdb",
+        "movieMetadataId": 7,
+        "title": "Der Astronaut - Project Hail Mary",
+        "id": 225
+      },
+      {
+        "sourceType": "tmdb",
+        "movieMetadataId": 7,
+        "title": "ภารกิจกู้สุริยะ",
+        "id": 226
+      },
+      {
+        "sourceType": "tmdb",
+        "movieMetadataId": 7,
+        "title": "Проект «Аве Мария»",
+        "id": 230
+      },
+      {
+        "sourceType": "tmdb",
+        "movieMetadataId": 7,
+        "title": "Proyecto Salvación",
+        "id": 231
+      },
+      {
+        "sourceType": "tmdb",
+        "movieMetadataId": 7,
+        "title": "Проект «Конец света»",
+        "id": 232
+      },
+      {
+        "sourceType": "tmdb",
+        "movieMetadataId": 7,
+        "title": "مشروع هيل ماري",
+        "id": 233
+      },
+      {
+        "sourceType": "tmdb",
+        "movieMetadataId": 7,
+        "title": "プロジェクト・ヘイル・メアリー",
+        "id": 236
+      },
+      {
+        "sourceType": "tmdb",
+        "movieMetadataId": 7,
+        "title": "Devoradores de Estrelas",
+        "id": 237
+      },
+      {
+        "sourceType": "tmdb",
+        "movieMetadataId": 7,
+        "title": "Projecto Hail Mary",
+        "id": 238
+      },
+      {
+        "sourceType": "tmdb",
+        "movieMetadataId": 7,
+        "title": "Проект «Последняя надежда»",
+        "id": 242
+      },
+      {
+        "sourceType": "tmdb",
+        "movieMetadataId": 7,
+        "title": "Projecto Fin del Mundo",
+        "id": 243
+      },
+      {
+        "sourceType": "tmdb",
+        "movieMetadataId": 7,
+        "title": "Projekti Shpresa e Fundit",
+        "id": 258
+      }
+    ],
+    "secondaryYearSourceId": 0,
+    "sortTitle": "project hail mary",
+    "sizeOnDisk": 0,
+    "status": "released",
+    "overview": "Science teacher Ryland Grace wakes up on a spaceship light years from home with no recollection of who he is or how he got there. As his memory returns, he begins to uncover his mission: solve the riddle of the mysterious substance causing the sun to die out. He must call on his scientific knowledge and unorthodox ideas to save everything on Earth from extinction.",
+    "inCinemas": "2026-03-18T00:00:00Z",
+    "physicalRelease": "2026-08-11T00:00:00Z",
+    "digitalRelease": "2026-05-12T00:00:00Z",
+    "releaseDate": "2026-05-12T00:00:00Z",
+    "images": [
+      {
+        "coverType": "poster",
+        "url": "/MediaCover/6/poster.jpg?lastWrite=639148704270287239",
+        "remoteUrl": "https://image.tmdb.org/t/p/original/yihdXomYb5kTeSivtFndMy5iDmf.jpg"
+      },
+      {
+        "coverType": "fanart",
+        "url": "/MediaCover/6/fanart.jpg?lastWrite=639156481776550672",
+        "remoteUrl": "https://image.tmdb.org/t/p/original/2I1OFQJ0L9T0dpU6FobKFWV2PxX.jpg"
+      }
+    ],
+    "website": "https://www.amazon.com/salp/projecthailmary?hhf",
+    "year": 2026,
+    "youTubeTrailerId": "NKYea63tQmI",
+    "studio": "Lord Miller",
+    "path": "/share/Media/Movies/Project Hail Mary (2026)",
+    "qualityProfileId": 1,
+    "hasFile": false,
+    "movieFileId": 0,
+    "monitored": true,
+    "minimumAvailability": "released",
+    "isAvailable": true,
+    "folderName": "/share/Media/Movies/Project Hail Mary (2026)",
+    "runtime": 157,
+    "cleanTitle": "projecthailmary",
+    "imdbId": "tt12042730",
+    "tmdbId": 687163,
+    "titleSlug": "687163",
+    "rootFolderPath": "/share/Media/Movies",
+    "certification": "M",
+    "genres": [
+      "Science Fiction",
+      "Adventure"
+    ],
+    "keywords": [
+      "alien",
+      "astronaut",
+      "based on novel or book",
+      "bravery",
+      "coma",
+      "curious",
+      "friendship",
+      "interspecies friendship",
+      "language barrier",
+      "memory loss",
+      "save the planet",
+      "science teacher",
+      "scientist",
+      "space",
+      "space mission",
+      "space travel",
+      "spaceship",
+      "suicide mission",
+      "sun",
+      "wonder"
+    ],
+    "tags": [],
+    "added": "2026-03-01T21:05:39Z",
+    "ratings": {
+      "imdb": {
+        "votes": 320569,
+        "value": 8.3,
+        "type": "user"
+      },
+      "tmdb": {
+        "votes": 4299,
+        "value": 8.639,
+        "type": "user"
+      },
+      "metacritic": {
+        "votes": 0,
+        "value": 77,
+        "type": "user"
+      },
+      "rottenTomatoes": {
+        "votes": 0,
+        "value": 94,
+        "type": "user"
+      },
+      "trakt": {
+        "votes": 17352,
+        "value": 8.58829,
+        "type": "user"
+      }
+    },
+    "popularity": 270.6206,
+    "lastSearchTime": "2026-05-10T10:26:18Z",
+    "statistics": {
+      "movieFileCount": 0,
+      "sizeOnDisk": 0,
+      "releaseGroups": []
+    },
+    "id": 6
+  },
+  {
+    "title": "The Smashing Machine",
+    "originalTitle": "The Smashing Machine",
+    "originalLanguage": {
+      "id": 1,
+      "name": "English"
+    },
+    "alternateTitles": [
+      {
+        "sourceType": "tmdb",
+        "movieMetadataId": 8,
+        "title": "La Máquina: The Smashing Machine",
+        "id": 42
+      },
+      {
+        "sourceType": "tmdb",
+        "movieMetadataId": 8,
+        "title": "神拳太保",
+        "id": 43
+      },
+      {
+        "sourceType": "tmdb",
+        "movieMetadataId": 8,
+        "title": "Coração de Lutador: The Smashing Machine",
+        "id": 44
+      },
+      {
+        "sourceType": "tmdb",
+        "movieMetadataId": 8,
+        "title": "Coração de Lutador",
+        "id": 45
+      },
+      {
+        "sourceType": "tmdb",
+        "movieMetadataId": 8,
+        "title": "Zúzógép",
+        "id": 46
+      },
+      {
+        "sourceType": "tmdb",
+        "movieMetadataId": 8,
+        "title": "Le combattant",
+        "id": 47
+      },
+      {
+        "sourceType": "tmdb",
+        "movieMetadataId": 8,
+        "title": "Крушащая машина",
+        "id": 48
+      }
+    ],
+    "secondaryYearSourceId": 0,
+    "sortTitle": "smashing machine",
+    "sizeOnDisk": 0,
+    "status": "released",
+    "overview": "In the late 1990s, up-and-coming mixed martial artist Mark Kerr aspires to become the greatest fighter in the world. However, he must also battle his opioid dependence and a volatile relationship with his girlfriend Dawn.",
+    "inCinemas": "2025-10-01T00:00:00Z",
+    "physicalRelease": "2026-01-16T00:00:00Z",
+    "digitalRelease": "2025-11-03T00:00:00Z",
+    "releaseDate": "2025-11-03T00:00:00Z",
+    "images": [
+      {
+        "coverType": "poster",
+        "url": "/MediaCover/7/poster.jpg?lastWrite=639151296712298302",
+        "remoteUrl": "https://image.tmdb.org/t/p/original/cwwvrdYeIrARXdiv09GIO6XWK5l.jpg"
+      },
+      {
+        "coverType": "fanart",
+        "url": "/MediaCover/7/fanart.jpg?lastWrite=639148704275927219",
+        "remoteUrl": "https://image.tmdb.org/t/p/original/hTCr9dDf0EcBGZSUaY0YCeBjBr5.jpg"
+      }
+    ],
+    "website": "https://a24films.com/films/the-smashing-machine",
+    "year": 2025,
+    "youTubeTrailerId": "u4A8zfMClCM",
+    "studio": "A24",
+    "path": "/share/Media/Movies/The Smashing Machine (2025)",
+    "qualityProfileId": 1,
+    "hasFile": false,
+    "movieFileId": 0,
+    "monitored": true,
+    "minimumAvailability": "released",
+    "isAvailable": true,
+    "folderName": "/share/Media/Movies/The Smashing Machine (2025)",
+    "runtime": 123,
+    "cleanTitle": "thesmashingmachine",
+    "imdbId": "tt11214558",
+    "tmdbId": 760329,
+    "titleSlug": "760329",
+    "rootFolderPath": "/share/Media/Movies",
+    "certification": "M",
+    "genres": [
+      "Drama",
+      "History",
+      "Action"
+    ],
+    "keywords": [
+      "1990s",
+      "based on true story",
+      "biographical drama",
+      "biography",
+      "depressed",
+      "drug addiction",
+      "intense",
+      "mixed martial arts (mma)",
+      "price of fame",
+      "self awareness",
+      "sports",
+      "sports drama"
+    ],
+    "tags": [],
+    "added": "2026-03-01T21:05:39Z",
+    "ratings": {
+      "imdb": {
+        "votes": 72851,
+        "value": 6.3,
+        "type": "user"
+      },
+      "tmdb": {
+        "votes": 593,
+        "value": 6.412,
+        "type": "user"
+      },
+      "metacritic": {
+        "votes": 0,
+        "value": 65,
+        "type": "user"
+      },
+      "rottenTomatoes": {
+        "votes": 0,
+        "value": 71,
+        "type": "user"
+      },
+      "trakt": {
+        "votes": 2385,
+        "value": 6.36981,
+        "type": "user"
+      }
+    },
+    "popularity": 4.3538,
+    "lastSearchTime": "2026-05-29T10:37:24Z",
+    "statistics": {
+      "movieFileCount": 0,
+      "sizeOnDisk": 0,
+      "releaseGroups": []
+    },
+    "id": 7
+  },
+  {
+    "title": "Zootopia 2",
+    "originalTitle": "Zootopia 2",
+    "originalLanguage": {
+      "id": 1,
+      "name": "English"
+    },
+    "alternateTitles": [
+      {
+        "sourceType": "tmdb",
+        "movieMetadataId": 9,
+        "title": "زوتروبوليس ٢",
+        "id": 132
+      },
+      {
+        "sourceType": "tmdb",
+        "movieMetadataId": 9,
+        "title": "زوتروبوليس 2",
+        "id": 133
+      },
+      {
+        "sourceType": "tmdb",
+        "movieMetadataId": 9,
+        "title": "นครสัตว์มหาสนุก 2",
+        "id": 134
+      },
+      {
+        "sourceType": "tmdb",
+        "movieMetadataId": 9,
+        "title": "Zootropolis 2",
+        "id": 135
+      },
+      {
+        "sourceType": "tmdb",
+        "movieMetadataId": 9,
+        "title": "زوتوپیا 2",
+        "id": 136
+      },
+      {
+        "sourceType": "tmdb",
+        "movieMetadataId": 9,
+        "title": "Zoomania 2",
+        "id": 137
+      },
+      {
+        "sourceType": "tmdb",
+        "movieMetadataId": 9,
+        "title": "动物乌托邦2",
+        "id": 138
+      },
+      {
+        "sourceType": "tmdb",
+        "movieMetadataId": 9,
+        "title": "Zootopie 2",
+        "id": 139
+      },
+      {
+        "sourceType": "tmdb",
+        "movieMetadataId": 9,
+        "title": "Звераполіс 2",
+        "id": 140
+      },
+      {
+        "sourceType": "tmdb",
+        "movieMetadataId": 9,
+        "title": "Зоотрополис 2",
+        "id": 141
+      },
+      {
+        "sourceType": "tmdb",
+        "movieMetadataId": 9,
+        "title": "Зоотропола 2",
+        "id": 142
+      },
+      {
+        "sourceType": "tmdb",
+        "movieMetadataId": 9,
+        "title": "Зверополис 2",
+        "id": 143
+      },
+      {
+        "sourceType": "tmdb",
+        "movieMetadataId": 9,
+        "title": "Зверополис: Змеиная история",
+        "id": 144
+      },
+      {
+        "sourceType": "tmdb",
+        "movieMetadataId": 9,
+        "title": "Зоотрополіс 2",
+        "id": 145
+      },
+      {
+        "sourceType": "tmdb",
+        "movieMetadataId": 9,
+        "title": "Ζωούπολη 2",
+        "id": 148
+      },
+      {
+        "sourceType": "tmdb",
+        "movieMetadataId": 9,
+        "title": "Heyvanlar diyarı 2",
+        "id": 149
+      },
+      {
+        "sourceType": "tmdb",
+        "movieMetadataId": 9,
+        "title": "Zootropole 2",
+        "id": 150
+      },
+      {
+        "sourceType": "tmdb",
+        "movieMetadataId": 9,
+        "title": "Zwierzogród 2",
+        "id": 151
+      },
+      {
+        "sourceType": "tmdb",
+        "movieMetadataId": 9,
+        "title": "Zootropolis – eläinten kaupunki 2",
+        "id": 152
+      },
+      {
+        "sourceType": "tmdb",
+        "movieMetadataId": 9,
+        "title": "Zootropolis",
+        "id": 153
+      },
+      {
+        "sourceType": "tmdb",
+        "movieMetadataId": 9,
+        "title": "Zootropolis: Město zvířat 2",
+        "id": 154
+      },
+      {
+        "sourceType": "tmdb",
+        "movieMetadataId": 9,
+        "title": "Կենդանապոլիս 2",
+        "id": 155
+      },
+      {
+        "sourceType": "tmdb",
+        "movieMetadataId": 9,
+        "title": "زوٹوپیا 2",
+        "id": 156
+      },
+      {
+        "sourceType": "tmdb",
+        "movieMetadataId": 9,
+        "title": "זוטרופוליס 2",
+        "id": 157
+      },
+      {
+        "sourceType": "tmdb",
+        "movieMetadataId": 9,
+        "title": "झूटोपिया २",
+        "id": 158
+      },
+      {
+        "sourceType": "tmdb",
+        "movieMetadataId": 9,
+        "title": "ズートピア2",
+        "id": 159
+      },
+      {
+        "sourceType": "tmdb",
+        "movieMetadataId": 9,
+        "title": "주토피아 2",
+        "id": 160
+      },
+      {
+        "sourceType": "tmdb",
+        "movieMetadataId": 9,
+        "title": "Шаҳри ҳайвонот 2",
+        "id": 161
+      },
+      {
+        "sourceType": "tmdb",
+        "movieMetadataId": 9,
+        "title": "Phi Vụ Động Trời 2",
+        "id": 162
+      },
+      {
+        "sourceType": "tmdb",
+        "movieMetadataId": 9,
+        "title": "சூடோபியா 2",
+        "id": 163
+      },
+      {
+        "sourceType": "tmdb",
+        "movieMetadataId": 9,
+        "title": "ຊູໂທເປຍ 2",
+        "id": 164
+      },
+      {
+        "sourceType": "tmdb",
+        "movieMetadataId": 9,
+        "title": "優獸大都會 2",
+        "id": 165
+      },
+      {
+        "sourceType": "tmdb",
+        "movieMetadataId": 9,
+        "title": "動物方城市2",
+        "id": 166
+      },
+      {
+        "sourceType": "tmdb",
+        "movieMetadataId": 9,
+        "title": "Zootropola 2",
+        "id": 167
+      },
+      {
+        "sourceType": "tmdb",
+        "movieMetadataId": 9,
+        "title": "ზოოტოპია 2",
+        "id": 168
+      },
+      {
+        "sourceType": "tmdb",
+        "movieMetadataId": 9,
+        "title": "动物大都会2",
+        "id": 169
+      },
+      {
+        "sourceType": "tmdb",
+        "movieMetadataId": 9,
+        "title": "Zootropoli 2",
+        "id": 259
+      }
+    ],
+    "secondaryYearSourceId": 0,
+    "sortTitle": "zootopia 2",
+    "sizeOnDisk": 25766404208,
+    "status": "released",
+    "overview": "After cracking the biggest case in Zootopia's history, rookie cops Judy Hopps and Nick Wilde find themselves on the twisting trail of a great mystery when Gary De'Snake arrives and turns the animal metropolis upside down. To crack the case, Judy and Nick must go undercover to unexpected new parts of town, where their growing partnership is tested like never before.",
+    "inCinemas": "2025-11-26T00:00:00Z",
+    "physicalRelease": "2026-03-03T00:00:00Z",
+    "digitalRelease": "2026-01-26T00:00:00Z",
+    "releaseDate": "2026-01-26T00:00:00Z",
+    "images": [
+      {
+        "coverType": "poster",
+        "url": "/MediaCover/8/poster.jpg?lastWrite=639148704270467239",
+        "remoteUrl": "https://image.tmdb.org/t/p/original/oJ7g2CifqpStmoYQyaLQgEU32qO.jpg"
+      },
+      {
+        "coverType": "fanart",
+        "url": "/MediaCover/8/fanart.jpg?lastWrite=639148704277387213",
+        "remoteUrl": "https://image.tmdb.org/t/p/original/lgotja3xMoJZbynwHfcQcJAEMWH.jpg"
+      }
+    ],
+    "website": "https://movies.disney.com/zootopia-2",
+    "year": 2025,
+    "youTubeTrailerId": "sEgPQ7HKoBA",
+    "studio": "Walt Disney Animation Studios",
+    "path": "/share/Media/Movies/Zootopia 2 (2025)",
+    "qualityProfileId": 1,
+    "hasFile": true,
+    "movieFileId": 5,
+    "monitored": true,
+    "minimumAvailability": "released",
+    "isAvailable": true,
+    "folderName": "/share/Media/Movies/Zootopia 2 (2025)",
+    "runtime": 108,
+    "cleanTitle": "zootopia2",
+    "imdbId": "tt26443597",
+    "tmdbId": 1084242,
+    "titleSlug": "1084242",
+    "rootFolderPath": "/share/Media/Movies",
+    "certification": "PG",
+    "genres": [
+      "Adventure",
+      "Animation",
+      "Comedy",
+      "Family",
+      "Mystery"
+    ],
+    "keywords": [
+      "3d animation",
+      "animals",
+      "anthropomorphism",
+      "buddy comedy",
+      "buddy cop",
+      "bunny",
+      "complex",
+      "cop",
+      "displacement",
+      "embarrassed",
+      "excited",
+      "fox",
+      "playful",
+      "sequel",
+      "snake",
+      "talking animal"
+    ],
+    "tags": [],
+    "added": "2026-03-01T21:05:39Z",
+    "ratings": {
+      "imdb": {
+        "votes": 135170,
+        "value": 7.3,
+        "type": "user"
+      },
+      "tmdb": {
+        "votes": 2809,
+        "value": 7.638,
+        "type": "user"
+      },
+      "metacritic": {
+        "votes": 0,
+        "value": 73,
+        "type": "user"
+      },
+      "rottenTomatoes": {
+        "votes": 0,
+        "value": 91,
+        "type": "user"
+      },
+      "trakt": {
+        "votes": 10156,
+        "value": 7.79677,
+        "type": "user"
+      }
+    },
+    "movieFile": {
+      "movieId": 8,
+      "relativePath": "Zootopia.2.2025.2160p.iT.WEB-DL.DV.HDR10+.MULTi.DDP5.1.Atmos.H265.MP4-BTM.mp4",
+      "path": "/share/Media/Movies/Zootopia 2 (2025)/Zootopia.2.2025.2160p.iT.WEB-DL.DV.HDR10+.MULTi.DDP5.1.Atmos.H265.MP4-BTM.mp4",
+      "size": 25766404208,
+      "dateAdded": "2026-03-08T10:26:28Z",
+      "sceneName": "Zootopia.2.2025.2160p.iT.WEB-DL.DV.HDR10+.MULTi.DDP5.1.Atmos.H265.MP4-BTM",
+      "releaseGroup": "BTM",
+      "edition": "",
+      "languages": [
+        {
+          "id": 1,
+          "name": "English"
+        },
+        {
+          "id": 3,
+          "name": "Spanish"
+        },
+        {
+          "id": 2,
+          "name": "French"
+        },
+        {
+          "id": 7,
+          "name": "Dutch"
+        },
+        {
+          "id": 5,
+          "name": "Italian"
+        },
+        {
+          "id": 12,
+          "name": "Polish"
+        },
+        {
+          "id": 11,
+          "name": "Russian"
+        }
+      ],
+      "quality": {
+        "quality": {
+          "id": 18,
+          "name": "WEBDL-2160p",
+          "source": "webdl",
+          "resolution": 2160,
+          "modifier": "none"
+        },
+        "revision": {
+          "version": 1,
+          "real": 0,
+          "isRepack": false
+        }
+      },
+      "indexerFlags": 1,
+      "mediaInfo": {
+        "audioBitrate": 768000,
+        "audioChannels": 5.1,
+        "audioCodec": "EAC3 Atmos",
+        "audioLanguages": "eng/eng/spa/spa/fra/nld/ita/pol/rus",
+        "audioStreamCount": 9,
+        "videoBitDepth": 10,
+        "videoBitrate": 24333263,
+        "videoCodec": "h265",
+        "videoFps": 24,
+        "videoDynamicRange": "HDR",
+        "videoDynamicRangeType": "DV HDR10Plus",
+        "resolution": "3840x1608",
+        "runTime": "1:47:38",
+        "scanType": "Progressive",
+        "subtitles": "eng/eng/spa/spa/fra/nld/nld/ita/rus/rus/por/por/sqi/ara/bul/cat/hrv/ces/dan/deu/ell/est/fin/hun/hin/isl/ind/jpn/kor/lav/lit/msa/nor/fas/pol/ron/srp/slk/slv/swe/tha/tur/ukr/vie/mkd/zho/zho"
+      },
+      "originalFilePath": "Zootopia.2.2025.2160p.iT.WEB-DL.DV.HDR10+.MULTi.DDP5.1.Atmos.H265.MP4-BEN.THE.MEN/Zootopia.2.2025.2160p.iT.WEB-DL.DV.HDR10+.MULTi[Ben The Men].mp4",
+      "qualityCutoffNotMet": false,
+      "id": 5
+    },
+    "collection": {
+      "title": "Zootopia Collection",
+      "tmdbId": 1084247
+    },
+    "popularity": 85.4144,
+    "lastSearchTime": "2026-03-01T21:05:50Z",
+    "statistics": {
+      "movieFileCount": 1,
+      "sizeOnDisk": 25766404208,
+      "releaseGroups": [
+        "BTM"
+      ]
+    },
+    "id": 8
+  },
+  {
+    "title": "Toy Story 5",
+    "originalTitle": "Toy Story 5",
+    "originalLanguage": {
+      "id": 1,
+      "name": "English"
+    },
+    "alternateTitles": [
+      {
+        "sourceType": "tmdb",
+        "movieMetadataId": 10,
+        "title": "Priča o igračkama 5",
+        "id": 57
+      },
+      {
+        "sourceType": "tmdb",
+        "movieMetadataId": 10,
+        "title": "Oyuncaq Hekayəsi 5",
+        "id": 58
+      },
+      {
+        "sourceType": "tmdb",
+        "movieMetadataId": 10,
+        "title": "玩具總動員5",
+        "id": 59
+      },
+      {
+        "sourceType": "tmdb",
+        "movieMetadataId": 10,
+        "title": "反斗奇兵 5",
+        "id": 60
+      },
+      {
+        "sourceType": "tmdb",
+        "movieMetadataId": 10,
+        "title": "Histoire de jouets 5",
+        "id": 62
+      },
+      {
+        "sourceType": "tmdb",
+        "movieMetadataId": 10,
+        "title": "Oyuncak Hikayesi 5",
+        "id": 63
+      }
+    ],
+    "secondaryYearSourceId": 0,
+    "sortTitle": "toy story 5",
+    "sizeOnDisk": 0,
+    "status": "announced",
+    "overview": "When Bonnie receives a Lilypad tablet as a gift and becomes obsessed, Buzz, Woody, Jessie and the rest of the gang's jobs become exponentially harder when they have to go head to head with the all-new threat to playtime.",
+    "inCinemas": "2026-06-17T00:00:00Z",
+    "releaseDate": "2026-09-15T00:00:00Z",
+    "images": [
+      {
+        "coverType": "poster",
+        "url": "/MediaCover/9/poster.jpg?lastWrite=639092535811396814",
+        "remoteUrl": "https://image.tmdb.org/t/p/original/dWIAOC9EKFehGs3CYvDQih3hxaG.jpg"
+      },
+      {
+        "coverType": "fanart",
+        "url": "/MediaCover/9/fanart.jpg?lastWrite=639148704270407239",
+        "remoteUrl": "https://image.tmdb.org/t/p/original/coyHrYHD2xHhDoYD6o4uwoJ2o7b.jpg"
+      }
+    ],
+    "website": "https://movies.disney.com/toy-story-5",
+    "year": 2026,
+    "youTubeTrailerId": "QftAW9TTmuQ",
+    "studio": "Pixar",
+    "path": "/share/Media/Movies/Toy Story 5 (2026)",
+    "qualityProfileId": 1,
+    "hasFile": false,
+    "movieFileId": 0,
+    "monitored": true,
+    "minimumAvailability": "released",
+    "isAvailable": false,
+    "folderName": "/share/Media/Movies/Toy Story 5 (2026)",
+    "runtime": 0,
+    "cleanTitle": "toystory5",
+    "imdbId": "tt29355505",
+    "tmdbId": 1084244,
+    "titleSlug": "1084244",
+    "rootFolderPath": "/share/Media/Movies",
+    "genres": [
+      "Animation",
+      "Family",
+      "Comedy",
+      "Adventure"
+    ],
+    "keywords": [
+      "3d animation",
+      "buddy comedy",
+      "cowboy",
+      "farm",
+      "frog",
+      "hippo",
+      "horse",
+      "ipad",
+      "island",
+      "pig",
+      "replacement",
+      "rescue mission",
+      "rivalry",
+      "sequel",
+      "stranded",
+      "tablet",
+      "toilet paper",
+      "toy",
+      "toy comes to life",
+      "walkie talkie"
+    ],
+    "tags": [],
+    "added": "2026-03-01T21:05:39Z",
+    "ratings": {
+      "tmdb": {
+        "votes": 0,
+        "value": 0,
+        "type": "user"
+      }
+    },
+    "collection": {
+      "title": "Toy Story Collection",
+      "tmdbId": 10194
+    },
+    "popularity": 44.1777,
+    "lastSearchTime": "2026-03-20T08:02:36Z",
+    "statistics": {
+      "movieFileCount": 0,
+      "sizeOnDisk": 0,
+      "releaseGroups": []
+    },
+    "id": 9
+  },
+  {
+    "title": "Marty Supreme",
+    "originalTitle": "Marty Supreme",
+    "originalLanguage": {
+      "id": 1,
+      "name": "English"
+    },
+    "alternateTitles": [
+      {
+        "sourceType": "tmdb",
+        "movieMetadataId": 11,
+        "title": "Marty Tối Thượng",
+        "id": 49
+      },
+      {
+        "sourceType": "tmdb",
+        "movieMetadataId": 11,
+        "title": "Marty Cao Cấp",
+        "id": 50
+      },
+      {
+        "sourceType": "tmdb",
+        "movieMetadataId": 11,
+        "title": "Marty Siêu Việt",
+        "id": 51
+      },
+      {
+        "sourceType": "tmdb",
+        "movieMetadataId": 11,
+        "title": "Möhtəşəm Marti",
+        "id": 52
+      },
+      {
+        "sourceType": "tmdb",
+        "movieMetadataId": 11,
+        "title": "Muhteşem Marty",
+        "id": 53
+      },
+      {
+        "sourceType": "tmdb",
+        "movieMetadataId": 11,
+        "title": "Wielki Marty",
+        "id": 55
+      },
+      {
+        "sourceType": "tmdb",
+        "movieMetadataId": 11,
+        "title": "مارتي العظيم",
+        "id": 56
+      },
+      {
+        "sourceType": "tmdb",
+        "movieMetadataId": 11,
+        "title": "Marty Supremo",
+        "id": 224
+      },
+      {
+        "sourceType": "tmdb",
+        "movieMetadataId": 11,
+        "title": "Marty Supreme ★ ★ ★ Made in America",
+        "id": 239
+      }
+    ],
+    "secondaryYearSourceId": 0,
+    "sortTitle": "marty supreme",
+    "sizeOnDisk": 0,
+    "status": "released",
+    "overview": "Marty Mauser, a young man with a dream no one respects, goes to hell and back in pursuit of greatness.",
+    "inCinemas": "2025-12-25T00:00:00Z",
+    "physicalRelease": "2026-03-31T00:00:00Z",
+    "digitalRelease": "2026-02-10T00:00:00Z",
+    "releaseDate": "2026-02-10T00:00:00Z",
+    "images": [
+      {
+        "coverType": "poster",
+        "url": "/MediaCover/10/poster.jpg?lastWrite=639149568388146130",
+        "remoteUrl": "https://image.tmdb.org/t/p/original/lYWEXbQgRTR4ZQleSXAgRbxAjvq.jpg"
+      },
+      {
+        "coverType": "fanart",
+        "url": "/MediaCover/10/fanart.jpg?lastWrite=639149568393476089",
+        "remoteUrl": "https://image.tmdb.org/t/p/original/3iMoYSbI72Nwsvi7uSpqReLJVa6.jpg"
+      }
+    ],
+    "website": "https://a24films.com/films/marty-supreme",
+    "year": 2025,
+    "youTubeTrailerId": "s9gSuKaKcqM",
+    "studio": "A24",
+    "path": "/share/Media/Movies/Marty Supreme (2025)",
+    "qualityProfileId": 1,
+    "hasFile": false,
+    "movieFileId": 0,
+    "monitored": true,
+    "minimumAvailability": "released",
+    "isAvailable": true,
+    "folderName": "/share/Media/Movies/Marty Supreme (2025)",
+    "runtime": 150,
+    "cleanTitle": "martysupreme",
+    "imdbId": "tt32916440",
+    "tmdbId": 1317288,
+    "titleSlug": "1317288",
+    "rootFolderPath": "/share/Media/Movies",
+    "certification": "M",
+    "genres": [
+      "Drama",
+      "Thriller"
+    ],
+    "keywords": [
+      "1950s",
+      "american businessman",
+      "amused",
+      "best picture nominee",
+      "bewildered",
+      "capitalism",
+      "dedication",
+      "hustler",
+      "narcissism",
+      "new york city",
+      "ping pong",
+      "scheming",
+      "sports",
+      "table tennis"
+    ],
+    "tags": [],
+    "added": "2026-03-01T21:05:39Z",
+    "ratings": {
+      "imdb": {
+        "votes": 179702,
+        "value": 7.6,
+        "type": "user"
+      },
+      "tmdb": {
+        "votes": 1759,
+        "value": 7.385,
+        "type": "user"
+      },
+      "metacritic": {
+        "votes": 0,
+        "value": 89,
+        "type": "user"
+      },
+      "rottenTomatoes": {
+        "votes": 0,
+        "value": 93,
+        "type": "user"
+      },
+      "trakt": {
+        "votes": 7343,
+        "value": 7.54406,
+        "type": "user"
+      }
+    },
+    "popularity": 17.6365,
+    "lastSearchTime": "2026-03-01T21:05:46Z",
+    "statistics": {
+      "movieFileCount": 0,
+      "sizeOnDisk": 0,
+      "releaseGroups": []
+    },
+    "id": 10
+  },
+  {
+    "title": "Hoppers",
+    "originalTitle": "Hoppers",
+    "originalLanguage": {
+      "id": 1,
+      "name": "English"
+    },
+    "alternateTitles": [
+      {
+        "sourceType": "tmdb",
+        "movieMetadataId": 12,
+        "title": "Saltadores",
+        "id": 64
+      },
+      {
+        "sourceType": "tmdb",
+        "movieMetadataId": 12,
+        "title": "Operation Bäver",
+        "id": 65
+      },
+      {
+        "sourceType": "tmdb",
+        "movieMetadataId": 12,
+        "title": "Mission: Bæver",
+        "id": 66
+      },
+      {
+        "sourceType": "tmdb",
+        "movieMetadataId": 12,
+        "title": "Sauteurs",
+        "id": 67
+      },
+      {
+        "sourceType": "tmdb",
+        "movieMetadataId": 12,
+        "title": "Jumpers",
+        "id": 68
+      },
+      {
+        "sourceType": "tmdb",
+        "movieMetadataId": 12,
+        "title": "Хопперс",
+        "id": 69
+      },
+      {
+        "sourceType": "tmdb",
+        "movieMetadataId": 12,
+        "title": "Хопперы",
+        "id": 70
+      },
+      {
+        "sourceType": "tmdb",
+        "movieMetadataId": 12,
+        "title": "Hoppers: Operación castor",
+        "id": 71
+      },
+      {
+        "sourceType": "tmdb",
+        "movieMetadataId": 12,
+        "title": "Cara de Um, Focinho de Outro",
+        "id": 72
+      },
+      {
+        "sourceType": "tmdb",
+        "movieMetadataId": 12,
+        "title": "Хопъри",
+        "id": 73
+      },
+      {
+        "sourceType": "tmdb",
+        "movieMetadataId": 12,
+        "title": "河狸变身计划",
+        "id": 74
+      },
+      {
+        "sourceType": "tmdb",
+        "movieMetadataId": 12,
+        "title": "Na skok do divočiny",
+        "id": 75
+      },
+      {
+        "sourceType": "tmdb",
+        "movieMetadataId": 12,
+        "title": "Hüppajad",
+        "id": 76
+      },
+      {
+        "sourceType": "tmdb",
+        "movieMetadataId": 12,
+        "title": "Operaatio Majava",
+        "id": 77
+      },
+      {
+        "sourceType": "tmdb",
+        "movieMetadataId": 12,
+        "title": "Στον κόσμο των ζώων",
+        "id": 78
+      },
+      {
+        "sourceType": "tmdb",
+        "movieMetadataId": 12,
+        "title": "狸想奇兵",
+        "id": 79
+      },
+      {
+        "sourceType": "tmdb",
+        "movieMetadataId": 12,
+        "title": "Agyugrász",
+        "id": 80
+      },
+      {
+        "sourceType": "tmdb",
+        "movieMetadataId": 12,
+        "title": "Jumpers: Un salto tra gli animali",
+        "id": 81
+      },
+      {
+        "sourceType": "tmdb",
+        "movieMetadataId": 12,
+        "title": "私がビーバーになる時",
+        "id": 82
+      },
+      {
+        "sourceType": "tmdb",
+        "movieMetadataId": 12,
+        "title": "Hoperi",
+        "id": 83
+      },
+      {
+        "sourceType": "tmdb",
+        "movieMetadataId": 12,
+        "title": "Šokliai",
+        "id": 84
+      },
+      {
+        "sourceType": "tmdb",
+        "movieMetadataId": 12,
+        "title": "Skokoumci",
+        "id": 85
+      },
+      {
+        "sourceType": "tmdb",
+        "movieMetadataId": 12,
+        "title": "Operasjon bever",
+        "id": 86
+      },
+      {
+        "sourceType": "tmdb",
+        "movieMetadataId": 12,
+        "title": "Hopnięci",
+        "id": 87
+      },
+      {
+        "sourceType": "tmdb",
+        "movieMetadataId": 12,
+        "title": "Saltitões",
+        "id": 88
+      },
+      {
+        "sourceType": "tmdb",
+        "movieMetadataId": 12,
+        "title": "Hopperi",
+        "id": 89
+      },
+      {
+        "sourceType": "tmdb",
+        "movieMetadataId": 12,
+        "title": "Прыгуны",
+        "id": 90
+      },
+      {
+        "sourceType": "tmdb",
+        "movieMetadataId": 12,
+        "title": "Skokani",
+        "id": 91
+      },
+      {
+        "sourceType": "tmdb",
+        "movieMetadataId": 12,
+        "title": "Skokci",
+        "id": 92
+      },
+      {
+        "sourceType": "tmdb",
+        "movieMetadataId": 12,
+        "title": "狸想世界",
+        "id": 93
+      },
+      {
+        "sourceType": "tmdb",
+        "movieMetadataId": 12,
+        "title": "Hoplayanlar",
+        "id": 94
+      },
+      {
+        "sourceType": "tmdb",
+        "movieMetadataId": 12,
+        "title": "Cú Nhảy Kỳ Diệu",
+        "id": 95
+      },
+      {
+        "sourceType": "tmdb",
+        "movieMetadataId": 12,
+        "title": "Hopparar",
+        "id": 223
+      },
+      {
+        "sourceType": "tmdb",
+        "movieMetadataId": 12,
+        "title": "سندس فى عالم قندس",
+        "id": 228
+      },
+      {
+        "sourceType": "tmdb",
+        "movieMetadataId": 12,
+        "title": "เด้งโดด เปลี่ยนโหมดเป็นบีเวอร์",
+        "id": 234
+      }
+    ],
+    "secondaryYearSourceId": 0,
+    "sortTitle": "hoppers",
+    "sizeOnDisk": 0,
+    "status": "released",
+    "overview": "Scientists have discovered how to 'hop' human consciousness into lifelike robotic animals, allowing people to communicate with animals as animals. Animal lover Mabel seizes an opportunity to use the technology, uncovering mysteries within the animal world beyond anything she could have imagined.",
+    "inCinemas": "2026-03-04T00:00:00Z",
+    "physicalRelease": "2026-06-02T00:00:00Z",
+    "digitalRelease": "2026-04-28T00:00:00Z",
+    "releaseDate": "2026-04-28T00:00:00Z",
+    "images": [
+      {
+        "coverType": "poster",
+        "url": "/MediaCover/11/poster.jpg?lastWrite=639107225748477174",
+        "remoteUrl": "https://image.tmdb.org/t/p/original/xjtWQ2CL1mpmMNwuU5HeS4Iuwuu.jpg"
+      },
+      {
+        "coverType": "fanart",
+        "url": "/MediaCover/11/fanart.jpg?lastWrite=639107225754637159",
+        "remoteUrl": "https://image.tmdb.org/t/p/original/u53UYu5XG2hNgWGvs3xGhAVzypl.jpg"
+      }
+    ],
+    "website": "https://www.pixar.com/hoppers",
+    "year": 2026,
+    "youTubeTrailerId": "PypDSyIRRSs",
+    "studio": "Pixar",
+    "path": "/share/Media/Movies/Hoppers (2026)",
+    "qualityProfileId": 1,
+    "hasFile": false,
+    "movieFileId": 0,
+    "monitored": true,
+    "minimumAvailability": "released",
+    "isAvailable": true,
+    "folderName": "/share/Media/Movies/Hoppers (2026)",
+    "runtime": 104,
+    "cleanTitle": "hoppers",
+    "imdbId": "tt26443616",
+    "tmdbId": 1327819,
+    "titleSlug": "1327819",
+    "rootFolderPath": "/share/Media/Movies",
+    "certification": "PG",
+    "genres": [
+      "Adventure",
+      "Animation",
+      "Comedy",
+      "Family",
+      "Science Fiction"
+    ],
+    "keywords": [
+      "3d animation",
+      "aftercreditsstinger",
+      "beaver",
+      "consciousness",
+      "duringcreditsstinger",
+      "human becoming an animal",
+      "human vs nature",
+      "oregon, usa",
+      "robotic animal",
+      "spy",
+      "transhumanism"
+    ],
+    "tags": [],
+    "added": "2026-03-01T21:05:39Z",
+    "ratings": {
+      "imdb": {
+        "votes": 47347,
+        "value": 7.3,
+        "type": "user"
+      },
+      "tmdb": {
+        "votes": 1268,
+        "value": 8.141,
+        "type": "user"
+      },
+      "metacritic": {
+        "votes": 0,
+        "value": 73,
+        "type": "user"
+      },
+      "rottenTomatoes": {
+        "votes": 0,
+        "value": 94,
+        "type": "user"
+      },
+      "trakt": {
+        "votes": 4290,
+        "value": 7.7669,
+        "type": "user"
+      }
+    },
+    "popularity": 147.212,
+    "statistics": {
+      "movieFileCount": 0,
+      "sizeOnDisk": 0,
+      "releaseGroups": []
+    },
+    "id": 11
+  },
+  {
+    "title": "The Housemaid",
+    "originalTitle": "The Housemaid",
+    "originalLanguage": {
+      "id": 1,
+      "name": "English"
+    },
+    "alternateTitles": [
+      {
+        "sourceType": "tmdb",
+        "movieMetadataId": 13,
+        "title": "La asistenta",
+        "id": 96
+      },
+      {
+        "sourceType": "tmdb",
+        "movieMetadataId": 13,
+        "title": "A Empregada",
+        "id": 97
+      },
+      {
+        "sourceType": "tmdb",
+        "movieMetadataId": 13,
+        "title": "Горничная",
+        "id": 98
+      },
+      {
+        "sourceType": "tmdb",
+        "movieMetadataId": 13,
+        "title": "女佣",
+        "id": 99
+      },
+      {
+        "sourceType": "tmdb",
+        "movieMetadataId": 13,
+        "title": "女仆",
+        "id": 100
+      },
+      {
+        "sourceType": "tmdb",
+        "movieMetadataId": 13,
+        "title": "ความลับแม่บ้านร้าย",
+        "id": 101
+      },
+      {
+        "sourceType": "tmdb",
+        "movieMetadataId": 13,
+        "title": "Una di famiglia",
+        "id": 102
+      },
+      {
+        "sourceType": "tmdb",
+        "movieMetadataId": 13,
+        "title": "La Femme de ménage",
+        "id": 103
+      },
+      {
+        "sourceType": "tmdb",
+        "movieMetadataId": 13,
+        "title": "الخادمة",
+        "id": 104
+      },
+      {
+        "sourceType": "tmdb",
+        "movieMetadataId": 13,
+        "title": "خدمتکار",
+        "id": 105
+      },
+      {
+        "sourceType": "tmdb",
+        "movieMetadataId": 13,
+        "title": "하우스메이드",
+        "id": 106
+      },
+      {
+        "sourceType": "tmdb",
+        "movieMetadataId": 13,
+        "title": "Кућна помоћница",
+        "id": 107
+      },
+      {
+        "sourceType": "tmdb",
+        "movieMetadataId": 13,
+        "title": "Служниця",
+        "id": 108
+      },
+      {
+        "sourceType": "tmdb",
+        "movieMetadataId": 13,
+        "title": "The Housemaid – Wenn sie wüsste",
+        "id": 109
+      },
+      {
+        "sourceType": "tmdb",
+        "movieMetadataId": 13,
+        "title": "La Empleada",
+        "id": 110
+      },
+      {
+        "sourceType": "tmdb",
+        "movieMetadataId": 13,
+        "title": "Neskamea",
+        "id": 111
+      },
+      {
+        "sourceType": "tmdb",
+        "movieMetadataId": 13,
+        "title": "A Criada",
+        "id": 112
+      },
+      {
+        "sourceType": "tmdb",
+        "movieMetadataId": 13,
+        "title": "Kotiapulainen",
+        "id": 113
+      },
+      {
+        "sourceType": "tmdb",
+        "movieMetadataId": 13,
+        "title": "עוזרת הבית",
+        "id": 114
+      },
+      {
+        "sourceType": "tmdb",
+        "movieMetadataId": 13,
+        "title": "Прислужницата",
+        "id": 115
+      },
+      {
+        "sourceType": "tmdb",
+        "movieMetadataId": 13,
+        "title": "家弑服务",
+        "id": 116
+      },
+      {
+        "sourceType": "tmdb",
+        "movieMetadataId": 13,
+        "title": "家弒服務",
+        "id": 117
+      },
+      {
+        "sourceType": "tmdb",
+        "movieMetadataId": 13,
+        "title": "美傭誘罪",
+        "id": 118
+      },
+      {
+        "sourceType": "tmdb",
+        "movieMetadataId": 13,
+        "title": "Kućna pomoćnica",
+        "id": 119
+      },
+      {
+        "sourceType": "tmdb",
+        "movieMetadataId": 13,
+        "title": "მოახლე",
+        "id": 120
+      },
+      {
+        "sourceType": "tmdb",
+        "movieMetadataId": 13,
+        "title": "Η Αγγελία",
+        "id": 121
+      },
+      {
+        "sourceType": "tmdb",
+        "movieMetadataId": 13,
+        "title": "The Housemaid: A téboly otthona",
+        "id": 122
+      },
+      {
+        "sourceType": "tmdb",
+        "movieMetadataId": 13,
+        "title": "Mājkalpotāja",
+        "id": 123
+      },
+      {
+        "sourceType": "tmdb",
+        "movieMetadataId": 13,
+        "title": "Tarnaitė",
+        "id": 124
+      },
+      {
+        "sourceType": "tmdb",
+        "movieMetadataId": 13,
+        "title": "Pomoc domowa",
+        "id": 125
+      },
+      {
+        "sourceType": "tmdb",
+        "movieMetadataId": 13,
+        "title": "Menajera",
+        "id": 126
+      },
+      {
+        "sourceType": "tmdb",
+        "movieMetadataId": 13,
+        "title": "Hišna pomočnica",
+        "id": 127
+      },
+      {
+        "sourceType": "tmdb",
+        "movieMetadataId": 13,
+        "title": "Pomocnice",
+        "id": 128
+      },
+      {
+        "sourceType": "tmdb",
+        "movieMetadataId": 13,
+        "title": "Hizmetçi",
+        "id": 129
+      },
+      {
+        "sourceType": "tmdb",
+        "movieMetadataId": 13,
+        "title": "Cô Hầu Gái",
+        "id": 130
+      },
+      {
+        "sourceType": "tmdb",
+        "movieMetadataId": 13,
+        "title": "Pembantu",
+        "id": 131
+      }
+    ],
+    "secondaryYearSourceId": 0,
+    "sortTitle": "housemaid",
+    "sizeOnDisk": 0,
+    "status": "released",
+    "overview": "Trying to escape her past, Millie Calloway accepts a job as a live-in housemaid for the wealthy Nina and Andrew Winchester. But what begins as a dream job quickly unravels into something far more dangerous—a sexy, seductive game of secrets, scandal, and power.",
+    "inCinemas": "2025-12-18T00:00:00Z",
+    "physicalRelease": "2026-04-16T00:00:00Z",
+    "digitalRelease": "2026-02-03T00:00:00Z",
+    "releaseDate": "2026-02-03T00:00:00Z",
+    "images": [
+      {
+        "coverType": "poster",
+        "url": "/MediaCover/12/poster.jpg?lastWrite=639148704271947233",
+        "remoteUrl": "https://image.tmdb.org/t/p/original/cWsBscZzwu5brg9YjNkGewRUvJX.jpg"
+      },
+      {
+        "coverType": "fanart",
+        "url": "/MediaCover/12/fanart.jpg?lastWrite=639148704279467205",
+        "remoteUrl": "https://image.tmdb.org/t/p/original/zTnAnYIn0Iv3cn0ZHlzLhou3ybm.jpg"
+      }
+    ],
+    "website": "https://thehousemaid.movie",
+    "year": 2025,
+    "youTubeTrailerId": "BqWH0KDqm3U",
+    "studio": "Lionsgate",
+    "path": "/share/Media/Movies/The Housemaid (2025)",
+    "qualityProfileId": 1,
+    "hasFile": false,
+    "movieFileId": 0,
+    "monitored": true,
+    "minimumAvailability": "released",
+    "isAvailable": true,
+    "folderName": "/share/Media/Movies/The Housemaid (2025)",
+    "runtime": 131,
+    "cleanTitle": "thehousemaid",
+    "imdbId": "tt27543632",
+    "tmdbId": 1368166,
+    "titleSlug": "1368166",
+    "rootFolderPath": "/share/Media/Movies",
+    "certification": "MA 15+",
+    "genres": [
+      "Mystery",
+      "Thriller"
+    ],
+    "keywords": [
+      "adaptation",
+      "attic",
+      "based on novel or book",
+      "dominance",
+      "enigmatic",
+      "housekeeper",
+      "housemaid",
+      "manipulation",
+      "mysterious",
+      "mystery",
+      "power shift",
+      "psychological thriller",
+      "secret",
+      "social disparity",
+      "suspense thriller",
+      "suspenseful"
+    ],
+    "tags": [],
+    "added": "2026-03-01T21:05:39Z",
+    "ratings": {
+      "imdb": {
+        "votes": 151831,
+        "value": 6.7,
+        "type": "user"
+      },
+      "tmdb": {
+        "votes": 2206,
+        "value": 7.265,
+        "type": "user"
+      },
+      "metacritic": {
+        "votes": 0,
+        "value": 65,
+        "type": "user"
+      },
+      "rottenTomatoes": {
+        "votes": 0,
+        "value": 73,
+        "type": "user"
+      },
+      "trakt": {
+        "votes": 11155,
+        "value": 7.22994,
+        "type": "user"
+      }
+    },
+    "collection": {
+      "title": "The Housemaid Collection",
+      "tmdbId": 1611146
+    },
+    "popularity": 69.3103,
+    "lastSearchTime": "2026-03-01T21:05:48Z",
+    "statistics": {
+      "movieFileCount": 0,
+      "sizeOnDisk": 0,
+      "releaseGroups": []
+    },
+    "id": 12
+  },
+  {
+    "title": "It Was Just an Accident",
+    "originalTitle": "Un simple accident",
+    "originalLanguage": {
+      "id": 2,
+      "name": "French"
+    },
+    "alternateTitles": [
+      {
+        "sourceType": "tmdb",
+        "movieMetadataId": 21,
+        "title": "Un simple accident",
+        "id": 170
+      },
+      {
+        "sourceType": "tmdb",
+        "movieMetadataId": 21,
+        "title": "Yek tasadof sadeh",
+        "id": 171
+      },
+      {
+        "sourceType": "tmdb",
+        "movieMetadataId": 21,
+        "title": "Просто випадковість",
+        "id": 172
+      },
+      {
+        "sourceType": "tmdb",
+        "movieMetadataId": 21,
+        "title": "Foi Apenas um Acidente",
+        "id": 173
+      },
+      {
+        "sourceType": "tmdb",
+        "movieMetadataId": 21,
+        "title": "Yek tasadof-e sadeh",
+        "id": 174
+      },
+      {
+        "sourceType": "tmdb",
+        "movieMetadataId": 21,
+        "title": "Drobná nehoda",
+        "id": 175
+      },
+      {
+        "sourceType": "tmdb",
+        "movieMetadataId": 21,
+        "title": "Tiesiog atsitikimas",
+        "id": 176
+      },
+      {
+        "sourceType": "tmdb",
+        "movieMetadataId": 21,
+        "title": "Tai buvo tik atsitiktinumas",
+        "id": 177
+      },
+      {
+        "sourceType": "tmdb",
+        "movieMetadataId": 21,
+        "title": "Se oli pelkkä sattuma",
+        "id": 181
+      }
+    ],
+    "secondaryYearSourceId": 0,
+    "sortTitle": "it was just an accident",
+    "sizeOnDisk": 0,
+    "status": "released",
+    "overview": "An unassuming mechanic is reminded of his time in an Iranian prison when he encounters a man he suspects to be his sadistic jailhouse captor.",
+    "inCinemas": "2025-10-01T00:00:00Z",
+    "digitalRelease": "2025-12-16T00:00:00Z",
+    "releaseDate": "2025-12-16T00:00:00Z",
+    "images": [
+      {
+        "coverType": "poster",
+        "url": "/MediaCover/13/poster.jpg?lastWrite=639095992113943034",
+        "remoteUrl": "https://image.tmdb.org/t/p/original/eNYGj2DG3n8OrVPTfYunpPW9uas.jpg"
+      },
+      {
+        "coverType": "fanart",
+        "url": "/MediaCover/13/fanart.jpg?lastWrite=639095992119503019",
+        "remoteUrl": "https://image.tmdb.org/t/p/original/zhoMwQofjgVec5Sin05hWECJtVQ.jpg"
+      }
+    ],
+    "website": "https://www.neonrated.com/film/it-was-just-an-accident",
+    "year": 2025,
+    "youTubeTrailerId": "9oHw2ubyWE4",
+    "studio": "Jafar Panahi Productions",
+    "path": "/share/Media/Movies/It Was Just an Accident (2025)",
+    "qualityProfileId": 1,
+    "hasFile": false,
+    "movieFileId": 0,
+    "monitored": true,
+    "minimumAvailability": "released",
+    "isAvailable": true,
+    "folderName": "/share/Media/Movies/It Was Just an Accident (2025)",
+    "runtime": 103,
+    "cleanTitle": "itwasjustaccident",
+    "imdbId": "tt36491653",
+    "tmdbId": 1456349,
+    "titleSlug": "1456349",
+    "rootFolderPath": "/share/Media/Movies",
+    "certification": "M",
+    "genres": [
+      "Drama",
+      "Thriller",
+      "Crime",
+      "Mystery"
+    ],
+    "keywords": [
+      "iran",
+      "political prisoner",
+      "revenge",
+      "shocking"
+    ],
+    "tags": [],
+    "added": "2026-03-01T21:17:00Z",
+    "ratings": {
+      "imdb": {
+        "votes": 35084,
+        "value": 7.4,
+        "type": "user"
+      },
+      "tmdb": {
+        "votes": 562,
+        "value": 7.1,
+        "type": "user"
+      },
+      "metacritic": {
+        "votes": 0,
+        "value": 91,
+        "type": "user"
+      },
+      "rottenTomatoes": {
+        "votes": 0,
+        "value": 98,
+        "type": "user"
+      },
+      "trakt": {
+        "votes": 1357,
+        "value": 7.27045,
+        "type": "user"
+      }
+    },
+    "popularity": 6.1577,
+    "lastSearchTime": "2026-03-01T21:17:03Z",
+    "statistics": {
+      "movieFileCount": 0,
+      "sizeOnDisk": 0,
+      "releaseGroups": []
+    },
+    "id": 13
+  },
+  {
+    "title": "Sirāt",
+    "originalTitle": "Sirāt",
+    "originalLanguage": {
+      "id": 3,
+      "name": "Spanish"
+    },
+    "alternateTitles": [
+      {
+        "sourceType": "tmdb",
+        "movieMetadataId": 22,
+        "title": "Sirat. Trance en el desierto",
+        "id": 178
+      },
+      {
+        "sourceType": "tmdb",
+        "movieMetadataId": 22,
+        "title": "Siratas",
+        "id": 179
+      }
+    ],
+    "secondaryYearSourceId": 0,
+    "sortTitle": "sirāt",
+    "sizeOnDisk": 0,
+    "status": "released",
+    "overview": "A man and his son arrive at a rave lost in the mountains of Morocco. They are looking for Marina, their daughter and sister, who disappeared months ago at another rave. Driven by fate, they decide to follow a group of ravers in search of one last party, in hopes Marina will be there.",
+    "inCinemas": "2025-06-06T00:00:00Z",
+    "digitalRelease": "2025-09-19T00:00:00Z",
+    "releaseDate": "2025-09-19T00:00:00Z",
+    "images": [
+      {
+        "coverType": "poster",
+        "url": "/MediaCover/14/poster.jpg?lastWrite=639107225753707162",
+        "remoteUrl": "https://image.tmdb.org/t/p/original/bzBtsLi17rK4G6kDvOXfUZfAhca.jpg"
+      },
+      {
+        "coverType": "fanart",
+        "url": "/MediaCover/14/fanart.jpg?lastWrite=639107225758627150",
+        "remoteUrl": "https://image.tmdb.org/t/p/original/kOUV5WbisWMg56d8eB45ZHEVxYq.jpg"
+      }
+    ],
+    "website": "https://sirat.lefilm.co/",
+    "year": 2025,
+    "youTubeTrailerId": "3_9OkHX8ZiA",
+    "studio": "Movistar Plus+",
+    "path": "/share/Media/Movies/Sirāt (2025)",
+    "qualityProfileId": 1,
+    "hasFile": false,
+    "movieFileId": 0,
+    "monitored": true,
+    "minimumAvailability": "released",
+    "isAvailable": true,
+    "folderName": "/share/Media/Movies/Sirāt (2025)",
+    "runtime": 115,
+    "cleanTitle": "sirat",
+    "imdbId": "tt32298285",
+    "tmdbId": 1151272,
+    "titleSlug": "1151272",
+    "rootFolderPath": "/share/Media/Movies",
+    "certification": "MA 15+",
+    "genres": [
+      "Drama",
+      "Thriller"
+    ],
+    "keywords": [
+      "blunt",
+      "earnest",
+      "excited",
+      "rave",
+      "rave party",
+      "raver",
+      "ridiculous"
+    ],
+    "tags": [],
+    "added": "2026-03-01T21:17:10Z",
+    "ratings": {
+      "imdb": {
+        "votes": 32390,
+        "value": 7,
+        "type": "user"
+      },
+      "tmdb": {
+        "votes": 657,
+        "value": 6.831,
+        "type": "user"
+      },
+      "metacritic": {
+        "votes": 0,
+        "value": 84,
+        "type": "user"
+      },
+      "rottenTomatoes": {
+        "votes": 0,
+        "value": 90,
+        "type": "user"
+      },
+      "trakt": {
+        "votes": 2003,
+        "value": 6.1967,
+        "type": "user"
+      }
+    },
+    "popularity": 8.6297,
+    "lastSearchTime": "2026-03-01T21:17:10Z",
+    "statistics": {
+      "movieFileCount": 0,
+      "sizeOnDisk": 0,
+      "releaseGroups": []
+    },
+    "id": 14
+  },
+  {
+    "title": "Wicked",
+    "originalTitle": "Wicked",
+    "originalLanguage": {
+      "id": 1,
+      "name": "English"
+    },
+    "alternateTitles": [
+      {
+        "sourceType": "tmdb",
+        "movieMetadataId": 2,
+        "title": "위키드: 파트 1",
+        "id": 182
+      },
+      {
+        "sourceType": "tmdb",
+        "movieMetadataId": 2,
+        "title": "Wicked Part 1",
+        "id": 183
+      },
+      {
+        "sourceType": "tmdb",
+        "movieMetadataId": 2,
+        "title": "魔法坏女巫",
+        "id": 184
+      },
+      {
+        "sourceType": "tmdb",
+        "movieMetadataId": 2,
+        "title": "Злая: Часть первая",
+        "id": 185
+      },
+      {
+        "sourceType": "tmdb",
+        "movieMetadataId": 2,
+        "title": "Të Liqtë",
+        "id": 186
+      },
+      {
+        "sourceType": "tmdb",
+        "movieMetadataId": 2,
+        "title": "מרשעת",
+        "id": 187
+      },
+      {
+        "sourceType": "tmdb",
+        "movieMetadataId": 2,
+        "title": "Wicked: Teil 1",
+        "id": 188
+      },
+      {
+        "sourceType": "tmdb",
+        "movieMetadataId": 2,
+        "title": "Злица",
+        "id": 189
+      },
+      {
+        "sourceType": "tmdb",
+        "movieMetadataId": 2,
+        "title": "Malvada",
+        "id": 190
+      },
+      {
+        "sourceType": "tmdb",
+        "movieMetadataId": 2,
+        "title": "魔法壞女巫",
+        "id": 191
+      },
+      {
+        "sourceType": "tmdb",
+        "movieMetadataId": 2,
+        "title": "ალქაჯი: ზღაპარი ჯადოქარზე",
+        "id": 192
+      },
+      {
+        "sourceType": "tmdb",
+        "movieMetadataId": 2,
+        "title": "Wicked : Partie 1",
+        "id": 193
+      },
+      {
+        "sourceType": "tmdb",
+        "movieMetadataId": 2,
+        "title": "Злая",
+        "id": 194
+      },
+      {
+        "sourceType": "tmdb",
+        "movieMetadataId": 2,
+        "title": "Злая: Частка I",
+        "id": 195
+      },
+      {
+        "sourceType": "tmdb",
+        "movieMetadataId": 2,
+        "title": "Злосторница",
+        "id": 196
+      },
+      {
+        "sourceType": "tmdb",
+        "movieMetadataId": 2,
+        "title": "Злосторница: Част първа",
+        "id": 197
+      },
+      {
+        "sourceType": "tmdb",
+        "movieMetadataId": 2,
+        "title": "Злобница",
+        "id": 198
+      },
+      {
+        "sourceType": "tmdb",
+        "movieMetadataId": 2,
+        "title": "Злица: Први део",
+        "id": 199
+      },
+      {
+        "sourceType": "tmdb",
+        "movieMetadataId": 2,
+        "title": "Wicked: Чародійка",
+        "id": 200
+      },
+      {
+        "sourceType": "tmdb",
+        "movieMetadataId": 2,
+        "title": "Qərbin qəddar cadugəri",
+        "id": 201
+      },
+      {
+        "sourceType": "tmdb",
+        "movieMetadataId": 2,
+        "title": "Qərbin qəddar cadugəri: I Hissə",
+        "id": 202
+      },
+      {
+        "sourceType": "tmdb",
+        "movieMetadataId": 2,
+        "title": "Wicked: parte uno",
+        "id": 203
+      },
+      {
+        "sourceType": "tmdb",
+        "movieMetadataId": 2,
+        "title": "Zlica",
+        "id": 204
+      },
+      {
+        "sourceType": "tmdb",
+        "movieMetadataId": 2,
+        "title": "Wicked: Parte 1",
+        "id": 205
+      },
+      {
+        "sourceType": "tmdb",
+        "movieMetadataId": 2,
+        "title": "Vrăjitoarele",
+        "id": 206
+      },
+      {
+        "sourceType": "tmdb",
+        "movieMetadataId": 2,
+        "title": "Ļaunā",
+        "id": 207
+      },
+      {
+        "sourceType": "tmdb",
+        "movieMetadataId": 2,
+        "title": "Wicked: Osa I",
+        "id": 208
+      },
+      {
+        "sourceType": "tmdb",
+        "movieMetadataId": 2,
+        "title": "Piktoji",
+        "id": 209
+      },
+      {
+        "sourceType": "tmdb",
+        "movieMetadataId": 2,
+        "title": "Čarodějka",
+        "id": 210
+      },
+      {
+        "sourceType": "tmdb",
+        "movieMetadataId": 2,
+        "title": "Չարը։ Մաս առաջին",
+        "id": 211
+      },
+      {
+        "sourceType": "tmdb",
+        "movieMetadataId": 2,
+        "title": "ويكد",
+        "id": 212
+      },
+      {
+        "sourceType": "tmdb",
+        "movieMetadataId": 2,
+        "title": "شرور",
+        "id": 213
+      },
+      {
+        "sourceType": "tmdb",
+        "movieMetadataId": 2,
+        "title": "خراپکار",
+        "id": 214
+      },
+      {
+        "sourceType": "tmdb",
+        "movieMetadataId": 2,
+        "title": "Зла́я: Ска́зка о ве́дьме За́пада",
+        "id": 215
+      },
+      {
+        "sourceType": "tmdb",
+        "movieMetadataId": 2,
+        "title": "ウィキッド ふたりの魔女",
+        "id": 216
+      },
+      {
+        "sourceType": "tmdb",
+        "movieMetadataId": 2,
+        "title": "위키드",
+        "id": 217
+      },
+      {
+        "sourceType": "tmdb",
+        "movieMetadataId": 2,
+        "title": "Wicked: Phần Một",
+        "id": 218
+      },
+      {
+        "sourceType": "tmdb",
+        "movieMetadataId": 2,
+        "title": "Shtrigat e Ozit",
+        "id": 219
+      },
+      {
+        "sourceType": "tmdb",
+        "movieMetadataId": 2,
+        "title": "วิคเค็ด",
+        "id": 220
+      }
+    ],
+    "secondaryYearSourceId": 0,
+    "sortTitle": "wicked",
+    "sizeOnDisk": 30649706235,
+    "status": "released",
+    "overview": "In the land of Oz, ostracized and misunderstood green-skinned Elphaba is forced to share a room with the popular aristocrat Glinda at Shiz University, and the two's unlikely friendship is tested as they begin to fulfill their respective destinies as Glinda the Good and the Wicked Witch of the West.",
+    "inCinemas": "2024-11-20T00:00:00Z",
+    "physicalRelease": "2025-02-04T00:00:00Z",
+    "digitalRelease": "2024-12-31T00:00:00Z",
+    "releaseDate": "2024-12-31T00:00:00Z",
+    "images": [
+      {
+        "coverType": "poster",
+        "url": "/MediaCover/15/poster.jpg?lastWrite=639148704275027222",
+        "remoteUrl": "https://image.tmdb.org/t/p/original/xDGbZ0JJ3mYaGKy4Nzd9Kph6M9L.jpg"
+      },
+      {
+        "coverType": "fanart",
+        "url": "/MediaCover/15/fanart.jpg?lastWrite=639148704281467198",
+        "remoteUrl": "https://image.tmdb.org/t/p/original/uVlUu174iiKhsUGqnOSy46eIIMU.jpg"
+      }
+    ],
+    "website": "https://www.wickedmovie.com",
+    "year": 2024,
+    "youTubeTrailerId": "pqi45Qhq3CI",
+    "studio": "Universal Pictures",
+    "path": "/media/t5/movies/Wicked (2024)",
+    "qualityProfileId": 5,
+    "hasFile": true,
+    "movieFileId": 6,
+    "monitored": false,
+    "minimumAvailability": "released",
+    "isAvailable": true,
+    "folderName": "/media/t5/movies/Wicked (2024)",
+    "runtime": 162,
+    "cleanTitle": "wicked",
+    "imdbId": "tt1262426",
+    "tmdbId": 402431,
+    "titleSlug": "402431",
+    "rootFolderPath": "/media/t5/movies",
+    "certification": "PG",
+    "genres": [
+      "Drama",
+      "Romance",
+      "Fantasy"
+    ],
+    "keywords": [
+      "absurd",
+      "based on novel or book",
+      "based on play or musical",
+      "belonging",
+      "bullying",
+      "cautionary",
+      "celebrity",
+      "college",
+      "corrupt politician",
+      "dancing",
+      "death in childbirth",
+      "discrimination",
+      "fairy tale",
+      "fantasy",
+      "fantasy world",
+      "female friendship",
+      "gravity",
+      "mean spirited",
+      "musical",
+      "musical comedy",
+      "ostracism",
+      "prequel",
+      "romantic fantasy",
+      "singer",
+      "singing",
+      "sister sister relationship",
+      "whimsical",
+      "wish",
+      "witch",
+      "wizard",
+      "woman in wheelchair"
+    ],
+    "tags": [],
+    "added": "2026-03-08T10:22:51Z",
+    "ratings": {
+      "imdb": {
+        "votes": 238424,
+        "value": 7.3,
+        "type": "user"
+      },
+      "tmdb": {
+        "votes": 3030,
+        "value": 6.909,
+        "type": "user"
+      },
+      "metacritic": {
+        "votes": 0,
+        "value": 73,
+        "type": "user"
+      },
+      "rottenTomatoes": {
+        "votes": 0,
+        "value": 88,
+        "type": "user"
+      },
+      "trakt": {
+        "votes": 13166,
+        "value": 7.45739,
+        "type": "user"
+      }
+    },
+    "movieFile": {
+      "movieId": 15,
+      "relativePath": "Wicked.2024.Hybrid.2160p.WEB-DL.DV.HDR.DDP5.1.H265-AOC.mkv",
+      "path": "/media/t5/movies/Wicked (2024)/Wicked.2024.Hybrid.2160p.WEB-DL.DV.HDR.DDP5.1.H265-AOC.mkv",
+      "size": 30649706235,
+      "dateAdded": "2026-03-08T21:26:36Z",
+      "sceneName": "Wicked.2024.Hybrid.2160p.WEB-DL.DV.HDR.DDP5.1.H265-AOC",
+      "releaseGroup": "AOC",
+      "edition": "",
+      "languages": [
+        {
+          "id": 1,
+          "name": "English"
+        }
+      ],
+      "quality": {
+        "quality": {
+          "id": 18,
+          "name": "WEBDL-2160p",
+          "source": "webdl",
+          "resolution": 2160,
+          "modifier": "none"
+        },
+        "revision": {
+          "version": 1,
+          "real": 0,
+          "isRepack": false
+        }
+      },
+      "indexerFlags": 1,
+      "mediaInfo": {
+        "audioBitrate": 768000,
+        "audioChannels": 5.1,
+        "audioCodec": "EAC3 Atmos",
+        "audioLanguages": "eng",
+        "audioStreamCount": 1,
+        "videoBitDepth": 10,
+        "videoBitrate": 24743360,
+        "videoCodec": "h265",
+        "videoFps": 23.976,
+        "videoDynamicRange": "HDR",
+        "videoDynamicRangeType": "DV HDR10Plus",
+        "resolution": "3840x1602",
+        "runTime": "2:40:10",
+        "scanType": "Progressive",
+        "subtitles": "eng/eng"
+      },
+      "originalFilePath": "Wicked.2024.Hybrid.2160p.WEB-DL.DV.HDR.DDP5.1.H265-AOC/Wicked.2024.Hybrid.2160p.WEB-DL.DV.HDR.DDP5.1.H265-AOC.mkv",
+      "qualityCutoffNotMet": false,
+      "id": 6
+    },
+    "collection": {
+      "title": "Wicked Collection",
+      "tmdbId": 968080
+    },
+    "popularity": 18.2634,
+    "lastSearchTime": "2026-03-08T10:24:35Z",
+    "statistics": {
+      "movieFileCount": 1,
+      "sizeOnDisk": 30649706235,
+      "releaseGroups": [
+        "AOC"
+      ]
+    },
+    "id": 15
+  },
+  {
+    "title": "Sovereign",
+    "originalTitle": "Sovereign",
+    "originalLanguage": {
+      "id": 1,
+      "name": "English"
+    },
+    "alternateTitles": [],
+    "secondaryYearSourceId": 0,
+    "sortTitle": "sovereign",
+    "sizeOnDisk": 15446253495,
+    "status": "released",
+    "overview": "Struggling single father Jerry indoctrinates his son Joe into the sovereign citizen movement, teaching him that laws are mere illusions and freedom is something you take. But, as Jerry’s ideology consumes them, they are set on a collision course with a police chief who has spent his life upholding the rules that Jerry has spent his tearing down.",
+    "inCinemas": "2025-07-11T00:00:00Z",
+    "physicalRelease": "2025-12-17T00:00:00Z",
+    "digitalRelease": "2025-07-11T00:00:00Z",
+    "releaseDate": "2025-07-11T00:00:00Z",
+    "images": [
+      {
+        "coverType": "poster",
+        "url": "/MediaCover/16/poster.jpg?lastWrite=639123644441115187",
+        "remoteUrl": "https://image.tmdb.org/t/p/original/cWXUMfnMj4ioReprwsDZgt8sghK.jpg"
+      },
+      {
+        "coverType": "fanart",
+        "url": "/MediaCover/16/fanart.jpg?lastWrite=639123644446785172",
+        "remoteUrl": "https://image.tmdb.org/t/p/original/ml9WFOTF3liDw3gfbCJ9c1c4DW9.jpg"
+      }
+    ],
+    "website": "",
+    "year": 2025,
+    "youTubeTrailerId": "7Zqxvn4a0v0",
+    "studio": "All Night Diner",
+    "path": "/media/t5/movies/Sovereign (2025)",
+    "qualityProfileId": 5,
+    "hasFile": true,
+    "movieFileId": 7,
+    "monitored": true,
+    "minimumAvailability": "released",
+    "isAvailable": true,
+    "folderName": "/media/t5/movies/Sovereign (2025)",
+    "runtime": 100,
+    "cleanTitle": "sovereign",
+    "imdbId": "tt26843513",
+    "tmdbId": 1130022,
+    "titleSlug": "1130022",
+    "rootFolderPath": "/media/t5/movies",
+    "certification": "MA 15+",
+    "genres": [
+      "Crime",
+      "Drama",
+      "Thriller"
+    ],
+    "keywords": [
+      "action",
+      "aggressive",
+      "antagonistic",
+      "conspiracy theories",
+      "crime",
+      "drama",
+      "extremist",
+      "father son relationship",
+      "manhunt",
+      "pathetic",
+      "police chief",
+      "police standoff",
+      "sovereign citizen",
+      "sovereignty",
+      "tragic",
+      "tribeca",
+      "true crime"
+    ],
+    "tags": [],
+    "added": "2026-03-08T20:49:36Z",
+    "ratings": {
+      "imdb": {
+        "votes": 8170,
+        "value": 6.5,
+        "type": "user"
+      },
+      "tmdb": {
+        "votes": 118,
+        "value": 6.7,
+        "type": "user"
+      },
+      "metacritic": {
+        "votes": 0,
+        "value": 67,
+        "type": "user"
+      },
+      "rottenTomatoes": {
+        "votes": 0,
+        "value": 95,
+        "type": "user"
+      },
+      "trakt": {
+        "votes": 1082,
+        "value": 6.73752,
+        "type": "user"
+      }
+    },
+    "movieFile": {
+      "movieId": 16,
+      "relativePath": "Sovereign 2025 2160p WEB H265-ElasticSoftKingfisherOfMight.mkv",
+      "path": "/media/t5/movies/Sovereign (2025)/Sovereign 2025 2160p WEB H265-ElasticSoftKingfisherOfMight.mkv",
+      "size": 15446253495,
+      "dateAdded": "2026-03-09T20:55:13Z",
+      "sceneName": "Sovereign 2025 2160p WEB H265-ElasticSoftKingfisherOfMight",
+      "releaseGroup": "ElasticSoftKingfisherOfMight",
+      "edition": "",
+      "languages": [
+        {
+          "id": 1,
+          "name": "English"
+        }
+      ],
+      "quality": {
+        "quality": {
+          "id": 18,
+          "name": "WEBDL-2160p",
+          "source": "webdl",
+          "resolution": 2160,
+          "modifier": "none"
+        },
+        "revision": {
+          "version": 1,
+          "real": 0,
+          "isRepack": false
+        }
+      },
+      "indexerFlags": 1,
+      "mediaInfo": {
+        "audioBitrate": 640000,
+        "audioChannels": 5.1,
+        "audioCodec": "EAC3",
+        "audioLanguages": "eng",
+        "audioStreamCount": 1,
+        "videoBitDepth": 8,
+        "videoBitrate": 19716476,
+        "videoCodec": "h265",
+        "videoFps": 23.976,
+        "videoDynamicRange": "",
+        "videoDynamicRangeType": "",
+        "resolution": "3840x2160",
+        "runTime": "1:41:09",
+        "scanType": "Progressive",
+        "subtitles": "eng/fre"
+      },
+      "originalFilePath": "Sovereign.2025.2160p.WEB.H265-ElasticSoftKingfisherOfMight/sovereign.2025.2160p.web.h265-elasticsoftkingfisherofmight.mkv",
+      "qualityCutoffNotMet": false,
+      "id": 7
+    },
+    "popularity": 3.2853,
+    "lastSearchTime": "2026-03-08T20:49:36Z",
+    "statistics": {
+      "movieFileCount": 1,
+      "sizeOnDisk": 15446253495,
+      "releaseGroups": [
+        "ElasticSoftKingfisherOfMight"
+      ]
+    },
+    "id": 16
+  },
+  {
+    "title": "Mortal Kombat II",
+    "originalTitle": "Mortal Kombat II",
+    "originalLanguage": {
+      "id": 1,
+      "name": "English"
+    },
+    "alternateTitles": [
+      {
+        "sourceType": "tmdb",
+        "movieMetadataId": 24,
+        "title": "Mortal Kombat 2",
+        "id": 240
+      },
+      {
+        "sourceType": "tmdb",
+        "movieMetadataId": 24,
+        "title": "มอร์ทัล คอมแบท 2",
+        "id": 241
+      }
+    ],
+    "secondaryYearSourceId": 0,
+    "sortTitle": "mortal kombat ii",
+    "sizeOnDisk": 0,
+    "status": "inCinemas",
+    "overview": "The fan favorite champions—now joined by Johnny Cage himself—are pitted against one another in the ultimate, no-holds barred, gory battle to defeat the dark rule of Shao Kahn that threatens the very existence of the Earthrealm and its defenders.",
+    "inCinemas": "2026-05-06T00:00:00Z",
+    "digitalRelease": "2026-06-09T00:00:00Z",
+    "releaseDate": "2026-06-09T00:00:00Z",
+    "images": [
+      {
+        "coverType": "poster",
+        "url": "/MediaCover/17/poster.jpg?lastWrite=639154753495038764",
+        "remoteUrl": "https://image.tmdb.org/t/p/original/lIsMeDbwntNXSUVHmWMMRXEZOVc.jpg"
+      },
+      {
+        "coverType": "fanart",
+        "url": "/MediaCover/17/fanart.jpg?lastWrite=639148704284667186",
+        "remoteUrl": "https://image.tmdb.org/t/p/original/4EAAwpylq313qrDqpCxulUrXBNF.jpg"
+      }
+    ],
+    "website": "https://www.mortalkombatmovie.com",
+    "year": 2026,
+    "youTubeTrailerId": "zva2PQ-ud5Y",
+    "studio": "New Line Cinema",
+    "path": "/media/t5/movies/Mortal Kombat II (2026)",
+    "qualityProfileId": 1,
+    "hasFile": false,
+    "movieFileId": 0,
+    "monitored": true,
+    "minimumAvailability": "released",
+    "isAvailable": false,
+    "folderName": "/media/t5/movies/Mortal Kombat II (2026)",
+    "runtime": 116,
+    "cleanTitle": "mortalkombatii",
+    "imdbId": "tt17490712",
+    "tmdbId": 931285,
+    "titleSlug": "931285",
+    "rootFolderPath": "/media/t5/movies",
+    "certification": "MA 15+",
+    "genres": [
+      "Action",
+      "Fantasy",
+      "Adventure"
+    ],
+    "keywords": [
+      "alternate dimension",
+      "based on video game",
+      "fighting",
+      "god",
+      "gore",
+      "hand to hand combat",
+      "indifferent",
+      "magic",
+      "martial arts",
+      "martial arts tournament",
+      "ninja",
+      "ninja fighter",
+      "sequel",
+      "struggling actor"
+    ],
+    "tags": [],
+    "added": "2026-05-10T10:30:33Z",
+    "ratings": {
+      "imdb": {
+        "votes": 31681,
+        "value": 6.7,
+        "type": "user"
+      },
+      "tmdb": {
+        "votes": 327,
+        "value": 6.8,
+        "type": "user"
+      },
+      "rottenTomatoes": {
+        "votes": 0,
+        "value": 64,
+        "type": "user"
+      },
+      "trakt": {
+        "votes": 2092,
+        "value": 7.0325,
+        "type": "user"
+      }
+    },
+    "collection": {
+      "title": "Mortal Kombat (Reboot) Collection",
+      "tmdbId": 931431
+    },
+    "popularity": 164.3456,
+    "statistics": {
+      "movieFileCount": 0,
+      "sizeOnDisk": 0,
+      "releaseGroups": []
+    },
+    "id": 17
+  },
+  {
+    "title": "Kidnapping Mr. Heineken",
+    "originalTitle": "Kidnapping Mr. Heineken",
+    "originalLanguage": {
+      "id": 1,
+      "name": "English"
+    },
+    "alternateTitles": [
+      {
+        "sourceType": "tmdb",
+        "movieMetadataId": 27,
+        "title": "Kidnapping Freddy Heineken",
+        "id": 244
+      },
+      {
+        "sourceType": "tmdb",
+        "movieMetadataId": 27,
+        "title": "Jogada de Mestre",
+        "id": 245
+      },
+      {
+        "sourceType": "tmdb",
+        "movieMetadataId": 27,
+        "title": "Похищение Фредди Хайнекена",
+        "id": 246
+      },
+      {
+        "sourceType": "tmdb",
+        "movieMetadataId": 27,
+        "title": "El caso Heineken",
+        "id": 247
+      },
+      {
+        "sourceType": "tmdb",
+        "movieMetadataId": 27,
+        "title": "Викрадення містера Хайнекена",
+        "id": 248
+      }
+    ],
+    "secondaryYearSourceId": 0,
+    "sortTitle": "kidnapping mr heineken",
+    "sizeOnDisk": 0,
+    "status": "released",
+    "overview": "The true story of the kidnapping of Freddy Heineken, the grandson of the founder of the Heineken brewery, and his driver. They were released after a ransom of 35 million Dutch guilders was paid.",
+    "inCinemas": "2015-03-12T00:00:00Z",
+    "physicalRelease": "2015-10-24T00:00:00Z",
+    "digitalRelease": "2019-01-09T00:00:00Z",
+    "releaseDate": "2015-10-24T00:00:00Z",
+    "images": [
+      {
+        "coverType": "poster",
+        "url": "/MediaCover/18/poster.jpg?lastWrite=639145853340110502",
+        "remoteUrl": "https://image.tmdb.org/t/p/original/6JAb9jQa4sONkutfqfR3I7LFpGd.jpg"
+      },
+      {
+        "coverType": "fanart",
+        "url": "/MediaCover/18/fanart.jpg?lastWrite=639145853344320490",
+        "remoteUrl": "https://image.tmdb.org/t/p/original/ngSezgLoXhJmG5786Yq6lelxaTj.jpg"
+      }
+    ],
+    "website": "http://kidnappingmrheinekenmovie.com/",
+    "year": 2015,
+    "youTubeTrailerId": "yuLt2TJckKY",
+    "studio": "uMedia",
+    "path": "/media/t5/movies/Kidnapping Mr. Heineken (2015)",
+    "qualityProfileId": 1,
+    "hasFile": false,
+    "movieFileId": 0,
+    "monitored": true,
+    "minimumAvailability": "released",
+    "isAvailable": true,
+    "folderName": "/media/t5/movies/Kidnapping Mr. Heineken (2015)",
+    "runtime": 95,
+    "cleanTitle": "kidnappingmrheineken",
+    "imdbId": "tt2917388",
+    "tmdbId": 228968,
+    "titleSlug": "228968",
+    "rootFolderPath": "/media/t5/movies",
+    "certification": "M",
+    "genres": [
+      "Drama",
+      "Action",
+      "Crime",
+      "Thriller",
+      "Mystery"
+    ],
+    "keywords": [],
+    "tags": [],
+    "added": "2026-05-17T03:28:52Z",
+    "ratings": {
+      "imdb": {
+        "votes": 22465,
+        "value": 6.1,
+        "type": "user"
+      },
+      "tmdb": {
+        "votes": 661,
+        "value": 6.021,
+        "type": "user"
+      },
+      "metacritic": {
+        "votes": 0,
+        "value": 33,
+        "type": "user"
+      },
+      "rottenTomatoes": {
+        "votes": 0,
+        "value": 19,
+        "type": "user"
+      },
+      "trakt": {
+        "votes": 1322,
+        "value": 6.33132,
+        "type": "user"
+      }
+    },
+    "popularity": 1.2241,
+    "lastSearchTime": "2026-05-29T10:39:54Z",
+    "statistics": {
+      "movieFileCount": 0,
+      "sizeOnDisk": 0,
+      "releaseGroups": []
+    },
+    "id": 18
+  },
+  {
+    "title": "Mortal Kombat",
+    "originalTitle": "Mortal Kombat",
+    "originalLanguage": {
+      "id": 1,
+      "name": "English"
+    },
+    "alternateTitles": [
+      {
+        "sourceType": "tmdb",
+        "movieMetadataId": 25,
+        "title": "Смертельна битва",
+        "id": 249
+      },
+      {
+        "sourceType": "tmdb",
+        "movieMetadataId": 25,
+        "title": "모탈 컴뱃",
+        "id": 250
+      },
+      {
+        "sourceType": "tmdb",
+        "movieMetadataId": 25,
+        "title": "モータルコンバット",
+        "id": 251
+      },
+      {
+        "sourceType": "tmdb",
+        "movieMetadataId": 25,
+        "title": "Мортал Комбат",
+        "id": 252
+      },
+      {
+        "sourceType": "tmdb",
+        "movieMetadataId": 25,
+        "title": "真人快打",
+        "id": 253
+      },
+      {
+        "sourceType": "tmdb",
+        "movieMetadataId": 25,
+        "title": "मौत का संग्राम",
+        "id": 254
+      },
+      {
+        "sourceType": "tmdb",
+        "movieMetadataId": 25,
+        "title": "真人快打：毁灭",
+        "id": 255
+      },
+      {
+        "sourceType": "tmdb",
+        "movieMetadataId": 25,
+        "title": "モータルコンバット：2021",
+        "id": 256
+      },
+      {
+        "sourceType": "tmdb",
+        "movieMetadataId": 25,
+        "title": "Ölümcül Dövüş",
+        "id": 257
+      }
+    ],
+    "secondaryYearSourceId": 0,
+    "sortTitle": "mortal kombat",
+    "sizeOnDisk": 52839219127,
+    "status": "released",
+    "overview": "Washed-up MMA fighter Cole Young, unaware of his heritage, and hunted by Emperor Shang Tsung's best warrior, Sub-Zero, seeks out and trains with Earth's greatest champions as he prepares to stand against the enemies of Outworld in a high stakes battle for the universe.",
+    "inCinemas": "2021-04-07T00:00:00Z",
+    "physicalRelease": "2021-07-05T00:00:00Z",
+    "digitalRelease": "2021-04-01T00:00:00Z",
+    "releaseDate": "2021-04-01T00:00:00Z",
+    "images": [
+      {
+        "coverType": "poster",
+        "url": "/MediaCover/19/poster.jpg?lastWrite=639145853572639812",
+        "remoteUrl": "https://image.tmdb.org/t/p/original/ybrX94xQm8lXYpZAPRmwD9iIbWP.jpg"
+      },
+      {
+        "coverType": "fanart",
+        "url": "/MediaCover/19/fanart.jpg?lastWrite=639145853577559798",
+        "remoteUrl": "https://image.tmdb.org/t/p/original/6ELCZlTA5lGUops70hKdB83WJxH.jpg"
+      }
+    ],
+    "website": "https://www.mortalkombatmovie.net",
+    "year": 2021,
+    "youTubeTrailerId": "QJHY4ggYCk4",
+    "studio": "Atomic Monster",
+    "path": "/media/t5/movies/Mortal Kombat (2021)",
+    "qualityProfileId": 1,
+    "hasFile": true,
+    "movieFileId": 8,
+    "monitored": true,
+    "minimumAvailability": "released",
+    "isAvailable": true,
+    "folderName": "/media/t5/movies/Mortal Kombat (2021)",
+    "runtime": 110,
+    "cleanTitle": "mortalkombat",
+    "imdbId": "tt0293429",
+    "tmdbId": 460465,
+    "titleSlug": "460465",
+    "rootFolderPath": "/media/t5/movies",
+    "certification": "R 18+",
+    "genres": [
+      "Action",
+      "Fantasy",
+      "Adventure"
+    ],
+    "keywords": [
+      "alternate dimension",
+      "based on video game",
+      "casual",
+      "fighting",
+      "god",
+      "gore",
+      "hand to hand combat",
+      "magic",
+      "martial arts tournament",
+      "ninja fighter",
+      "reboot",
+      "saving the world",
+      "shaolin monk"
+    ],
+    "tags": [],
+    "added": "2026-05-17T03:29:16Z",
+    "ratings": {
+      "imdb": {
+        "votes": 212296,
+        "value": 6.1,
+        "type": "user"
+      },
+      "tmdb": {
+        "votes": 6651,
+        "value": 7.032,
+        "type": "user"
+      },
+      "metacritic": {
+        "votes": 0,
+        "value": 44,
+        "type": "user"
+      },
+      "rottenTomatoes": {
+        "votes": 0,
+        "value": 55,
+        "type": "user"
+      },
+      "trakt": {
+        "votes": 12441,
+        "value": 6.32867,
+        "type": "user"
+      }
+    },
+    "movieFile": {
+      "movieId": 19,
+      "relativePath": "Mortal Kombat 2021 UHD BluRay 2160p TrueHD HEVC REMUX-FraMeSToR.mkv",
+      "path": "/media/t5/movies/Mortal Kombat (2021)/Mortal Kombat 2021 UHD BluRay 2160p TrueHD HEVC REMUX-FraMeSToR.mkv",
+      "size": 52839219127,
+      "dateAdded": "2026-05-17T04:17:48Z",
+      "sceneName": "Mortal Kombat 2021 UHD BluRay 2160p TrueHD HEVC REMUX-FraMeSToR",
+      "releaseGroup": "FraMeSToR",
+      "edition": "",
+      "languages": [
+        {
+          "id": 1,
+          "name": "English"
+        }
+      ],
+      "quality": {
+        "quality": {
+          "id": 31,
+          "name": "Remux-2160p",
+          "source": "bluray",
+          "resolution": 2160,
+          "modifier": "remux"
+        },
+        "revision": {
+          "version": 1,
+          "real": 0,
+          "isRepack": false
+        }
+      },
+      "indexerFlags": 1,
+      "mediaInfo": {
+        "audioBitrate": 0,
+        "audioChannels": 7.1,
+        "audioCodec": "TrueHD Atmos",
+        "audioLanguages": "eng/eng",
+        "audioStreamCount": 2,
+        "videoBitDepth": 10,
+        "videoBitrate": 0,
+        "videoCodec": "HEVC",
+        "videoFps": 23.976,
+        "videoDynamicRange": "HDR",
+        "videoDynamicRangeType": "HDR10",
+        "resolution": "3840x2160",
+        "runTime": "1:50:03",
+        "scanType": "Progressive",
+        "subtitles": "eng/chi/chi/dan/dut/fin/fre/ger/gre/ita/kor/nor/por/spa/spa/swe"
+      },
+      "originalFilePath": "Mortal Kombat 2021 UHD BluRay 2160p TrueHD HEVC REMUX-FraMeSToR/M.K.2021.UHD.BluRay.2160p.TrueHD.Atmos.7.1.HEVC.REMUX-FraMeSToR.mkv",
+      "qualityCutoffNotMet": false,
+      "id": 8
+    },
+    "collection": {
+      "title": "Mortal Kombat (Reboot) Collection",
+      "tmdbId": 931431
+    },
+    "popularity": 162.2614,
+    "lastSearchTime": "2026-05-17T03:29:18Z",
+    "statistics": {
+      "movieFileCount": 1,
+      "sizeOnDisk": 52839219127,
+      "releaseGroups": [
+        "FraMeSToR"
+      ]
+    },
+    "id": 19
+  },
+  {
+    "title": "Spaceman",
+    "originalTitle": "Spaceman",
+    "originalLanguage": {
+      "id": 1,
+      "name": "English"
+    },
+    "alternateTitles": [
+      {
+        "sourceType": "tmdb",
+        "movieMetadataId": 28,
+        "title": "Spaceman of Bohemia",
+        "id": 260
+      },
+      {
+        "sourceType": "tmdb",
+        "movieMetadataId": 28,
+        "title": "El astronauta",
+        "id": 261
+      },
+      {
+        "sourceType": "tmdb",
+        "movieMetadataId": 28,
+        "title": "Космонавт",
+        "id": 262
+      },
+      {
+        "sourceType": "tmdb",
+        "movieMetadataId": 28,
+        "title": "فضانورد",
+        "id": 263
+      }
+    ],
+    "secondaryYearSourceId": 0,
+    "sortTitle": "spaceman",
+    "sizeOnDisk": 19440743197,
+    "status": "released",
+    "overview": "Six months into a solo mission, a lonely astronaut confronts the cracks in his marriage with help from a mysterious creature he discovers on his ship.",
+    "inCinemas": "2024-02-23T00:00:00Z",
+    "digitalRelease": "2024-02-29T00:00:00Z",
+    "releaseDate": "2024-02-29T00:00:00Z",
+    "images": [
+      {
+        "coverType": "poster",
+        "url": "/MediaCover/20/poster.jpg?lastWrite=639151897607049825",
+        "remoteUrl": "https://image.tmdb.org/t/p/original/f46WvKEsBn98WJbPJcO47ZoKn6B.jpg"
+      },
+      {
+        "coverType": "fanart",
+        "url": "/MediaCover/20/fanart.jpg?lastWrite=639151897611079815",
+        "remoteUrl": "https://image.tmdb.org/t/p/original/9ZFNRs58TTnvf3utagd0uSJluXa.jpg"
+      }
+    ],
+    "website": "https://www.netflix.com/title/81301595",
+    "year": 2024,
+    "youTubeTrailerId": "rNZ0xKaCdus",
+    "studio": "Free Association",
+    "path": "/media/t5/movies/Spaceman (2024)",
+    "qualityProfileId": 1,
+    "hasFile": true,
+    "movieFileId": 10,
+    "monitored": true,
+    "minimumAvailability": "released",
+    "isAvailable": true,
+    "folderName": "/media/t5/movies/Spaceman (2024)",
+    "runtime": 108,
+    "cleanTitle": "spaceman",
+    "imdbId": "tt11097384",
+    "tmdbId": 636706,
+    "titleSlug": "636706",
+    "rootFolderPath": "/media/t5/movies",
+    "certification": "M",
+    "genres": [
+      "Science Fiction",
+      "Adventure",
+      "Drama"
+    ],
+    "keywords": [
+      "absurd",
+      "alien",
+      "astronaut",
+      "based on novel or book",
+      "czech republic",
+      "space mission",
+      "space research",
+      "space travel"
+    ],
+    "tags": [],
+    "added": "2026-05-24T03:22:40Z",
+    "ratings": {
+      "imdb": {
+        "votes": 47576,
+        "value": 5.7,
+        "type": "user"
+      },
+      "tmdb": {
+        "votes": 1040,
+        "value": 6.705,
+        "type": "user"
+      },
+      "metacritic": {
+        "votes": 0,
+        "value": 55,
+        "type": "user"
+      },
+      "rottenTomatoes": {
+        "votes": 0,
+        "value": 50,
+        "type": "user"
+      },
+      "trakt": {
+        "votes": 3866,
+        "value": 6.06518,
+        "type": "user"
+      }
+    },
+    "movieFile": {
+      "movieId": 20,
+      "relativePath": "Spaceman.2024.MULTI.2160p.WEB-DL.DV.HDR.H265-AOC.mkv",
+      "path": "/media/t5/movies/Spaceman (2024)/Spaceman.2024.MULTI.2160p.WEB-DL.DV.HDR.H265-AOC.mkv",
+      "size": 19440743197,
+      "dateAdded": "2026-05-24T10:19:19Z",
+      "sceneName": "Spaceman.2024.MULTI.2160p.WEB-DL.DV.HDR.H265-AOC",
+      "releaseGroup": "AOC",
+      "edition": "",
+      "languages": [
+        {
+          "id": 1,
+          "name": "English"
+        },
+        {
+          "id": 2,
+          "name": "French"
+        },
+        {
+          "id": 26,
+          "name": "Hindi"
+        },
+        {
+          "id": 12,
+          "name": "Polish"
+        },
+        {
+          "id": 18,
+          "name": "Portuguese"
+        },
+        {
+          "id": 32,
+          "name": "Ukrainian"
+        }
+      ],
+      "quality": {
+        "quality": {
+          "id": 18,
+          "name": "WEBDL-2160p",
+          "source": "webdl",
+          "resolution": 2160,
+          "modifier": "none"
+        },
+        "revision": {
+          "version": 1,
+          "real": 0,
+          "isRepack": false
+        }
+      },
+      "indexerFlags": 1,
+      "mediaInfo": {
+        "audioBitrate": 768000,
+        "audioChannels": 5.1,
+        "audioCodec": "EAC3 Atmos",
+        "audioLanguages": "eng/fre/hin/pol/pol/pol/pol/por/ukr",
+        "audioStreamCount": 9,
+        "videoBitDepth": 10,
+        "videoBitrate": 18415601,
+        "videoCodec": "h265",
+        "videoFps": 24,
+        "videoDynamicRange": "HDR",
+        "videoDynamicRangeType": "DV HDR10",
+        "resolution": "3840x2160",
+        "runTime": "1:48:54",
+        "scanType": "Progressive",
+        "subtitles": "ukr/chi/pol/pol/fre/fre/ara/eng/eng/fre/pol/por/ukr"
+      },
+      "originalFilePath": "Spaceman.2024.MULTI.2160p.WEB-DL.DV.HDR.H265-AOC/Spaceman.2024.MULTI.2160p.WEB-DL.DV.HDR.H265-AOC.mkv",
+      "qualityCutoffNotMet": false,
+      "id": 10
+    },
+    "popularity": 4.729,
+    "lastSearchTime": "2026-05-24T03:22:40Z",
+    "statistics": {
+      "movieFileCount": 1,
+      "sizeOnDisk": 19440743197,
+      "releaseGroups": [
+        "AOC"
+      ]
+    },
+    "id": 20
+  },
+  {
+    "title": "Backrooms",
+    "originalTitle": "Backrooms",
+    "originalLanguage": {
+      "id": 1,
+      "name": "English"
+    },
+    "alternateTitles": [
+      {
+        "sourceType": "tmdb",
+        "movieMetadataId": 29,
+        "title": "The Backrooms",
+        "id": 264
+      },
+      {
+        "sourceType": "tmdb",
+        "movieMetadataId": 29,
+        "title": "Задните стаи",
+        "id": 265
+      },
+      {
+        "sourceType": "tmdb",
+        "movieMetadataId": 29,
+        "title": "Бекрумс",
+        "id": 266
+      },
+      {
+        "sourceType": "tmdb",
+        "movieMetadataId": 29,
+        "title": "Бекрумсите",
+        "id": 267
+      },
+      {
+        "sourceType": "tmdb",
+        "movieMetadataId": 29,
+        "title": "Tagaruumid",
+        "id": 268
+      },
+      {
+        "sourceType": "tmdb",
+        "movieMetadataId": 29,
+        "title": "Backrooms: Sin Salida",
+        "id": 269
+      },
+      {
+        "sourceType": "tmdb",
+        "movieMetadataId": 29,
+        "title": "Backrooms: Bez izlaza.",
+        "id": 270
+      },
+      {
+        "sourceType": "tmdb",
+        "movieMetadataId": 29,
+        "title": "Arka Odalar",
+        "id": 271
+      },
+      {
+        "sourceType": "tmdb",
+        "movieMetadataId": 29,
+        "title": "Backrooms: Za stenou",
+        "id": 272
+      },
+      {
+        "sourceType": "tmdb",
+        "movieMetadataId": 29,
+        "title": "Backrooms: Les arrière-salles",
+        "id": 273
+      },
+      {
+        "sourceType": "tmdb",
+        "movieMetadataId": 29,
+        "title": "นรกห้องลับ",
+        "id": 274
+      },
+      {
+        "sourceType": "tmdb",
+        "movieMetadataId": 29,
+        "title": "Backrooms: Brez izhoda",
+        "id": 355
+      }
+    ],
+    "secondaryYearSourceId": 0,
+    "sortTitle": "backrooms",
+    "sizeOnDisk": 0,
+    "status": "inCinemas",
+    "overview": "A strange doorway appears in the basement of a furniture showroom.",
+    "inCinemas": "2026-05-27T00:00:00Z",
+    "releaseDate": "2026-08-25T00:00:00Z",
+    "images": [
+      {
+        "coverType": "poster",
+        "url": "/MediaCover/21/poster.jpg?lastWrite=639151897907889090",
+        "remoteUrl": "https://image.tmdb.org/t/p/original/vpkNMkbisv5cTaIfCzUduYzXnjb.jpg"
+      },
+      {
+        "coverType": "fanart",
+        "url": "/MediaCover/21/fanart.jpg?lastWrite=639157346022416961",
+        "remoteUrl": "https://image.tmdb.org/t/p/original/oUozq2XHWifwAVOoS1qHU0qfXqM.jpg"
+      }
+    ],
+    "website": "https://backrooms.mov",
+    "year": 2026,
+    "youTubeTrailerId": "0HjdiohVOik",
+    "studio": "Atomic Monster",
+    "path": "/media/t5/movies/Backrooms (2026)",
+    "qualityProfileId": 1,
+    "hasFile": false,
+    "movieFileId": 0,
+    "monitored": true,
+    "minimumAvailability": "released",
+    "isAvailable": false,
+    "folderName": "/media/t5/movies/Backrooms (2026)",
+    "runtime": 110,
+    "cleanTitle": "backrooms",
+    "imdbId": "tt26657236",
+    "tmdbId": 1083381,
+    "titleSlug": "1083381",
+    "rootFolderPath": "/media/t5/movies",
+    "certification": "M",
+    "genres": [
+      "Horror",
+      "Mystery",
+      "Science Fiction"
+    ],
+    "keywords": [
+      "1990s",
+      "alcoholism",
+      "analog horror",
+      "based on short film",
+      "based on web series",
+      "body horror",
+      "california",
+      "childhood trauma",
+      "found footage",
+      "liminal",
+      "liminal horror",
+      "liminal space",
+      "monster",
+      "noclip",
+      "other dimension",
+      "psychological",
+      "psychological horror",
+      "sci-fi horror",
+      "surrealism",
+      "therapist"
+    ],
+    "tags": [],
+    "added": "2026-05-24T03:23:10Z",
+    "ratings": {
+      "tmdb": {
+        "votes": 85,
+        "value": 6.571,
+        "type": "user"
+      },
+      "trakt": {
+        "votes": 116,
+        "value": 6.90517,
+        "type": "user"
+      }
+    },
+    "popularity": 187.0112,
+    "statistics": {
+      "movieFileCount": 0,
+      "sizeOnDisk": 0,
+      "releaseGroups": []
+    },
+    "id": 21
+  },
+  {
+    "title": "Maleficent",
+    "originalTitle": "Maleficent",
+    "originalLanguage": {
+      "id": 1,
+      "name": "English"
+    },
+    "alternateTitles": [
+      {
+        "sourceType": "tmdb",
+        "movieMetadataId": 30,
+        "title": "Maleficia",
+        "id": 275
+      },
+      {
+        "sourceType": "tmdb",
+        "movieMetadataId": 30,
+        "title": "Malefisenta",
+        "id": 276
+      },
+      {
+        "sourceType": "tmdb",
+        "movieMetadataId": 30,
+        "title": "Maleficent 3D",
+        "id": 277
+      },
+      {
+        "sourceType": "tmdb",
+        "movieMetadataId": 30,
+        "title": "말레피센트",
+        "id": 278
+      },
+      {
+        "sourceType": "tmdb",
+        "movieMetadataId": 30,
+        "title": "მალეფისენტა",
+        "id": 279
+      },
+      {
+        "sourceType": "tmdb",
+        "movieMetadataId": 30,
+        "title": "Maléfique",
+        "id": 280
+      },
+      {
+        "sourceType": "tmdb",
+        "movieMetadataId": 30,
+        "title": "Maléfica",
+        "id": 281
+      },
+      {
+        "sourceType": "tmdb",
+        "movieMetadataId": 30,
+        "title": "Malévola",
+        "id": 282
+      },
+      {
+        "sourceType": "tmdb",
+        "movieMetadataId": 30,
+        "title": "Maleficent 1",
+        "id": 283
+      },
+      {
+        "sourceType": "tmdb",
+        "movieMetadataId": 30,
+        "title": "Tiên Hắc Ám",
+        "id": 284
+      },
+      {
+        "sourceType": "tmdb",
+        "movieMetadataId": 30,
+        "title": "沉睡魔咒",
+        "id": 285
+      },
+      {
+        "sourceType": "tmdb",
+        "movieMetadataId": 30,
+        "title": "Մալիֆիսենթա",
+        "id": 286
+      }
+    ],
+    "secondaryYearSourceId": 0,
+    "sortTitle": "maleficent",
+    "sizeOnDisk": 18466288648,
+    "status": "released",
+    "overview": "A beautiful, pure-hearted young woman, Maleficent has an idyllic life growing up in a peaceable forest kingdom, until one day when an invading army threatens the harmony of the land. She rises to be the land's fiercest protector, but she ultimately suffers a ruthless betrayal – an act that begins to turn her heart into stone. Bent on revenge, Maleficent faces an epic battle with the invading King's successor and, as a result, places a curse upon his newborn infant Aurora. As the child grows, Maleficent realizes that Aurora holds the key to peace in the kingdom – and to Maleficent's true happiness as well.",
+    "inCinemas": "2014-05-28T00:00:00Z",
+    "physicalRelease": "2014-10-02T00:00:00Z",
+    "digitalRelease": "2014-05-29T00:00:00Z",
+    "releaseDate": "2014-05-29T00:00:00Z",
+    "images": [
+      {
+        "coverType": "poster",
+        "url": "/MediaCover/22/poster.jpg?lastWrite=639151901122831232",
+        "remoteUrl": "https://image.tmdb.org/t/p/original/bDG3yei6AJlEAK3A5wN7RwFXQ7V.jpg"
+      },
+      {
+        "coverType": "fanart",
+        "url": "/MediaCover/22/fanart.jpg?lastWrite=639151901125851224",
+        "remoteUrl": "https://image.tmdb.org/t/p/original/bNiiUCQUD7ij5Ybh2GoWSZwqAb1.jpg"
+      }
+    ],
+    "website": "http://movies.disney.com/maleficent",
+    "year": 2014,
+    "youTubeTrailerId": "28U4LxdkNWI",
+    "studio": "Walt Disney Pictures",
+    "path": "/media/t5/movies/Maleficent (2014)",
+    "qualityProfileId": 1,
+    "hasFile": true,
+    "movieFileId": 9,
+    "monitored": true,
+    "minimumAvailability": "released",
+    "isAvailable": true,
+    "folderName": "/media/t5/movies/Maleficent (2014)",
+    "runtime": 97,
+    "cleanTitle": "maleficent",
+    "imdbId": "tt1587310",
+    "tmdbId": 102651,
+    "titleSlug": "102651",
+    "rootFolderPath": "/media/t5/movies",
+    "certification": "M",
+    "genres": [
+      "Fantasy",
+      "Adventure",
+      "Action",
+      "Family",
+      "Romance"
+    ],
+    "keywords": [
+      "antagonistic",
+      "based on fairy tale",
+      "betrayal",
+      "childhood friends",
+      "curse",
+      "cursed princess",
+      "dark fantasy",
+      "dark forest",
+      "enchantment",
+      "fairies",
+      "fairy",
+      "fairy tale",
+      "friendship",
+      "good becoming evil",
+      "kindness",
+      "kingdom",
+      "literary adaptation",
+      "live action remake",
+      "magic",
+      "prince",
+      "protector",
+      "raven",
+      "retelling",
+      "true love"
+    ],
+    "tags": [],
+    "added": "2026-05-24T03:28:31Z",
+    "ratings": {
+      "imdb": {
+        "votes": 424590,
+        "value": 6.9,
+        "type": "user"
+      },
+      "tmdb": {
+        "votes": 13718,
+        "value": 7.088,
+        "type": "user"
+      },
+      "metacritic": {
+        "votes": 0,
+        "value": 56,
+        "type": "user"
+      },
+      "rottenTomatoes": {
+        "votes": 0,
+        "value": 54,
+        "type": "user"
+      },
+      "trakt": {
+        "votes": 13933,
+        "value": 7.16328,
+        "type": "user"
+      }
+    },
+    "movieFile": {
+      "movieId": 22,
+      "relativePath": "Maleficent 2014.MULTi.UHD.Blu-ray.2160p.HDR.Atmos.7.1.HEVC-DDR.mkv",
+      "path": "/media/t5/movies/Maleficent (2014)/Maleficent 2014.MULTi.UHD.Blu-ray.2160p.HDR.Atmos.7.1.HEVC-DDR.mkv",
+      "size": 18466288648,
+      "dateAdded": "2026-05-24T03:59:39Z",
+      "sceneName": "Maleficent 2014.MULTi.UHD.Blu-ray.2160p.HDR.Atmos.7.1.HEVC-DDR",
+      "releaseGroup": "DDR",
+      "edition": "",
+      "languages": [
+        {
+          "id": 1,
+          "name": "English"
+        },
+        {
+          "id": 2,
+          "name": "French"
+        },
+        {
+          "id": 3,
+          "name": "Spanish"
+        },
+        {
+          "id": 4,
+          "name": "German"
+        },
+        {
+          "id": 5,
+          "name": "Italian"
+        }
+      ],
+      "quality": {
+        "quality": {
+          "id": 0,
+          "name": "Unknown",
+          "source": "unknown",
+          "resolution": 0,
+          "modifier": "none"
+        },
+        "revision": {
+          "version": 1,
+          "real": 0,
+          "isRepack": false
+        }
+      },
+      "indexerFlags": 1,
+      "mediaInfo": {
+        "audioBitrate": 0,
+        "audioChannels": 7.1,
+        "audioCodec": "TrueHD Atmos",
+        "audioLanguages": "eng/eng/fre/spa/ger/ita",
+        "audioStreamCount": 6,
+        "videoBitDepth": 10,
+        "videoBitrate": 0,
+        "videoCodec": "HEVC",
+        "videoFps": 23.976,
+        "videoDynamicRange": "HDR",
+        "videoDynamicRangeType": "HDR10",
+        "resolution": "3840x1600",
+        "runTime": "1:37:27",
+        "scanType": "Progressive",
+        "subtitles": "eng/fre/fre/spa/ger/ita/nor/swe/fre/fre/spa/ger"
+      },
+      "originalFilePath": "Maleficent 2014.MULTi.UHD.Blu-ray.2160p.HDR.Atmos.7.1.HEVC-DDR/Maleficent 2014.MULTi.UHD.Blu-ray.2160p.HDR.Atmos.7.1.HEVC-DDR.mkv",
+      "qualityCutoffNotMet": true,
+      "id": 9
+    },
+    "collection": {
+      "title": "Maleficent Collection",
+      "tmdbId": 531331
+    },
+    "popularity": 12.2404,
+    "lastSearchTime": "2026-05-24T03:28:31Z",
+    "statistics": {
+      "movieFileCount": 1,
+      "sizeOnDisk": 18466288648,
+      "releaseGroups": [
+        "DDR"
+      ]
+    },
+    "id": 22
+  },
+  {
+    "title": "Avatar: Fire and Ash",
+    "originalTitle": "Avatar: Fire and Ash",
+    "originalLanguage": {
+      "id": 1,
+      "name": "English"
+    },
+    "alternateTitles": [
+      {
+        "sourceType": "tmdb",
+        "movieMetadataId": 32,
+        "title": "Avatar 3",
+        "id": 287
+      },
+      {
+        "sourceType": "tmdb",
+        "movieMetadataId": 32,
+        "title": "Avatar: The Seed Bearer",
+        "id": 288
+      },
+      {
+        "sourceType": "tmdb",
+        "movieMetadataId": 32,
+        "title": "아바타 3",
+        "id": 289
+      },
+      {
+        "sourceType": "tmdb",
+        "movieMetadataId": 32,
+        "title": "阿凡达3：带种者",
+        "id": 290
+      },
+      {
+        "sourceType": "tmdb",
+        "movieMetadataId": 32,
+        "title": "阿凡达3",
+        "id": 291
+      },
+      {
+        "sourceType": "tmdb",
+        "movieMetadataId": 32,
+        "title": "阿凡達：火與灰燼",
+        "id": 292
+      },
+      {
+        "sourceType": "tmdb",
+        "movieMetadataId": 32,
+        "title": "أفاتار: النار والرماد",
+        "id": 293
+      },
+      {
+        "sourceType": "tmdb",
+        "movieMetadataId": 32,
+        "title": "أفاتار 3",
+        "id": 294
+      },
+      {
+        "sourceType": "tmdb",
+        "movieMetadataId": 32,
+        "title": "אווטאר 3",
+        "id": 295
+      },
+      {
+        "sourceType": "tmdb",
+        "movieMetadataId": 32,
+        "title": "Avatar: Fogo e Cinzas",
+        "id": 296
+      },
+      {
+        "sourceType": "tmdb",
+        "movieMetadataId": 32,
+        "title": "Avatar: Alov və Kül",
+        "id": 297
+      },
+      {
+        "sourceType": "tmdb",
+        "movieMetadataId": 32,
+        "title": "Аватар 3",
+        "id": 298
+      },
+      {
+        "sourceType": "tmdb",
+        "movieMetadataId": 32,
+        "title": "อวตาร: อัคนีและธุลีดิน",
+        "id": 299
+      },
+      {
+        "sourceType": "tmdb",
+        "movieMetadataId": 32,
+        "title": "Avatar: Feuer und Asche",
+        "id": 300
+      },
+      {
+        "sourceType": "tmdb",
+        "movieMetadataId": 32,
+        "title": "Avatar : De feu et de cendres",
+        "id": 301
+      },
+      {
+        "sourceType": "tmdb",
+        "movieMetadataId": 32,
+        "title": "Avatar : Feu et cendre",
+        "id": 302
+      },
+      {
+        "sourceType": "tmdb",
+        "movieMetadataId": 32,
+        "title": "Аватар: Огън и пепел",
+        "id": 303
+      },
+      {
+        "sourceType": "tmdb",
+        "movieMetadataId": 32,
+        "title": "Авата́р: Пла́мя и пе́пел",
+        "id": 304
+      },
+      {
+        "sourceType": "tmdb",
+        "movieMetadataId": 32,
+        "title": "Аватар: Ватра и пепео",
+        "id": 305
+      },
+      {
+        "sourceType": "tmdb",
+        "movieMetadataId": 32,
+        "title": "Аватар: Вогонь і попіл",
+        "id": 306
+      },
+      {
+        "sourceType": "tmdb",
+        "movieMetadataId": 32,
+        "title": "Avatar: Φωτιά και Στάχτη",
+        "id": 307
+      },
+      {
+        "sourceType": "tmdb",
+        "movieMetadataId": 32,
+        "title": "Avatar: Foc i cendra",
+        "id": 308
+      },
+      {
+        "sourceType": "tmdb",
+        "movieMetadataId": 32,
+        "title": "Avatar: fuego y ceniza",
+        "id": 309
+      },
+      {
+        "sourceType": "tmdb",
+        "movieMetadataId": 32,
+        "title": "Avatar: fuego y cenizas",
+        "id": 310
+      },
+      {
+        "sourceType": "tmdb",
+        "movieMetadataId": 32,
+        "title": "Avatar: Vatra i pepeo",
+        "id": 311
+      },
+      {
+        "sourceType": "tmdb",
+        "movieMetadataId": 32,
+        "title": "Avatar - Fuoco e Cenere",
+        "id": 312
+      },
+      {
+        "sourceType": "tmdb",
+        "movieMetadataId": 32,
+        "title": "Avatar: Foc și cenușă",
+        "id": 313
+      },
+      {
+        "sourceType": "tmdb",
+        "movieMetadataId": 32,
+        "title": "Avatars: Uguns un pelni",
+        "id": 314
+      },
+      {
+        "sourceType": "tmdb",
+        "movieMetadataId": 32,
+        "title": "Avatar: Oheň a popol",
+        "id": 315
+      },
+      {
+        "sourceType": "tmdb",
+        "movieMetadataId": 32,
+        "title": "Avatar: Tűz és hamu",
+        "id": 316
+      },
+      {
+        "sourceType": "tmdb",
+        "movieMetadataId": 32,
+        "title": "Avatar: Ateş ve Kül",
+        "id": 317
+      },
+      {
+        "sourceType": "tmdb",
+        "movieMetadataId": 32,
+        "title": "Avatar: Oheň a popel",
+        "id": 318
+      },
+      {
+        "sourceType": "tmdb",
+        "movieMetadataId": 32,
+        "title": "Avatar: Ogień i popiół",
+        "id": 319
+      },
+      {
+        "sourceType": "tmdb",
+        "movieMetadataId": 32,
+        "title": "Ավատար 3",
+        "id": 320
+      },
+      {
+        "sourceType": "tmdb",
+        "movieMetadataId": 32,
+        "title": "اوتار: فائر اینڈ ایش",
+        "id": 321
+      },
+      {
+        "sourceType": "tmdb",
+        "movieMetadataId": 32,
+        "title": "آواتار: آتش و خاکستر",
+        "id": 322
+      },
+      {
+        "sourceType": "tmdb",
+        "movieMetadataId": 32,
+        "title": "ئەڤەتار: ئاگر و خۆڵەمێش",
+        "id": 323
+      },
+      {
+        "sourceType": "tmdb",
+        "movieMetadataId": 32,
+        "title": "אווטאר: אש ואפר",
+        "id": 324
+      },
+      {
+        "sourceType": "tmdb",
+        "movieMetadataId": 32,
+        "title": "アバター：ファイヤー・アンド・アッシュ",
+        "id": 325
+      },
+      {
+        "sourceType": "tmdb",
+        "movieMetadataId": 32,
+        "title": "아바타: 불과 재",
+        "id": 326
+      },
+      {
+        "sourceType": "tmdb",
+        "movieMetadataId": 32,
+        "title": "Аватар: От жана күл",
+        "id": 327
+      },
+      {
+        "sourceType": "tmdb",
+        "movieMetadataId": 32,
+        "title": "Avatar: Olov va kul",
+        "id": 328
+      },
+      {
+        "sourceType": "tmdb",
+        "movieMetadataId": 32,
+        "title": "Avatar: Lửa và tro tàn",
+        "id": 329
+      },
+      {
+        "sourceType": "tmdb",
+        "movieMetadataId": 32,
+        "title": "अवतार: फ़ायर ऐंड ऐश",
+        "id": 330
+      },
+      {
+        "sourceType": "tmdb",
+        "movieMetadataId": 32,
+        "title": "अवतार 3",
+        "id": 331
+      },
+      {
+        "sourceType": "tmdb",
+        "movieMetadataId": 32,
+        "title": "অ্যাভাটার: ফায়ার অ্যান্ড অ্যাশ",
+        "id": 332
+      },
+      {
+        "sourceType": "tmdb",
+        "movieMetadataId": 32,
+        "title": "ಅವತಾರ್: ಫೈರ್ ಅಂಡ್ ಯಾಶ್",
+        "id": 333
+      },
+      {
+        "sourceType": "tmdb",
+        "movieMetadataId": 32,
+        "title": "അവായർ: ഫയർ ആൻഡ്ആഷ്",
+        "id": 334
+      },
+      {
+        "sourceType": "tmdb",
+        "movieMetadataId": 32,
+        "title": "Avatar: Ogenj in pepel",
+        "id": 335
+      },
+      {
+        "sourceType": "tmdb",
+        "movieMetadataId": 32,
+        "title": "அவதார்: ஃபயர் அண்ட் ஆஷ்",
+        "id": 336
+      },
+      {
+        "sourceType": "tmdb",
+        "movieMetadataId": 32,
+        "title": "అవతార్: ఫైర్ అండ్ యాష్",
+        "id": 337
+      },
+      {
+        "sourceType": "tmdb",
+        "movieMetadataId": 32,
+        "title": "Avatar (3) ː de feu et de cendres",
+        "id": 338
+      },
+      {
+        "sourceType": "tmdb",
+        "movieMetadataId": 32,
+        "title": "Avatar 3 - De Feu et de Cendres",
+        "id": 339
+      }
+    ],
+    "secondaryYearSourceId": 0,
+    "sortTitle": "avatar fire and ash",
+    "sizeOnDisk": 12460640256,
+    "status": "released",
+    "overview": "In the wake of the devastating war against the RDA and the loss of their eldest son, Jake Sully and Neytiri face a new threat on Pandora: the Ash People, a violent and power-hungry Na'vi tribe led by the ruthless Varang. Jake's family must fight for their survival and the future of Pandora in a conflict that pushes them to their emotional and physical limits.",
+    "inCinemas": "2025-12-17T00:00:00Z",
+    "physicalRelease": "2026-05-19T00:00:00Z",
+    "digitalRelease": "2026-03-31T00:00:00Z",
+    "releaseDate": "2026-03-31T00:00:00Z",
+    "images": [
+      {
+        "coverType": "poster",
+        "url": "/MediaCover/23/poster.jpg?lastWrite=639156478794658616",
+        "remoteUrl": "https://image.tmdb.org/t/p/original/aabwWZWx6z1aYP4PX2ADvbDKktd.jpg"
+      },
+      {
+        "coverType": "fanart",
+        "url": "/MediaCover/23/fanart.jpg?lastWrite=639156478798698606",
+        "remoteUrl": "https://image.tmdb.org/t/p/original/iN41Ccw4DctL8npfmYg1j5Tr1eb.jpg"
+      }
+    ],
+    "website": "https://www.avatar.com/movies/avatar-fire-and-ash",
+    "year": 2025,
+    "youTubeTrailerId": "Ma1x7ikpid8",
+    "studio": "20th Century Studios",
+    "path": "/media/t5/movies/Avatar - Fire and Ash (2025)",
+    "qualityProfileId": 1,
+    "hasFile": true,
+    "movieFileId": 11,
+    "monitored": true,
+    "minimumAvailability": "released",
+    "isAvailable": true,
+    "folderName": "/media/t5/movies/Avatar - Fire and Ash (2025)",
+    "runtime": 198,
+    "cleanTitle": "avatarfireash",
+    "imdbId": "tt1757678",
+    "tmdbId": 83533,
+    "titleSlug": "83533",
+    "rootFolderPath": "/media/t5/movies",
+    "certification": "M",
+    "genres": [
+      "Science Fiction",
+      "Adventure",
+      "Fantasy"
+    ],
+    "keywords": [
+      "alien",
+      "clone",
+      "dreary",
+      "family",
+      "family dynamics",
+      "motion capture",
+      "oscar winner",
+      "rival",
+      "sequel",
+      "space adventure",
+      "space war",
+      "transhumanism",
+      "tribe",
+      "witch"
+    ],
+    "tags": [],
+    "added": "2026-05-29T10:37:58Z",
+    "ratings": {
+      "imdb": {
+        "votes": 168714,
+        "value": 7.3,
+        "type": "user"
+      },
+      "tmdb": {
+        "votes": 3229,
+        "value": 7.515,
+        "type": "user"
+      },
+      "metacritic": {
+        "votes": 0,
+        "value": 61,
+        "type": "user"
+      },
+      "rottenTomatoes": {
+        "votes": 0,
+        "value": 66,
+        "type": "user"
+      },
+      "trakt": {
+        "votes": 10638,
+        "value": 7.54757,
+        "type": "user"
+      }
+    },
+    "movieFile": {
+      "movieId": 23,
+      "relativePath": "00739.m2ts",
+      "path": "/media/t5/movies/Avatar - Fire and Ash (2025)/00739.m2ts",
+      "size": 12460640256,
+      "dateAdded": "2026-05-29T11:34:02Z",
+      "releaseGroup": "MTeam",
+      "languages": [
+        {
+          "id": 1,
+          "name": "English"
+        }
+      ],
+      "quality": {
+        "quality": {
+          "id": 22,
+          "name": "BR-DISK",
+          "source": "bluray",
+          "resolution": 1080,
+          "modifier": "brdisk"
+        },
+        "revision": {
+          "version": 1,
+          "real": 0,
+          "isRepack": false
+        }
+      },
+      "indexerFlags": 1,
+      "mediaInfo": {
+        "audioBitrate": 0,
+        "audioChannels": 5.1,
+        "audioCodec": "DTS-HD MA",
+        "audioLanguages": "",
+        "audioStreamCount": 5,
+        "videoBitDepth": 8,
+        "videoBitrate": 0,
+        "videoCodec": "h264",
+        "videoFps": 23.976,
+        "videoDynamicRange": "",
+        "videoDynamicRangeType": "",
+        "resolution": "1920x1080",
+        "runTime": "56:37",
+        "scanType": "Progressive",
+        "subtitles": ""
+      },
+      "originalFilePath": "Avatar.Fire.and.Ash.2025.BluRay.1080p.AVC.DTS-HD.MA5.1-MTeam/BDMV/STREAM/00739.m2ts",
+      "qualityCutoffNotMet": false,
+      "id": 11
+    },
+    "collection": {
+      "title": "Avatar Collection",
+      "tmdbId": 87096
+    },
+    "popularity": 139.7474,
+    "lastSearchTime": "2026-05-29T10:37:59Z",
+    "statistics": {
+      "movieFileCount": 1,
+      "sizeOnDisk": 12460640256,
+      "releaseGroups": [
+        "MTeam"
+      ]
+    },
+    "id": 23
+  },
+  {
+    "title": "The Mandalorian and Grogu",
+    "originalTitle": "The Mandalorian and Grogu",
+    "originalLanguage": {
+      "id": 1,
+      "name": "English"
+    },
+    "alternateTitles": [
+      {
+        "sourceType": "tmdb",
+        "movieMetadataId": 37,
+        "title": "Звёздные Войны: Мандалорец и Грогу",
+        "id": 340
+      },
+      {
+        "sourceType": "tmdb",
+        "movieMetadataId": 37,
+        "title": "Star Wars: O Mandaloriano e Grogu",
+        "id": 341
+      },
+      {
+        "sourceType": "tmdb",
+        "movieMetadataId": 37,
+        "title": "מלחמת הכוכבים: המנדלוריאן וגרוגו",
+        "id": 342
+      },
+      {
+        "sourceType": "tmdb",
+        "movieMetadataId": 37,
+        "title": "Le Mandalorian et Grogu",
+        "id": 343
+      },
+      {
+        "sourceType": "tmdb",
+        "movieMetadataId": 37,
+        "title": "スター・ウォーズ／マンダロリアン・アンド・グローグー",
+        "id": 344
+      },
+      {
+        "sourceType": "tmdb",
+        "movieMetadataId": 37,
+        "title": "แมนดาลอเรี่ยนและโกรกู",
+        "id": 345
+      },
+      {
+        "sourceType": "tmdb",
+        "movieMetadataId": 37,
+        "title": "Mandalorian i Grogu",
+        "id": 346
+      },
+      {
+        "sourceType": "tmdb",
+        "movieMetadataId": 37,
+        "title": "Mandalorian y Grogu",
+        "id": 347
+      },
+      {
+        "sourceType": "tmdb",
+        "movieMetadataId": 37,
+        "title": "STAR WARS: MANDALORIAN VÀ GROGU",
+        "id": 348
+      },
+      {
+        "sourceType": "tmdb",
+        "movieMetadataId": 37,
+        "title": "O Mandaloriano e Grogu",
+        "id": 349
+      },
+      {
+        "sourceType": "tmdb",
+        "movieMetadataId": 37,
+        "title": "Star Wars: The Mandalorian and Grogu",
+        "id": 350
+      }
+    ],
+    "secondaryYearSourceId": 0,
+    "sortTitle": "mandalorian and grogu",
+    "sizeOnDisk": 0,
+    "status": "inCinemas",
+    "overview": "The evil Empire has fallen, and Imperial warlords remain scattered throughout the galaxy. As the fledgling New Republic works to protect everything the Rebellion fought for, they have enlisted the help of legendary Mandalorian bounty hunter Din Djarin and his young apprentice Grogu.",
+    "inCinemas": "2026-05-20T00:00:00Z",
+    "releaseDate": "2026-08-18T00:00:00Z",
+    "images": [
+      {
+        "coverType": "poster",
+        "url": "/MediaCover/24/poster.jpg?lastWrite=639156479367457269",
+        "remoteUrl": "https://image.tmdb.org/t/p/original/5Vi8dSauVwH1HOsiZceDMbRr1Ca.jpg"
+      },
+      {
+        "coverType": "fanart",
+        "url": "/MediaCover/24/fanart.jpg?lastWrite=639157346023256959",
+        "remoteUrl": "https://image.tmdb.org/t/p/original/4VrLojD6Gl1HQkcDHAoHQjSDPh9.jpg"
+      }
+    ],
+    "website": "https://www.starwars.com/films/star-wars-the-mandalorian-and-grogu",
+    "year": 2026,
+    "youTubeTrailerId": "uwild1rw7Aw",
+    "studio": "Lucasfilm Ltd.",
+    "path": "/media/t5/movies/The Mandalorian and Grogu (2026)",
+    "qualityProfileId": 1,
+    "hasFile": false,
+    "movieFileId": 0,
+    "monitored": true,
+    "minimumAvailability": "released",
+    "isAvailable": false,
+    "folderName": "/media/t5/movies/The Mandalorian and Grogu (2026)",
+    "runtime": 132,
+    "cleanTitle": "themandaloriangrogu",
+    "imdbId": "tt30825738",
+    "tmdbId": 1228710,
+    "titleSlug": "1228710",
+    "rootFolderPath": "/media/t5/movies",
+    "certification": "M",
+    "genres": [
+      "Action",
+      "Adventure",
+      "Science Fiction"
+    ],
+    "keywords": [
+      "amused",
+      "based on tv series",
+      "bounty hunter",
+      "galaxy",
+      "joyous",
+      "master apprentice relationship",
+      "space adventure",
+      "space opera",
+      "spin off",
+      "wonder"
+    ],
+    "tags": [],
+    "added": "2026-05-29T10:38:55Z",
+    "ratings": {
+      "imdb": {
+        "votes": 28767,
+        "value": 7.1,
+        "type": "user"
+      },
+      "tmdb": {
+        "votes": 305,
+        "value": 6.8,
+        "type": "user"
+      },
+      "metacritic": {
+        "votes": 0,
+        "value": 55,
+        "type": "user"
+      },
+      "rottenTomatoes": {
+        "votes": 0,
+        "value": 60,
+        "type": "user"
+      },
+      "trakt": {
+        "votes": 1534,
+        "value": 7.33051,
+        "type": "user"
+      }
+    },
+    "collection": {
+      "title": "Star Wars spin off collection",
+      "tmdbId": 1703735
+    },
+    "popularity": 179.8917,
+    "statistics": {
+      "movieFileCount": 0,
+      "sizeOnDisk": 0,
+      "releaseGroups": []
+    },
+    "id": 24
+  },
+  {
+    "title": "Masters of the Universe",
+    "originalTitle": "Masters of the Universe",
+    "originalLanguage": {
+      "id": 1,
+      "name": "English"
+    },
+    "alternateTitles": [
+      {
+        "sourceType": "tmdb",
+        "movieMetadataId": 41,
+        "title": "MOTU",
+        "id": 351
+      },
+      {
+        "sourceType": "tmdb",
+        "movieMetadataId": 41,
+        "title": "นักรบเจ้าจักรวาล",
+        "id": 352
+      },
+      {
+        "sourceType": "tmdb",
+        "movieMetadataId": 41,
+        "title": "AMOS DEL UNIVERSO",
+        "id": 353
+      },
+      {
+        "sourceType": "tmdb",
+        "movieMetadataId": 41,
+        "title": "마스터즈 오브 더 유니버스",
+        "id": 354
+      }
+    ],
+    "secondaryYearSourceId": 0,
+    "sortTitle": "masters of the universe",
+    "sizeOnDisk": 0,
+    "status": "announced",
+    "overview": "After being separated for 15 years, the Sword of Power leads Prince Adam back to Eternia, where he discovers his home shattered under the fiendish rule of Skeletor. To save his family and his world, Adam must join forces with his closest allies, Teela and Duncan/Man-At-Arms, and embrace his true destiny as He-Man — the most powerful man in the universe.",
+    "inCinemas": "2026-06-03T00:00:00Z",
+    "releaseDate": "2026-09-01T00:00:00Z",
+    "images": [
+      {
+        "coverType": "poster",
+        "url": "/MediaCover/25/poster.jpg?lastWrite=639157346026886950",
+        "remoteUrl": "https://image.tmdb.org/t/p/original/y4xNd1eWv1ea5qoPO6JmLvzHZf0.jpg"
+      },
+      {
+        "coverType": "fanart",
+        "url": "/MediaCover/25/fanart.jpg?lastWrite=639157346030896940",
+        "remoteUrl": "https://image.tmdb.org/t/p/original/eQySd26OW7UmCuaeBOL7qy6foMn.jpg"
+      }
+    ],
+    "website": "https://www.amazon.com/salp/motu?hhf=",
+    "year": 2026,
+    "youTubeTrailerId": "rJSmz-zhDxE",
+    "studio": "Escape Artists",
+    "path": "/media/t5/movies/Masters of the Universe (2026)",
+    "qualityProfileId": 1,
+    "hasFile": false,
+    "movieFileId": 0,
+    "monitored": true,
+    "minimumAvailability": "released",
+    "isAvailable": false,
+    "folderName": "/media/t5/movies/Masters of the Universe (2026)",
+    "runtime": 141,
+    "cleanTitle": "mastersuniverse",
+    "imdbId": "tt0427340",
+    "tmdbId": 454639,
+    "titleSlug": "454639",
+    "rootFolderPath": "/media/t5/movies",
+    "certification": "M",
+    "genres": [
+      "Action",
+      "Fantasy",
+      "Science Fiction"
+    ],
+    "keywords": [
+      "alien planet",
+      "based on toy",
+      "skeleton",
+      "super power",
+      "superhero",
+      "sword and planet",
+      "sword and sorcery"
+    ],
+    "tags": [],
+    "added": "2026-05-29T10:39:04Z",
+    "ratings": {
+      "tmdb": {
+        "votes": 4,
+        "value": 9,
+        "type": "user"
+      },
+      "trakt": {
+        "votes": 21,
+        "value": 5.80952,
+        "type": "user"
+      }
+    },
+    "popularity": 39.3325,
+    "statistics": {
+      "movieFileCount": 0,
+      "sizeOnDisk": 0,
+      "releaseGroups": []
+    },
+    "id": 25
+  }
+]

@@ -1,0 +1,10 @@
+{
+  "domain": "mitsubishi_ir",
+  "name": "Mitsubishi IR Climate",
+  "codeowners": [],
+  "dependencies": ["remote"],
+  "documentation": "https://github.com/",
+  "iot_class": "assumed_state",
+  "requirements": [],
+  "version": "0.1.0"
+}

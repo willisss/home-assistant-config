@@ -1,0 +1,80 @@
+# /config/packages/udm_reboot_watch.yaml
+# -----------------------------------------------------------------------------
+# UDM-Pro (UniFi Dream Machine) reboot watch
+# -----------------------------------------------------------------------------
+# Purpose:
+#   The UDM-Pro at 192.168.1.1 rebooted at 2026-06-06 17:57 UTC (03:57 local
+#   2026-06-07), causing a coordinated network brownout that took down z2m,
+#   FoxESS modbus, Apple TVs, Broadlink, Amber DNS, etc. The reboot itself
+#   was invisible -- no notification, no log signal in HA -- and was only
+#   discovered post-hoc via sensor.router_uptime jumping forward.
+#
+#   This package raises a persistent notification the next time it happens,
+#   and records the timestamps so we can correlate any future incidents.
+#
+# Detection:
+#   sensor.router_uptime is the UniFi Network integration's "boot time"
+#   timestamp. While the router is up, this state is stable. If it changes,
+#   the router has rebooted (or come back from a controller reset).
+# -----------------------------------------------------------------------------
+
+udm_reboot_watch:
+  input_datetime:
+    udm_reboot_detected_at:
+      name: "UDM Reboot - Detected At"
+      has_date: true
+      has_time: true
+
+  input_text:
+    udm_reboot_boot_time:
+      name: "UDM Reboot - Boot Time (last)"
+      max: 40
+      initial: ""
+
+  automation:
+    - id: udm_reboot_detector
+      alias: "UDM-Pro - reboot detector"
+      description: >-
+        Fires when sensor.router_uptime changes -- the UniFi Network
+        integration's reported boot time. Stable while the router is up;
+        any change indicates a reboot. Skips transitions through
+        unknown/unavailable so an HA restart or integration reload doesn't
+        false-trigger.
+      mode: single
+      triggers:
+        - platform: state
+          entity_id: sensor.router_uptime
+      conditions:
+        - condition: template
+          value_template: >-
+            {{ trigger.from_state.state not in
+               ['unknown','unavailable','none',''] }}
+        - condition: template
+          value_template: >-
+            {{ trigger.to_state.state not in
+               ['unknown','unavailable','none',''] }}
+        - condition: template
+          value_template: >-
+            {{ trigger.from_state.state != trigger.to_state.state }}
+      actions:
+        - action: input_datetime.set_datetime
+          target:
+            entity_id: input_datetime.udm_reboot_detected_at
+          data:
+            timestamp: "{{ as_timestamp(now()) }}"
+        - action: input_text.set_value
+          target:
+            entity_id: input_text.udm_reboot_boot_time
+          data:
+            value: "{{ trigger.to_state.state }}"
+        - action: persistent_notification.create
+          data:
+            title: "UDM-Pro reboot detected"
+            message: >-
+              router_uptime changed
+              {{ trigger.from_state.state }} -> {{ trigger.to_state.state }}.
+              The UDM-Pro rebooted. Expect a brief LAN brownout
+              (~30-60 s); the zigbee watchdog will auto-restart Z2M if
+              that triggers a bridge-down event.
+            notification_id: udm_reboot_detected
+

@@ -1,0 +1,7 @@
+name: mitsubishi_heatpump
+components:
+  - climate
+
+climate:
+  platform: mitsubishi_heatpump
+  name: "Mitsubishi Heat Pump"

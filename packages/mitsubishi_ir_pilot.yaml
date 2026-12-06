@@ -1,0 +1,19 @@
+# /config/packages/mitsubishi_ir_pilot.yaml
+# EXPERIMENT (AB#504): full-feature Mitsubishi IR climate pilot, master bedroom only.
+#
+# Owner:    mitsubishi_ir custom integration (config/custom_components/mitsubishi_ir)
+# Actuator: remote.ir_bedroom_master (Broadlink RM mini 3). SmartIR's climate.master_bedroom
+#           also drives this remote; both are independent, assumed-state IR entities.
+#           Keep one controller per room in automations to avoid fighting writers.
+# Entity:   climate.master_bedroom_ir  (SmartIR's climate.master_bedroom is unchanged)
+# Kill switch / removal: delete this file and restart. Nothing else depends on it.
+# Rollback: remove this file; SmartIR carries on unchanged.
+
+mitsubishi_ir_pilot:
+  climate:
+    - platform: mitsubishi_ir
+      name: Master Bedroom IR
+      unique_id: ac_bedroom_master_ir
+      controller_entity: remote.ir_bedroom_master
+      temperature_sensor: sensor.temperature_combined_bedroom_master
+      humidity_sensor: sensor.humidity_bedroom_master

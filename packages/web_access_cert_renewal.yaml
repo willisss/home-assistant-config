@@ -1,0 +1,118 @@
+# /config/packages/web_access_cert_renewal.yaml
+# -----------------------------------------------------------------------------
+# *.willisss.com certificate auto-renewal (Let's Encrypt add-on)
+# -----------------------------------------------------------------------------
+# AI-WRITE-SYNC: teal-quarry-beacon-6182   Work Item: #468 (follows #467)
+#
+# Why:
+#   /ssl/fullchain.pem expired 2026-11-10 because core_letsencrypt only runs
+#   when started; nothing started it. HA :8123 and the NGINX proxy both use
+#   that cert, so web access broke (#467).
+#
+# What:
+#   - sensor.web_cert_days_remaining: days until /ssl/fullchain.pem expires.
+#   - Weekly (Mon 03:30) start core_letsencrypt. Certbot only renews inside
+#     the last 30 days, so most runs are no-ops.
+#   - If the cert was actually renewed: restart the NGINX proxy app so it
+#     serves the new cert, and notify Rich that HA Core needs a restart to
+#     pick it up on :8123 (deliberately NOT automatic - Core restarts are
+#     never done unattended).
+#   - Daily 09:00 alert if fewer than 21 days remain (renewal is failing)
+#     or the sensor cannot read the cert.
+#
+# Kill switch: disable automation.web_cert_weekly_let_s_encrypt_renewal (and/or
+#   automation.web_cert_expiry_alert).
+# Removal: delete this file and reload automations + command_line.
+# Owner/single writer: this package is the only scheduler of core_letsencrypt.
+# -----------------------------------------------------------------------------
+
+web_access_cert_renewal:
+  command_line:
+    - sensor:
+        name: Web Cert Days Remaining
+        unique_id: web_cert_days_remaining
+        unit_of_measurement: d
+        icon: mdi:certificate
+        scan_interval: 21600
+        command_timeout: 15
+        command: >-
+          python3 -c "import ssl,time;print(int((ssl.cert_time_to_seconds(ssl._ssl._test_decode_cert('/ssl/fullchain.pem')['notAfter'])-time.time())//86400))"
+
+  automation:
+    - id: web_cert_weekly_renewal
+      alias: "Web cert - weekly Let's Encrypt renewal"
+      description: >-
+        Starts core_letsencrypt weekly. If days remaining increased afterwards,
+        restarts the NGINX proxy app and asks Rich to restart Core. See
+        packages/web_access_cert_renewal.yaml.
+      mode: single
+      triggers:
+        - trigger: time
+          at: "03:30:00"
+      conditions:
+        - condition: time
+          weekday: mon
+      actions:
+        - variables:
+            days_before: "{{ states('sensor.web_cert_days_remaining') | int(-1) }}"
+        - action: hassio.app_start
+          data:
+            app: core_letsencrypt
+        # Certbot DNS-01 with propagation wait typically takes 1-3 minutes.
+        - delay: "00:06:00"
+        - action: homeassistant.update_entity
+          target:
+            entity_id: sensor.web_cert_days_remaining
+        - delay: "00:00:10"
+        - variables:
+            days_after: "{{ states('sensor.web_cert_days_remaining') | int(-1) }}"
+        - if:
+            - condition: template
+              value_template: "{{ days_before >= 0 and days_after > days_before + 7 }}"
+          then:
+            - action: hassio.app_restart
+              data:
+                app: core_nginx_proxy
+            - action: persistent_notification.create
+              data:
+                notification_id: web_cert_renewed
+                title: "Web certificate renewed"
+                message: >-
+                  *.willisss.com renewed: {{ days_before }} -> {{ days_after }} days.
+                  NGINX restarted. Restart HA Core when convenient so :8123
+                  serves the new certificate.
+            - action: notify.mobile_app_iphone17pro
+              data:
+                title: "Web certificate renewed"
+                message: >-
+                  *.willisss.com now valid {{ days_after }} days. NGINX restarted;
+                  restart HA Core when convenient.
+
+    - id: web_cert_expiry_alert
+      alias: "Web cert - expiry alert"
+      description: >-
+        Daily alert when /ssl/fullchain.pem has fewer than 21 days left (weekly
+        renewal should have succeeded by then) or cannot be read.
+      mode: single
+      triggers:
+        - trigger: time
+          at: "09:00:00"
+      conditions:
+        - condition: template
+          value_template: >-
+            {% set d = states('sensor.web_cert_days_remaining') %}
+            {{ not is_number(d) or d | int < 21 }}
+      actions:
+        - variables:
+            d: "{{ states('sensor.web_cert_days_remaining') }}"
+        - action: persistent_notification.create
+          data:
+            notification_id: web_cert_expiry
+            title: "Web certificate expiring"
+            message: >-
+              *.willisss.com days remaining: {{ d }}. Weekly renewal is not
+              succeeding - check the Let's Encrypt app log.
+        - action: notify.mobile_app_iphone17pro
+          data:
+            title: "Web certificate expiring"
+            message: "*.willisss.com days remaining: {{ d }}. Check Let's Encrypt app log."

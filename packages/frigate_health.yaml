@@ -1,0 +1,176 @@
+# /config/packages/frigate_health.yaml
+# -----------------------------------------------------------------------------
+# Frigate health, maintenance, and observability
+# -----------------------------------------------------------------------------
+# Purpose:
+#   1. Surface Frigate runtime health as HA sensors via the frigate/stats MQTT
+#      topic. Lets us see inference speed, skipped frames, and per-camera FPS
+#      without leaving Lovelace, and alert when degradation begins (a leading
+#      indicator of the VAAPI surface-pool exhaustion we saw on 2026-06-05).
+#
+#   2. Schedule a weekly Frigate addon restart (Sunday 04:30 local) to clear
+#      any GPU/driver/memory creep. Quiet hour, ~30-60s outage, fully
+#      recoverable. Defence in depth on top of yesterday's per-camera
+#      hwaccel disable for the 3x 720p UniFi Protect substreams.
+#
+# Dependencies:
+#   - Frigate addon (slug: ccab4aaf_frigate-fa) publishing to MQTT topic
+#     `frigate/stats` (default) on the core-mosquitto broker.
+#   - HA MQTT integration loaded.
+# -----------------------------------------------------------------------------
+
+frigate_health:
+  # ---------------------------------------------------------------------------
+  # MQTT-derived stats sensors
+  #
+  # Frigate publishes a JSON payload on `frigate/stats` every ~15 seconds with
+  # detector inference speed, per-camera fps, GPU utilisation, and so on. We
+  # surface the most useful values as sensor entities so they can be charted,
+  # alerted on, and shown on the dashboard.
+  #
+  # Key signals to watch:
+  #   - detector_inference_speed: target <25 ms; was 5.16 ms after fix.
+  #   - frigate_skipped_fps: target 0; non-zero = pipeline cannot keep up
+  #     (CPU/GPU saturated, or per-camera ffmpeg restarting).
+  # ---------------------------------------------------------------------------
+  mqtt:
+    sensor:
+      - name: "Frigate Inference Speed"
+        unique_id: frigate_inference_speed_ms
+        state_topic: "frigate/stats"
+        value_template: >-
+          {% set d = value_json.detectors | default({}) %}
+          {% set first = (d.values() | list | first) if d else none %}
+          {{ (first.inference_speed | float(0)) | round(2) if first else 0 }}
+        unit_of_measurement: "ms"
+        icon: mdi:chip
+        availability:
+          - topic: "frigate/available"
+
+      - name: "Frigate Pipeline Skipped FPS"
+        unique_id: frigate_health_pipeline_skipped_fps
+        state_topic: "frigate/stats"
+        value_template: >-
+          {% set cams = value_json.cameras | default({}) %}
+          {{ (cams.values() | map(attribute='skipped_fps') | sum) | round(1) }}
+        unit_of_measurement: "fps"
+        icon: mdi:filmstrip-off
+        availability:
+          - topic: "frigate/available"
+
+      - name: "Frigate Total Camera FPS"
+        unique_id: frigate_total_camera_fps
+        state_topic: "frigate/stats"
+        value_template: >-
+          {{ (value_json.camera_fps | float(0)) | round(1) }}
+        unit_of_measurement: "fps"
+        icon: mdi:filmstrip
+        availability:
+          - topic: "frigate/available"
+
+      - name: "Frigate Pipeline Detection FPS"
+        unique_id: frigate_health_pipeline_detection_fps
+        state_topic: "frigate/stats"
+        value_template: >-
+          {{ (value_json.detection_fps | float(0)) | round(1) }}
+        unit_of_measurement: "fps"
+        icon: mdi:eye
+        availability:
+          - topic: "frigate/available"
+
+      - name: "Frigate GPU Utilisation"
+        unique_id: frigate_gpu_utilisation_pct
+        state_topic: "frigate/stats"
+        value_template: >-
+          {% set g = value_json.gpu_usages | default({}) %}
+          {% set first = (g.values() | list | first) if g else none %}
+          {% set raw = first.gpu | default('0') if first else '0' %}
+          {{ raw | replace('%','') | float(0) | round(2) }}
+        unit_of_measurement: "%"
+        icon: mdi:gpu
+        availability:
+          - topic: "frigate/available"
+
+  # ---------------------------------------------------------------------------
+  # Template binary sensor: pipeline is healthy
+  #
+  # Healthy iff Frigate is publishing stats AND skipped_fps is zero AND
+  # inference is responsive (<50 ms). Flips to "problem" if any of those
+  # conditions fails for >2 minutes. Used to drive the alert below.
+  # ---------------------------------------------------------------------------
+  template:
+    - binary_sensor:
+        - name: "Frigate Pipeline Degraded"
+          unique_id: frigate_pipeline_degraded
+          device_class: problem
+          delay_on:
+            minutes: 2
+          delay_off:
+            seconds: 30
+          state: >-
+            {% set inf = states('sensor.frigate_inference_speed') | float(0) %}
+            {% set sk  = states('sensor.frigate_pipeline_skipped_fps') | float(0) %}
+            {% set fps = states('sensor.frigate_total_camera_fps') | float(0) %}
+            {{ sk > 0 or inf > 50 or fps < 1 }}
+
+  # ---------------------------------------------------------------------------
+  # Automations
+  #
+  # Two automations:
+  #   * Weekly maintenance restart (Sunday 04:30 local).
+  #   * Pipeline-degraded notification (debounced, single-shot per fault).
+  # ---------------------------------------------------------------------------
+  automation:
+    - id: frigate_weekly_restart
+      alias: "Frigate - weekly maintenance restart"
+      description: >-
+        Restarts the Frigate addon every Sunday at 04:30 local. Clears any
+        accumulated VAAPI surface-pool / driver state. Quiet hour. Outage
+        is ~30-60 seconds during which detection pauses but recordings
+        from go2rtc continue.
+      mode: single
+      triggers:
+        - platform: time
+          at: "04:30:00"
+      conditions:
+        - condition: time
+          weekday:
+            - sun
+      actions:
+        - action: persistent_notification.create
+          data:
+            title: "Frigate weekly restart"
+            message: >-
+              Scheduled weekly maintenance restart starting now.
+              Detection will resume in approximately 60 seconds.
+            notification_id: frigate_weekly_restart
+        - action: hassio.addon_restart
+          data:
+            addon: ccab4aaf_frigate-fa
+
+    - id: frigate_pipeline_degraded_alert
+      alias: "Frigate - pipeline degraded alert"
+      description: >-
+        Notifies when binary_sensor.frigate_pipeline_degraded transitions
+        to "on" (problem). Indicates skipped frames, slow inference, or
+        Frigate not publishing stats. Single-shot until cleared.
+      mode: single
+      triggers:
+        - platform: state
+          entity_id: binary_sensor.frigate_pipeline_degraded
+          to: "on"
+          for:
+            minutes: 1
+      actions:
+        - action: persistent_notification.create
+          data:
+            title: "Frigate pipeline degraded"
+            message: >-
+              Inference: {{ states('sensor.frigate_inference_speed') }} ms |
+              Skipped: {{ states('sensor.frigate_pipeline_skipped_fps') }} fps |
+              Total cam fps: {{ states('sensor.frigate_total_camera_fps') }} |
+              GPU: {{ states('sensor.frigate_gpu_utilisation') }}%.
+              If skipped > 0 sustained, suspect ffmpeg crash-loop or VAAPI.
+              Watchdog will eventually self-clear or log an entry.
+            notification_id: frigate_pipeline_degraded
+

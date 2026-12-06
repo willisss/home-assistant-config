@@ -1,0 +1,11 @@
+# Halloween thunder script URL repair
+
+- Timestamp: 2026-10-31 17:12:18 AEST
+- Host/context: Home Assistant host `ha`, live `/config`; ADO intended-state checkout inspected read-only.
+- Scope: Change only `script.spooky_lightning_flash`'s MP3 URL to the verified HTTPS Home Assistant endpoint.
+- Actions: Compared the live `/config/scripts.yaml` with ADO `config/scripts.yaml`. The ADO file has an unrelated bedroom blind test script absent live; that drift was preserved. Copied live scripts to `/tmp/ha_scripts_before_halloween_20261031.yaml` for rollback. Replaced `http://192.168.1.9:8123/local/thunder1.mp3` with `https://ha.willisss.com/local/thunder1.mp3` in the live file. Reloaded the script component. No scripts, lights, or speaker were operated.
+- Files touched: Live `/config/scripts.yaml` and this remote log. Temporary local copies `/tmp/ha_live_scripts_20261031.yaml` and `/tmp/ha_live_scripts_halloween_fixed_20261031.yaml`; remote staging `/tmp/ha_live_scripts_halloween_fixed_20261031.yaml` and rollback `/tmp/ha_scripts_before_halloween_20261031.yaml`. No ADO repository files were changed.
+- Validation: Candidate parsed as YAML and diff showed exactly one URL line changed. Preflight live SHA-256 was `255cff155760593d3ac721fbc0788e978213cd9360ee757411c319efcd1ba2a4`; installed SHA-256 is `f1435e0e7be1022b18f61d7e419398339192b9ea68edab7119cb84382ad847f7`. File owner/group/mode remained `hassio:hassio 600`. `ha core check` completed successfully after loading the Supervisor environment; an initial invocation without it returned an authorization error. `script.reload` returned HTTP 200. The script entity remains available and `off`. The HTTPS MP3 URL returned HTTP 200, `audio/mpeg`, 112892 bytes. No physical playback test was performed.
+- Outcome: PASS_WITH_NOTES. The live script is repaired and reloaded; Sonos playback remains untested. This live repair has not yet been reconciled through an Azure Boards work item and ADO PR.
+- Rollback: Restore `/tmp/ha_scripts_before_halloween_20261031.yaml` to `/config/scripts.yaml` preserving `hassio:hassio 600`, then reload scripts.
+- Next actions: Reconcile the one-line change into ADO through its work-item and PR process. Functional playback testing requires current approval to operate the speaker and lights.

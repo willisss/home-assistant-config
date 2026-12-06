@@ -1,0 +1,35 @@
+title: "Deck Flow"
+views:
+  - title: "Deck Flow"
+    path: "0"
+    icon: "mdi:walk"
+    cards:
+      - type: entities
+        title: Deck Flow
+        state_color: true
+        entities:
+          - entity: sensor.deck_flow_journey
+            name: Last journey
+            icon: mdi:map-marker-path
+          - entity: sensor.frigate_deck_last_action
+            name: Last action
+          - type: section
+            label: Raw signals
+          - entity: sensor.frigate_direction_deck
+            name: Deck cam direction
+          - entity: sensor.frigate_direction_deck_stairs
+            name: Stairs cam direction
+          - entity: lock.aqara_smart_lock_u100
+            name: Back door (kitchen)
+          - entity: binary_sensor.deck_person_occupancy
+            name: Deck occupancy
+          - entity: binary_sensor.deck_stairs_person_occupancy
+            name: Stairs occupancy
+      - type: history-graph
+        title: 30-min flow history
+        hours_to_show: 0.5
+        entities:
+          - sensor.deck_flow_journey
+          - sensor.frigate_direction_deck
+          - sensor.frigate_direction_deck_stairs
+          - lock.aqara_smart_lock_u100

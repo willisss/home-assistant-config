@@ -1,0 +1,156 @@
+# Brain4 statistical outlooks — SHADOW ONLY (2026-07-21)
+# -----------------------------------------------------------------------------
+# Two independent, SELECT-only models run alongside Brain4:
+#
+#   1. load distribution: P10/P50/P90 household energy for the real upcoming
+#      night window, weighted by recency, season, day type and light BOM match;
+#   2. price likelihood: historical and forecast-calibrated probabilities of a
+#      cheap-buy or profitable-sell opportunity in the next 24 hours.
+#
+# ISOLATION CONTRACT:
+#   * no automation, script, shell_command or actuation exists in this package;
+#   * no entity here is consumed by brain4_shadow.yaml, brain4_apply.yaml, the
+#     EV guard, select.fox_work_mode or number.eva_charge_current;
+#   * the Python engines contain SELECT queries only and have no HA API token;
+#   * sensor.brain4_statistical_outlook_shadow is presentation only.
+#
+# Verify after every edit:
+#   grep -R "brain4_\(load_distribution\|price_likelihood\|statistical_outlook\)_shadow" \
+#     /config/packages | grep -v brain4_statistical_shadows
+# Expected: no output.
+# -----------------------------------------------------------------------------
+
+brain4_statistical_shadows:
+  command_line:
+    - sensor:
+        name: "Brain4 Load Distribution Shadow"
+        unique_id: brain4_load_distribution_shadow
+        command: >-
+          python3 /config/scripts/brain4_load_distribution.py --hours {{ states('sensor.brain4_night_window_hours') | float(-1) }} --start-offset-h {{ states('sensor.brain4_night_window_offset_h') | float(-1) }}
+        availability: >-
+          {{ states('sensor.brain4_night_window_hours') | float(-1) > 0
+             and states('sensor.brain4_night_window_offset_h') | float(-1) >= 0 }}
+        unit_of_measurement: "kWh"
+        scan_interval: 1800
+        command_timeout: 90
+        value_template: >-
+          {% set p = value_json.get('window_p90_kwh') %}
+          {{ p if p is not none else 'unknown' }}
+        json_attributes:
+          - generated_at
+          - method
+          - source
+          - load_scope
+          - ev_separation
+          - weather_source
+          - season
+          - window_hours
+          - start_offset_h
+          - start_hour
+          - window_p10_kwh
+          - window_p50_kwh
+          - window_p90_kwh
+          - window_weighted_mean_kwh
+          - daily_p10_kwh
+          - daily_p50_kwh
+          - daily_p90_kwh
+          - sample_days
+          - effective_sample_days
+          - weather_matched_days
+          - current_weather_temperature_c
+          - current_weather_condition
+          - weather_age_min
+          - weather_weight
+          - season_weight
+          - confidence
+          - hours_covered
+          - error
+
+    - sensor:
+        name: "Brain4 Price Likelihood Shadow"
+        unique_id: brain4_price_likelihood_shadow
+        command: "python3 /config/scripts/brain4_price_likelihood.py --hours 24"
+        unit_of_measurement: "%"
+        scan_interval: 1800
+        command_timeout: 90
+        value_template: >-
+          {% set p = value_json.get('profitable_sell_probability_pct') %}
+          {{ p if p is not none else 'unknown' }}
+        json_attributes:
+          - generated_at
+          - method
+          - buy_source
+          - sell_source
+          - forecast_source
+          - local_weather_weight
+          - window_hours
+          - historical_sample_days
+          - historical_effective_days
+          - historical_buy_below_10c_probability_pct
+          - historical_buy_below_15c_probability_pct
+          - historical_sell_profitable_probability_pct
+          - historical_sell_above_25c_probability_pct
+          - historical_buy_min_median_aud_per_kwh
+          - historical_sell_max_median_aud_per_kwh
+          - profitable_sell_threshold_aud_per_kwh
+          - profitable_sell_threshold_source
+          - profitable_sell_threshold_age_min
+          - forecast_buy_min_aud_per_kwh
+          - forecast_buy_min_at_utc
+          - forecast_sell_max_aud_per_kwh
+          - forecast_sell_max_at_utc
+          - forecast_snapshot_utc
+          - forecast_age_min
+          - forecast_buy_slots
+          - forecast_sell_slots
+          - calibrated_buy_below_10c_probability_pct
+          - calibrated_sell_profitable_probability_pct
+          - buy_calibration_samples
+          - sell_calibration_samples
+          - calibration_days
+          - buy_forecast_weight_pct
+          - sell_forecast_weight_pct
+          - buy_below_10c_probability_pct
+          - profitable_sell_probability_pct
+          - confidence
+          - error
+
+  template:
+    - sensor:
+        - name: "Brain4 Statistical Outlook Shadow"
+          unique_id: brain4_statistical_outlook_shadow
+          icon: mdi:chart-bell-curve-cumulative
+          state: >-
+            {% set load = states('sensor.brain4_load_distribution_shadow') %}
+            {% set price = states('sensor.brain4_price_likelihood_shadow') %}
+            {% if load in ['unknown','unavailable','none'] or price in ['unknown','unavailable','none'] %}
+              degraded
+            {% elif state_attr('sensor.brain4_load_distribution_shadow','confidence') == 'low'
+                 or state_attr('sensor.brain4_price_likelihood_shadow','confidence') == 'low' %}
+              low_confidence
+            {% elif state_attr('sensor.brain4_load_distribution_shadow','confidence') == 'building'
+                 or state_attr('sensor.brain4_price_likelihood_shadow','confidence') == 'building' %}
+              building
+            {% else %}
+              observing
+            {% endif %}
+          attributes:
+            shadow_only: true
+            feeds_brain4_decisions: false
+            load_p10_kwh: >-
+              {{ state_attr('sensor.brain4_load_distribution_shadow','window_p10_kwh') }}
+            load_p50_kwh: >-
+              {{ state_attr('sensor.brain4_load_distribution_shadow','window_p50_kwh') }}
+            load_p90_kwh: >-
+              {{ state_attr('sensor.brain4_load_distribution_shadow','window_p90_kwh') }}
+            load_confidence: >-
+              {{ state_attr('sensor.brain4_load_distribution_shadow','confidence') }}
+            cheap_buy_probability_pct: >-
+              {{ state_attr('sensor.brain4_price_likelihood_shadow','buy_below_10c_probability_pct') }}
+            profitable_sell_probability_pct: >-
+              {{ state_attr('sensor.brain4_price_likelihood_shadow','profitable_sell_probability_pct') }}
+            price_confidence: >-
+              {{ state_attr('sensor.brain4_price_likelihood_shadow','confidence') }}
+            price_calibration_days: >-
+              {{ state_attr('sensor.brain4_price_likelihood_shadow','calibration_days') }}
+            note: "Observation only; no Brain4, inverter, or EV consumer"

@@ -1,0 +1,179 @@
+# Brain4 insurance decision policy — GUARDED LIVE CANARY INPUT (2026-07-24)
+# -----------------------------------------------------------------------------
+# Converts the solar-insurance recommendation into an explicit charge plan with
+# Recorder persistence, risk hysteresis and exact ranked prices. The Python
+# process remains SELECT-only; a separately armed binary sensor is the sole
+# consumer exposed to Brain4.
+#
+# CONTROL CONTRACT:
+#   * this package defines no automation/action and writes no actuator;
+#   * the engine runs SELECT-only SQL and has no HA token or service path;
+#   * it cannot write an inverter, EV, Brain4 helper, Recorder row, or .storage;
+#   * the canary request fails closed unless the exact ranked engine, insurance
+#     latch, price, time window, SoC target and explicit enable are all valid;
+#   * Brain4 remains the only work-mode decision and brain4_apply remains the
+#     only select.fox_work_mode writer.
+# -----------------------------------------------------------------------------
+
+brain4_insurance_decision_shadow:
+  input_boolean:
+    brain4_insurance_canary_enabled:
+      name: "Brain4 Insurance Canary Enabled"
+      icon: mdi:shield-check-outline
+      initial: false
+
+  input_number:
+    brain4_insurance_canary_price_ceiling:
+      name: "Brain4 Insurance Canary Price Ceiling"
+      min: -0.20
+      max: 0.20
+      step: 0.01
+      initial: 0.03
+      unit_of_measurement: "$/kWh"
+      mode: box
+      icon: mdi:cash-lock
+    brain4_insurance_canary_max_target_soc:
+      name: "Brain4 Insurance Canary Maximum Target SoC"
+      min: 20
+      max: 90
+      step: 1
+      initial: 55
+      unit_of_measurement: "%"
+      mode: box
+      icon: mdi:battery-lock
+
+  command_line:
+    - sensor:
+        name: "Brain4 Insurance Decision Shadow"
+        unique_id: brain4_insurance_decision_shadow
+        command: "python3 /config/scripts/brain4_insurance_decision_shadow.py"
+        scan_interval: 900
+        command_timeout: 90
+        value_template: >-
+          {{ value_json.get('status', 'invalid') }}
+        json_attributes:
+          - generated_at
+          - decision_date
+          - method
+          - policy_version
+          - shadow_only
+          - feeds_brain4_decisions
+          - actuation_path
+          - source_entity
+          - ranked_source_entity
+          - persistence_backend
+          - latched
+          - previous_latched
+          - latch_transition
+          - entry_consecutive_scans
+          - release_consecutive_scans
+          - persistence_required_scans
+          - enter_risk_pct
+          - release_risk_pct
+          - enter_min_kwh
+          - release_max_kwh
+          - source_age_min
+          - ranked_age_min
+          - ranked_engine_status
+          - ranked_engine_reason
+          - battery_age_min
+          - inputs_healthy
+          - health_reasons
+          - source_shortfall_probability_pct
+          - source_confidence
+          - source_recommended_grid_kwh
+          - source_target_soc_pct
+          - current_battery_kwh
+          - current_soc_pct
+          - battery_capacity_kwh
+          - round_trip_efficiency
+          - target_reached
+          - proposed_grid_kwh
+          - proposed_battery_gain_kwh
+          - proposed_target_soc_pct
+          - charge_power_kw
+          - required_charge_minutes
+          - insurance_window_start
+          - insurance_window_end
+          - buy_limit_aud_per_kwh
+          - ranked_candidate_count
+          - selected_slot_count
+          - selected_slots
+          - available_ranked_capacity_kwh
+          - planned_grid_kwh
+          - planned_battery_gain_kwh
+          - planned_target_soc_pct
+          - uncovered_grid_kwh
+          - estimated_cost_aud
+          - would_charge_now
+          - next_charge_start
+          - last_charge_end
+          - error
+
+  template:
+    - binary_sensor:
+        - name: "Brain4 Insurance Canary Charge Request"
+          unique_id: brain4_insurance_canary_charge_request
+          icon: mdi:battery-clock-outline
+          state: >
+            {% set a = states.sensor.brain4_insurance_decision_shadow %}
+            {% set d = a.attributes if a is not none else {} %}
+            {% set soc_raw = states('sensor.brain4_fast_soc_pct') %}
+            {% set ceiling_raw = states('input_number.brain4_insurance_canary_price_ceiling') %}
+            {% set cap_raw = states('input_number.brain4_insurance_canary_max_target_soc') %}
+            {% set buy_raw = states('sensor.amber_general_price') %}
+            {% set start_ts = as_timestamp(d.get('insurance_window_start'), none) %}
+            {% set end_ts = as_timestamp(d.get('insurance_window_end'), none) %}
+            {% set proposed_target = d.get('proposed_target_soc_pct') | float(0) %}
+            {% set capped_target = [proposed_target, cap_raw | float(0)] | min %}
+            {{ is_state('input_boolean.brain4_insurance_canary_enabled', 'on')
+               and d.get('inputs_healthy') == true
+               and d.get('latched') == true
+               and d.get('source_confidence') in ['medium', 'high']
+               and d.get('proposed_grid_kwh') | float(0) >= 0.1
+               and is_state('binary_sensor.brain4_ranked_shadow_in_buy', 'on')
+               and is_number(soc_raw)
+               and is_number(ceiling_raw)
+               and is_number(cap_raw)
+               and is_number(buy_raw)
+               and start_ts is not none
+               and end_ts is not none
+               and start_ts <= as_timestamp(now()) < end_ts
+               and buy_raw | float(999) <= ceiling_raw | float(-999)
+               and soc_raw | float(100) < capped_target - 0.5 }}
+          attributes:
+            block_reason: >
+              {% set a = states.sensor.brain4_insurance_decision_shadow %}
+              {% set d = a.attributes if a is not none else {} %}
+              {% set soc_raw = states('sensor.brain4_fast_soc_pct') %}
+              {% set ceiling_raw = states('input_number.brain4_insurance_canary_price_ceiling') %}
+              {% set cap_raw = states('input_number.brain4_insurance_canary_max_target_soc') %}
+              {% set buy_raw = states('sensor.amber_general_price') %}
+              {% set start_ts = as_timestamp(d.get('insurance_window_start'), none) %}
+              {% set end_ts = as_timestamp(d.get('insurance_window_end'), none) %}
+              {% set target = [d.get('proposed_target_soc_pct') | float(0), cap_raw | float(0)] | min %}
+              {% if not is_state('input_boolean.brain4_insurance_canary_enabled', 'on') %}disabled
+              {% elif d.get('inputs_healthy') != true %}insurance_inputs_invalid
+              {% elif d.get('latched') != true %}insurance_not_latched
+              {% elif d.get('source_confidence') not in ['medium', 'high'] %}confidence_below_medium
+              {% elif d.get('proposed_grid_kwh') | float(0) < 0.1 %}no_energy_requested
+              {% elif not is_state('binary_sensor.brain4_ranked_shadow_in_buy', 'on') %}outside_exact_ranked_buy
+              {% elif not is_number(soc_raw) %}soc_invalid
+              {% elif not is_number(ceiling_raw) or not is_number(cap_raw) or not is_number(buy_raw) %}limit_or_price_invalid
+              {% elif start_ts is none or end_ts is none %}insurance_window_invalid
+              {% elif not (start_ts <= as_timestamp(now()) < end_ts) %}outside_insurance_window
+              {% elif buy_raw | float(999) > ceiling_raw | float(-999) %}above_canary_price_ceiling
+              {% elif soc_raw | float(100) >= target - 0.5 %}target_reached
+              {% else %}ready{% endif %}
+            current_soc_pct: "{{ states('sensor.brain4_fast_soc_pct') }}"
+            source_target_soc_pct: "{{ state_attr('sensor.brain4_insurance_decision_shadow', 'proposed_target_soc_pct') }}"
+            capped_target_soc_pct: >
+              {{ [state_attr('sensor.brain4_insurance_decision_shadow', 'proposed_target_soc_pct') | float(0),
+                   states('input_number.brain4_insurance_canary_max_target_soc') | float(0)] | min | round(1) }}
+            price_ceiling_aud_per_kwh: "{{ states('input_number.brain4_insurance_canary_price_ceiling') }}"
+            current_buy_aud_per_kwh: "{{ states('sensor.amber_general_price') }}"
+            exact_ranked_buy: "{{ states('binary_sensor.brain4_ranked_shadow_in_buy') }}"
+            insurance_status: "{{ states('sensor.brain4_insurance_decision_shadow') }}"
+            insurance_latched: "{{ state_attr('sensor.brain4_insurance_decision_shadow', 'latched') }}"
+            proposed_grid_kwh: "{{ state_attr('sensor.brain4_insurance_decision_shadow', 'proposed_grid_kwh') }}"
+            ev_policy: "12 A Idle; 6 A Active; 0 A Heavy/invalid laundry"

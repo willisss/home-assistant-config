@@ -1,0 +1,173 @@
+{
+  "version": 1,
+  "minor_version": 1,
+  "key": "lovelace.dashboard_mower",
+  "data": {
+    "config": {
+      "views": [
+        {
+          "title": "Mike",
+          "path": "mike",
+          "type": "sections",
+          "max_columns": 3,
+          "sections": [
+            {
+              "type": "grid",
+              "column_span": 2,
+              "cards": [
+                {
+                  "type": "heading",
+                  "heading": "Map",
+                  "icon": "mdi:map"
+                },
+                {
+                  "type": "custom:map-card",
+                  "focus_entity": "device_tracker.mike_luba_mn7dnj52",
+                  "card_size": 8,
+                  "tile_layers": [
+                    {
+                      "url": "https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}"
+                    }
+                  ],
+                  "tile_layer_options": {
+                    "maxZoom": 24,
+                    "maxNativeZoom": 21,
+                    "minZoom": 14
+                  },
+                  "plugins": [
+                    {
+                      "name": "geoJson",
+                      "url": "/local/community/ha-mammotion-assets/dist/geojson.js",
+                      "options": {
+                        "rotation_deg": 0,
+                        "entity_id": "lawn_mower.mike"
+                      }
+                    }
+                  ],
+                  "entities": [
+                    {
+                      "entity": "device_tracker.mike_luba_mn7dnj52",
+                      "picture": "/local/community/ha-mammotion-assets/dist/assets/dc_map_icon_luba2.png",
+                      "size": 24,
+                      "display": "marker"
+                    }
+                  ],
+                  "grid_options": {
+                    "columns": "full",
+                    "rows": 9
+                  },
+                  "zoom": 21
+                }
+              ]
+            },
+            {
+              "type": "grid",
+              "cards": [
+                {
+                  "type": "heading",
+                  "heading": "Mike",
+                  "icon": "mdi:robot-mower"
+                },
+                {
+                  "type": "tile",
+                  "entity": "lawn_mower.mike",
+                  "features": [
+                    {
+                      "type": "lawn-mower-commands",
+                      "commands": [
+                        "start_pause",
+                        "dock"
+                      ]
+                    }
+                  ],
+                  "grid_options": {
+                    "columns": 12
+                  }
+                },
+                {
+                  "type": "tile",
+                  "entity": "sensor.mike_progress",
+                  "name": "Progress",
+                  "features": [
+                    {
+                      "type": "bar-gauge",
+                      "min": 0,
+                      "max": 100
+                    }
+                  ],
+                  "grid_options": {
+                    "columns": 6
+                  }
+                },
+                {
+                  "type": "tile",
+                  "entity": "sensor.mike_battery",
+                  "name": "Battery",
+                  "grid_options": {
+                    "columns": 6
+                  }
+                },
+                {
+                  "type": "tile",
+                  "entity": "binary_sensor.mike_charging",
+                  "name": "Charging",
+                  "grid_options": {
+                    "columns": 6
+                  }
+                },
+                {
+                  "type": "tile",
+                  "entity": "sensor.mike_connection",
+                  "name": "Link",
+                  "grid_options": {
+                    "columns": 6
+                  }
+                },
+                {
+                  "type": "tile",
+                  "entity": "sensor.mike_area",
+                  "name": "Job area",
+                  "grid_options": {
+                    "columns": 6
+                  }
+                },
+                {
+                  "type": "tile",
+                  "entity": "sensor.mike_elapsed_time",
+                  "name": "Elapsed",
+                  "grid_options": {
+                    "columns": 6
+                  }
+                },
+                {
+                  "type": "tile",
+                  "entity": "sensor.mike_last_error",
+                  "name": "Last error",
+                  "grid_options": {
+                    "columns": 12
+                  }
+                },
+                {
+                  "type": "tile",
+                  "entity": "button.mike_sync_maps",
+                  "name": "Sync maps",
+                  "grid_options": {
+                    "columns": 6
+                  }
+                },
+                {
+                  "type": "tile",
+                  "entity": "sensor.garden_mike_map_sync_status",
+                  "name": "Map sync",
+                  "grid_options": {
+                    "columns": 6
+                  }
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    }
+  }
+}

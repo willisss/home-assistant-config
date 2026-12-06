@@ -1,0 +1,663 @@
+{
+  "version": 1,
+  "minor_version": 1,
+  "key": "lovelace.dashboard_climate",
+  "data": {
+    "config": {
+      "views": [
+        {
+          "type": "sections",
+          "max_columns": 4,
+          "title": "AC",
+          "path": "ac2",
+          "icon": "mdi:home-thermometer-outline",
+          "badges": [
+            {
+              "type": "entity",
+              "show_name": false,
+              "show_state": true,
+              "show_icon": true,
+              "entity": "sensor.amber_general_price"
+            },
+            {
+              "type": "entity",
+              "entity": "sensor.electricity_price_avg_same_hour_7_days"
+            },
+            {
+              "type": "entity",
+              "entity": "sensor.fox_battery_soc"
+            },
+            {
+              "type": "entity",
+              "entity": "sensor.fox_battery_charge"
+            }
+          ],
+          "sections": [
+            {
+              "type": "grid",
+              "cards": [
+                {
+                  "type": "heading",
+                  "heading_style": "title"
+                },
+                {
+                  "type": "tile",
+                  "entity": "climate.ac_livingroom",
+                  "visibility": [
+                    {
+                      "condition": "state",
+                      "entity": "climate.ac_livingroom",
+                      "state": "off"
+                    }
+                  ],
+                  "name": "Livingroom [off]",
+                  "hold_action": {
+                    "action": "toggle"
+                  },
+                  "grid_options": {
+                    "columns": 12,
+                    "rows": 1
+                  },
+                  "icon_tap_action": {
+                    "action": "perform-action",
+                    "perform_action": "climate.set_hvac_mode",
+                    "target": {
+                      "entity_id": "climate.ac_livingroom"
+                    },
+                    "data": {
+                      "hvac_mode": "auto"
+                    }
+                  }
+                },
+                {
+                  "type": "tile",
+                  "entity": "climate.ac_livingroom",
+                  "name": "Livingroom [on]",
+                  "visibility": [
+                    {
+                      "condition": "state",
+                      "entity": "climate.ac_livingroom",
+                      "state_not": "off"
+                    }
+                  ],
+                  "hold_action": {
+                    "action": "toggle"
+                  },
+                  "grid_options": {
+                    "columns": 12,
+                    "rows": 5
+                  },
+                  "features": [
+                    {
+                      "type": "target-temperature"
+                    },
+                    {
+                      "type": "climate-fan-modes",
+                      "style": "dropdown"
+                    },
+                    {
+                      "type": "climate-swing-modes",
+                      "style": "dropdown"
+                    },
+                    {
+                      "type": "climate-hvac-modes"
+                    }
+                  ]
+                },
+                {
+                  "type": "tile",
+                  "entity": "climate.tv_room",
+                  "visibility": [
+                    {
+                      "condition": "state",
+                      "entity": "climate.tv_room",
+                      "state": "off"
+                    }
+                  ],
+                  "name": "TV Room [off]",
+                  "hold_action": {
+                    "action": "toggle"
+                  },
+                  "grid_options": {
+                    "columns": 12,
+                    "rows": 1
+                  }
+                },
+                {
+                  "type": "tile",
+                  "entity": "climate.tv_room",
+                  "name": "TV Room [on]",
+                  "visibility": [
+                    {
+                      "condition": "state",
+                      "entity": "climate.tv_room",
+                      "state_not": "off"
+                    }
+                  ],
+                  "hold_action": {
+                    "action": "toggle"
+                  },
+                  "grid_options": {
+                    "columns": 12,
+                    "rows": 5
+                  },
+                  "features": [
+                    {
+                      "type": "target-temperature"
+                    },
+                    {
+                      "type": "climate-fan-modes",
+                      "style": "dropdown"
+                    },
+                    {
+                      "type": "climate-swing-modes",
+                      "style": "dropdown"
+                    },
+                    {
+                      "type": "climate-hvac-modes"
+                    }
+                  ]
+                },
+                {
+                  "type": "tile",
+                  "entity": "climate.lucia_bedroom",
+                  "visibility": [
+                    {
+                      "condition": "state",
+                      "entity": "climate.lucia_bedroom",
+                      "state": "off"
+                    }
+                  ],
+                  "name": "Lucia [off]",
+                  "hold_action": {
+                    "action": "toggle"
+                  },
+                  "grid_options": {
+                    "columns": 12,
+                    "rows": 1
+                  }
+                },
+                {
+                  "type": "tile",
+                  "entity": "climate.lucia_bedroom",
+                  "name": "Lucia [on]",
+                  "visibility": [
+                    {
+                      "condition": "state",
+                      "entity": "climate.lucia_bedroom",
+                      "state_not": "off"
+                    }
+                  ],
+                  "hold_action": {
+                    "action": "toggle"
+                  },
+                  "grid_options": {
+                    "columns": 12,
+                    "rows": 5
+                  },
+                  "features": [
+                    {
+                      "type": "target-temperature"
+                    },
+                    {
+                      "type": "climate-fan-modes",
+                      "style": "dropdown"
+                    },
+                    {
+                      "type": "climate-swing-modes",
+                      "style": "dropdown"
+                    },
+                    {
+                      "type": "climate-hvac-modes"
+                    }
+                  ]
+                },
+                {
+                  "type": "tile",
+                  "entity": "climate.master_bedroom",
+                  "visibility": [
+                    {
+                      "condition": "state",
+                      "entity": "climate.master_bedroom",
+                      "state": "off"
+                    }
+                  ],
+                  "name": "Bedroom [off]",
+                  "hold_action": {
+                    "action": "toggle"
+                  },
+                  "grid_options": {
+                    "columns": 12,
+                    "rows": 1
+                  }
+                },
+                {
+                  "type": "tile",
+                  "entity": "climate.master_bedroom",
+                  "name": "Bedroom [on]",
+                  "visibility": [
+                    {
+                      "condition": "state",
+                      "entity": "climate.master_bedroom",
+                      "state_not": "off"
+                    }
+                  ],
+                  "hold_action": {
+                    "action": "toggle"
+                  },
+                  "grid_options": {
+                    "columns": 12,
+                    "rows": 5
+                  },
+                  "features": [
+                    {
+                      "type": "target-temperature"
+                    },
+                    {
+                      "type": "climate-fan-modes",
+                      "style": "dropdown"
+                    },
+                    {
+                      "type": "climate-swing-modes",
+                      "style": "dropdown"
+                    },
+                    {
+                      "type": "climate-hvac-modes"
+                    }
+                  ]
+                },
+                {
+                  "type": "tile",
+                  "entity": "climate.ac_office",
+                  "visibility": [
+                    {
+                      "condition": "state",
+                      "entity": "climate.ac_office",
+                      "state": "off"
+                    }
+                  ],
+                  "name": "Office [off]",
+                  "hold_action": {
+                    "action": "toggle"
+                  },
+                  "grid_options": {
+                    "columns": 12,
+                    "rows": 1
+                  }
+                },
+                {
+                  "type": "tile",
+                  "entity": "climate.ac_office",
+                  "name": "Office [on]",
+                  "visibility": [
+                    {
+                      "condition": "state",
+                      "entity": "climate.ac_office",
+                      "state_not": "off"
+                    }
+                  ],
+                  "hold_action": {
+                    "action": "toggle"
+                  },
+                  "grid_options": {
+                    "columns": 12,
+                    "rows": 5
+                  },
+                  "features": [
+                    {
+                      "type": "target-temperature"
+                    },
+                    {
+                      "type": "climate-fan-modes",
+                      "style": "dropdown"
+                    },
+                    {
+                      "type": "climate-swing-modes",
+                      "style": "dropdown"
+                    },
+                    {
+                      "type": "climate-hvac-modes"
+                    }
+                  ]
+                }
+              ]
+            },
+            {
+              "type": "grid",
+              "cards": [
+                {
+                  "type": "heading",
+                  "heading": "New section"
+                },
+                {
+                  "type": "entities",
+                  "title": "Live AC Cost (AUD/h)",
+                  "state_color": true,
+                  "entities": [
+                    {
+                      "entity": "sensor.ac_living_room_cost_per_hour",
+                      "name": "Livingroom"
+                    },
+                    {
+                      "entity": "sensor.ac_tv_room_cost_per_hour",
+                      "name": "TV Room"
+                    },
+                    {
+                      "entity": "sensor.ac_lucia_bedroom_cost_per_hour",
+                      "name": "Lucia Bedroom"
+                    },
+                    {
+                      "entity": "sensor.ac_master_bedroom_cost_per_hour",
+                      "name": "Master Bedroom"
+                    },
+                    {
+                      "entity": "sensor.ac_office_cost_per_hour",
+                      "name": "Office"
+                    }
+                  ]
+                },
+                {
+                  "type": "weather-forecast",
+                  "entity": "weather.moorooka",
+                  "show_current": true,
+                  "show_forecast": true,
+                  "forecast_type": "daily",
+                  "secondary_info_attribute": "temperature"
+                },
+                {
+                  "type": "tile",
+                  "entity": "scene.all_fans_on",
+                  "color": "primary",
+                  "tap_action": {
+                    "action": "toggle"
+                  },
+                  "grid_options": {
+                    "columns": 12,
+                    "rows": 1
+                  }
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "title": "Air Conditioning",
+          "badges": [
+            {
+              "type": "entity",
+              "entity": "weather.moorooka_hourly",
+              "name": "Humidity",
+              "state_content": "humidity",
+              "icon": "mdi:cloud-percent-outline"
+            },
+            {
+              "type": "entity",
+              "entity": "weather.moorooka_hourly",
+              "name": "Moorooka",
+              "state_content": "temperature"
+            },
+            {
+              "type": "entity",
+              "entity": "weather.moorooka_hourly",
+              "show_name": false
+            }
+          ],
+          "sections": [
+            {
+              "type": "grid",
+              "cards": [
+                {
+                  "type": "heading",
+                  "heading": "Air Conditioning Controls",
+                  "heading_style": "subtitle",
+                  "icon": "mdi:air-conditioner"
+                },
+                {
+                  "type": "custom:mini-climate",
+                  "entity": "climate.ac_office",
+                  "name": "Office",
+                  "secondary_info": "hvac_mode",
+                  "target_temperature": {
+                    "icons": {
+                      "up": "mdi:chevron-up",
+                      "down": "mdi:chevron-down"
+                    },
+                    "min": 22,
+                    "max": 26
+                  },
+                  "indicators": {
+                    "humidity": {
+                      "unit": "%",
+                      "source": {
+                        "entity": "sensor.humidity_combined_office"
+                      }
+                    },
+                    "temperature": {
+                      "unit": "°C",
+                      "source": {
+                        "entity": "sensor.temperature_combined_office"
+                      }
+                    },
+                    "power": {
+                      "unit": "W",
+                      "source": {
+                        "entity": "sensor.power_ac_office"
+                      }
+                    },
+                    "cost": {
+                      "unit": "$/h",
+                      "source": {
+                        "entity": "sensor.ac_office_cost_per_hour"
+                      }
+                    }
+                  }
+                },
+                {
+                  "type": "custom:mini-climate",
+                  "entity": "climate.master_bedroom",
+                  "name": "Bedroom",
+                  "secondary_info": "hvac_mode",
+                  "indicators": {
+                    "humidity": {
+                      "unit": "%",
+                      "source": {
+                        "entity": "sensor.humidity_bedroom_master"
+                      }
+                    },
+                    "temperature": {
+                      "unit": "°C",
+                      "source": {
+                        "entity": "sensor.temperature_combined_bedroom_master"
+                      }
+                    },
+                    "power": {
+                      "unit": "W",
+                      "source": {
+                        "entity": "sensor.power_ac_bedroom_master"
+                      }
+                    },
+                    "cost": {
+                      "unit": "$/h",
+                      "source": {
+                        "entity": "sensor.ac_master_bedroom_cost_per_hour"
+                      }
+                    }
+                  }
+                },
+                {
+                  "type": "custom:mini-climate",
+                  "entity": "climate.tv_room",
+                  "name": "TV Room",
+                  "secondary_info": "hvac_mode",
+                  "indicators": {
+                    "humidity": {
+                      "unit": "%",
+                      "source": {
+                        "entity": "sensor.humidity_tv_room"
+                      }
+                    },
+                    "temperature": {
+                      "unit": "°C",
+                      "source": {
+                        "entity": "sensor.temperature_tv_room"
+                      }
+                    },
+                    "power": {
+                      "unit": "W",
+                      "source": {
+                        "entity": "sensor.power_ac_tv_room"
+                      }
+                    },
+                    "cost": {
+                      "unit": "$/h",
+                      "source": {
+                        "entity": "sensor.ac_tv_room_cost_per_hour"
+                      }
+                    }
+                  }
+                },
+                {
+                  "type": "custom:mini-climate",
+                  "entity": "climate.lucia_bedroom",
+                  "name": "Lucia Bedroom",
+                  "secondary_info": "hvac_mode",
+                  "indicators": {
+                    "humidity": {
+                      "unit": "%",
+                      "source": {
+                        "entity": "sensor.humidity_bedroom_lucia"
+                      }
+                    },
+                    "temperature": {
+                      "unit": "°C",
+                      "source": {
+                        "entity": "sensor.temperature_combined_bedroom_lucia"
+                      }
+                    },
+                    "power": {
+                      "unit": "W",
+                      "source": {
+                        "entity": "sensor.power_ac_bedroom_lucia"
+                      }
+                    },
+                    "cost": {
+                      "unit": "$/h",
+                      "source": {
+                        "entity": "sensor.ac_lucia_bedroom_cost_per_hour"
+                      }
+                    }
+                  }
+                },
+                {
+                  "type": "custom:mini-climate",
+                  "entity": "climate.ac_livingroom",
+                  "name": "Livingroom",
+                  "secondary_info": "hvac_mode",
+                  "indicators": {
+                    "humidity": {
+                      "unit": "%",
+                      "source": {
+                        "entity": "sensor.humidity_livingroom"
+                      }
+                    },
+                    "temperature": {
+                      "unit": "°C",
+                      "source": {
+                        "entity": "sensor.temperature_livingroom"
+                      }
+                    },
+                    "power": {
+                      "unit": "W",
+                      "source": {
+                        "entity": "sensor.power_ac_livingroom"
+                      }
+                    },
+                    "cost": {
+                      "unit": "$/h",
+                      "source": {
+                        "entity": "sensor.ac_living_room_cost_per_hour"
+                      }
+                    }
+                  }
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "title": "AC Pilot",
+          "path": "ac-pilot",
+          "icon": "mdi:air-conditioner",
+          "type": "sections",
+          "max_columns": 2,
+          "sections": [
+            {
+              "type": "grid",
+              "cards": [
+                {
+                  "type": "heading",
+                  "heading": "Master Bedroom IR (pilot)",
+                  "heading_style": "title",
+                  "icon": "mdi:air-conditioner"
+                },
+                {
+                  "type": "tile",
+                  "entity": "climate.master_bedroom_ir",
+                  "name": "Master Bedroom IR",
+                  "hold_action": {
+                    "action": "toggle"
+                  },
+                  "grid_options": {
+                    "columns": 12,
+                    "rows": 7
+                  },
+                  "features": [
+                    {
+                      "type": "target-temperature"
+                    },
+                    {
+                      "type": "climate-hvac-modes"
+                    },
+                    {
+                      "type": "climate-fan-modes",
+                      "style": "dropdown"
+                    },
+                    {
+                      "type": "climate-swing-modes",
+                      "style": "dropdown"
+                    },
+                    {
+                      "type": "climate-swing-horizontal-modes",
+                      "style": "dropdown"
+                    },
+                    {
+                      "type": "climate-preset-modes",
+                      "style": "dropdown"
+                    }
+                  ]
+                }
+              ]
+            },
+            {
+              "type": "grid",
+              "cards": [
+                {
+                  "type": "heading",
+                  "heading": "About this pilot",
+                  "heading_style": "subtitle"
+                },
+                {
+                  "type": "markdown",
+                  "grid_options": {
+                    "columns": 12
+                  },
+                  "content": "**Controls**\n- *Swing* = up/down vane. *Horizontal swing* = left/right (wide) vane.\n- *Preset*: **sleep** = night mode (dims the unit LEDs), **eco** = econo cool (cool mode only, untested).\n- On this model the vane positions **right** and **far_right** send the correct codes but the vanes stop at centre (hardware).\n\n**State is assumed.** IR is one way: a press on the physical remote changes the unit without telling Home Assistant, and the remote's next press resets everything it sends.\n\nSmartIR's `climate.master_bedroom` still controls the same unit from the other views. Removal: delete `config/packages/mitsubishi_ir_pilot.yaml` and this view (AB#504)."
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    }
+  }
+}

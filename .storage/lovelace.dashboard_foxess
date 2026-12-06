@@ -1,0 +1,696 @@
+{
+  "version": 1,
+  "minor_version": 1,
+  "key": "lovelace.dashboard_foxess",
+  "data": {
+    "config": {
+      "title": "Energy",
+      "views": [
+        {
+          "title": "Solar + Battery (FoxESS)",
+          "path": "foxess",
+          "icon": "mdi:solar-power",
+          "badges": [],
+          "cards": [
+            {
+              "type": "entities",
+              "title": "Current state",
+              "show_header_toggle": false,
+              "entities": [
+                {
+                  "entity": "sensor.fox_connection_status",
+                  "name": "Connection"
+                },
+                {
+                  "entity": "sensor.fox_inverter_state",
+                  "name": "Inverter"
+                },
+                {
+                  "entity": "select.fox_work_mode",
+                  "name": "Work mode"
+                },
+                {
+                  "entity": "sensor.fox_battery_soc",
+                  "name": "Battery SoC"
+                },
+                {
+                  "entity": "sensor.fox_bms_kwh_remaining",
+                  "name": "Battery remaining"
+                },
+                {
+                  "entity": "sensor.fox_home_load_power",
+                  "name": "Load now"
+                },
+                {
+                  "entity": "sensor.pv_power_fox",
+                  "name": "Solar now"
+                },
+                {
+                  "entity": "sensor.fox_grid_net_power",
+                  "name": "Grid now"
+                },
+                {
+                  "entity": "sensor.fox_invbatpower",
+                  "name": "Battery now"
+                }
+              ]
+            },
+            {
+              "type": "entities",
+              "title": "Today so far",
+              "show_header_toggle": false,
+              "entities": [
+                {
+                  "entity": "sensor.fox_solar_energy_today",
+                  "name": "Solar generated"
+                },
+                {
+                  "entity": "sensor.fox_load_energy_today",
+                  "name": "House load"
+                },
+                {
+                  "entity": "sensor.fox_battery_charge_today",
+                  "name": "Battery charged"
+                },
+                {
+                  "entity": "sensor.fox_battery_discharge_today",
+                  "name": "Battery discharged"
+                },
+                {
+                  "entity": "sensor.fox_grid_consumption_energy_today",
+                  "name": "Grid import"
+                },
+                {
+                  "entity": "sensor.fox_feed_in_energy_today",
+                  "name": "Grid export"
+                },
+                {
+                  "entity": "sensor.fox_grid_consumption_energy_today_cost",
+                  "name": "Import cost"
+                },
+                {
+                  "entity": "sensor.fox_feed_in_energy_today_compensation",
+                  "name": "Export revenue"
+                }
+              ]
+            },
+            {
+              "type": "custom:apexcharts-card",
+              "header": {
+                "show": true,
+                "title": "Power trend (last 24h)",
+                "show_states": true,
+                "colorize_states": true
+              },
+              "graph_span": "24h",
+              "span": {
+                "start": "hour"
+              },
+              "now": {
+                "show": true
+              },
+              "apex_config": {
+                "chart": {
+                  "height": 280
+                },
+                "stroke": {
+                  "width": 2
+                },
+                "yaxis": [
+                  {
+                    "decimalsInFloat": 2
+                  }
+                ]
+              },
+              "series": [
+                {
+                  "entity": "sensor.pv_power_fox",
+                  "name": "PV (kW)",
+                  "type": "line",
+                  "color": "#f59e0b",
+                  "group_by": {
+                    "func": "avg",
+                    "duration": "5min"
+                  }
+                },
+                {
+                  "entity": "sensor.fox_home_load_power",
+                  "name": "Load (kW)",
+                  "type": "line",
+                  "color": "#2563eb",
+                  "group_by": {
+                    "func": "avg",
+                    "duration": "5min"
+                  }
+                },
+                {
+                  "entity": "sensor.fox_invbatpower",
+                  "name": "Battery (kW)",
+                  "type": "line",
+                  "color": "#7c3aed",
+                  "group_by": {
+                    "func": "avg",
+                    "duration": "5min"
+                  }
+                },
+                {
+                  "entity": "sensor.fox_grid_net_power",
+                  "name": "Grid net (kW)",
+                  "type": "line",
+                  "color": "#dc2626",
+                  "group_by": {
+                    "func": "avg",
+                    "duration": "5min"
+                  }
+                }
+              ]
+            },
+            {
+              "type": "custom:apexcharts-card",
+              "header": {
+                "show": true,
+                "title": "Battery trend (last 24h)",
+                "show_states": true,
+                "colorize_states": true
+              },
+              "graph_span": "24h",
+              "span": {
+                "start": "hour"
+              },
+              "now": {
+                "show": true
+              },
+              "apex_config": {
+                "chart": {
+                  "height": 240
+                },
+                "stroke": {
+                  "width": 2
+                },
+                "yaxis": [
+                  {
+                    "id": "soc",
+                    "min": 0,
+                    "max": 100,
+                    "decimalsInFloat": 0
+                  },
+                  {
+                    "id": "kwh",
+                    "opposite": true,
+                    "decimalsInFloat": 1
+                  }
+                ]
+              },
+              "series": [
+                {
+                  "entity": "sensor.fox_battery_soc",
+                  "name": "SoC (%)",
+                  "type": "line",
+                  "yaxis_id": "soc",
+                  "color": "#16a34a",
+                  "group_by": {
+                    "func": "avg",
+                    "duration": "15min"
+                  }
+                },
+                {
+                  "entity": "sensor.fox_bms_kwh_remaining",
+                  "name": "Remaining (kWh)",
+                  "type": "line",
+                  "yaxis_id": "kwh",
+                  "color": "#0ea5e9",
+                  "group_by": {
+                    "func": "avg",
+                    "duration": "15min"
+                  }
+                }
+              ]
+            },
+            {
+              "type": "custom:apexcharts-card",
+              "header": {
+                "show": true,
+                "title": "Daily energy trend (last 14 days)",
+                "show_states": false
+              },
+              "graph_span": "14d",
+              "span": {
+                "start": "day"
+              },
+              "apex_config": {
+                "chart": {
+                  "height": 300
+                },
+                "plotOptions": {
+                  "bar": {
+                    "columnWidth": "70%"
+                  }
+                },
+                "stroke": {
+                  "width": 0
+                },
+                "yaxis": [
+                  {
+                    "decimalsInFloat": 1
+                  }
+                ]
+              },
+              "series": [
+                {
+                  "entity": "sensor.fox_solar_energy_today",
+                  "name": "Solar gen (kWh)",
+                  "type": "column",
+                  "group_by": {
+                    "func": "max",
+                    "duration": "1d"
+                  }
+                },
+                {
+                  "entity": "sensor.fox_load_energy_today",
+                  "name": "Load (kWh)",
+                  "type": "column",
+                  "group_by": {
+                    "func": "max",
+                    "duration": "1d"
+                  }
+                },
+                {
+                  "entity": "sensor.fox_battery_charge_today",
+                  "name": "Battery charge (kWh)",
+                  "type": "column",
+                  "group_by": {
+                    "func": "max",
+                    "duration": "1d"
+                  }
+                },
+                {
+                  "entity": "sensor.fox_battery_discharge_today",
+                  "name": "Battery discharge (kWh)",
+                  "type": "column",
+                  "group_by": {
+                    "func": "max",
+                    "duration": "1d"
+                  }
+                },
+                {
+                  "entity": "sensor.fox_grid_consumption_energy_today",
+                  "name": "Grid import (kWh)",
+                  "type": "column",
+                  "group_by": {
+                    "func": "max",
+                    "duration": "1d"
+                  }
+                },
+                {
+                  "entity": "sensor.fox_feed_in_energy_today",
+                  "name": "Grid export (kWh)",
+                  "type": "column",
+                  "group_by": {
+                    "func": "max",
+                    "duration": "1d"
+                  }
+                }
+              ]
+            },
+            {
+              "type": "entities",
+              "title": "Details",
+              "show_header_toggle": false,
+              "entities": [
+                {
+                  "entity": "sensor.fox_battery_soh",
+                  "name": "Battery SoH"
+                },
+                {
+                  "entity": "sensor.fox_battery_temp",
+                  "name": "Battery temp"
+                },
+                {
+                  "entity": "sensor.fox_ambtemp",
+                  "name": "Ambient temp"
+                },
+                {
+                  "entity": "number.fox_min_soc",
+                  "name": "Min SoC"
+                },
+                {
+                  "entity": "number.fox_max_soc",
+                  "name": "Max SoC"
+                },
+                {
+                  "entity": "sensor.fox_inverter_fault_code",
+                  "name": "Fault code"
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "title": "Solar + Battery (FoxESS)",
+          "icon": "mdi:solar-power",
+          "badges": [],
+          "cards": [],
+          "type": "sections",
+          "sections": [
+            {
+              "type": "grid",
+              "cards": [
+                {
+                  "type": "entities",
+                  "title": "Current state",
+                  "show_header_toggle": false,
+                  "entities": [
+                    {
+                      "entity": "sensor.fox_connection_status",
+                      "name": "Connection"
+                    },
+                    {
+                      "entity": "sensor.fox_inverter_state",
+                      "name": "Inverter"
+                    },
+                    {
+                      "entity": "select.fox_work_mode",
+                      "name": "Work mode"
+                    },
+                    {
+                      "entity": "sensor.fox_battery_soc",
+                      "name": "Battery SoC"
+                    },
+                    {
+                      "entity": "sensor.fox_bms_kwh_remaining",
+                      "name": "Battery remaining"
+                    },
+                    {
+                      "entity": "sensor.fox_home_load_power",
+                      "name": "Load now"
+                    },
+                    {
+                      "entity": "sensor.pv_power_fox",
+                      "name": "Solar now"
+                    },
+                    {
+                      "entity": "sensor.fox_grid_net_power",
+                      "name": "Grid now"
+                    },
+                    {
+                      "entity": "sensor.fox_invbatpower",
+                      "name": "Battery now"
+                    }
+                  ]
+                },
+                {
+                  "type": "entities",
+                  "title": "Today so far",
+                  "show_header_toggle": false,
+                  "entities": [
+                    {
+                      "entity": "sensor.fox_solar_energy_today",
+                      "name": "Solar generated"
+                    },
+                    {
+                      "entity": "sensor.fox_load_energy_today",
+                      "name": "House load"
+                    },
+                    {
+                      "entity": "sensor.fox_battery_charge_today",
+                      "name": "Battery charged"
+                    },
+                    {
+                      "entity": "sensor.fox_battery_discharge_today",
+                      "name": "Battery discharged"
+                    },
+                    {
+                      "entity": "sensor.fox_grid_consumption_energy_today",
+                      "name": "Grid import"
+                    },
+                    {
+                      "entity": "sensor.fox_feed_in_energy_today",
+                      "name": "Grid export"
+                    },
+                    {
+                      "entity": "sensor.fox_grid_consumption_energy_today_cost",
+                      "name": "Import cost"
+                    },
+                    {
+                      "entity": "sensor.fox_feed_in_energy_today_compensation",
+                      "name": "Export revenue"
+                    }
+                  ]
+                },
+                {
+                  "type": "custom:apexcharts-card",
+                  "header": {
+                    "show": true,
+                    "title": "Battery trend (last 24h)",
+                    "show_states": true,
+                    "colorize_states": true
+                  },
+                  "graph_span": "24h",
+                  "span": {
+                    "start": "hour"
+                  },
+                  "now": {
+                    "show": true
+                  },
+                  "apex_config": {
+                    "chart": {
+                      "height": 240
+                    },
+                    "stroke": {
+                      "width": 2
+                    },
+                    "yaxis": [
+                      {
+                        "id": "soc",
+                        "min": 0,
+                        "max": 100,
+                        "decimalsInFloat": 0
+                      },
+                      {
+                        "id": "kwh",
+                        "opposite": true,
+                        "decimalsInFloat": 1
+                      }
+                    ]
+                  },
+                  "series": [
+                    {
+                      "entity": "sensor.fox_battery_soc",
+                      "name": "SoC (%)",
+                      "type": "line",
+                      "yaxis_id": "soc",
+                      "color": "#16a34a",
+                      "group_by": {
+                        "func": "avg",
+                        "duration": "15min"
+                      }
+                    },
+                    {
+                      "entity": "sensor.fox_bms_kwh_remaining",
+                      "name": "Remaining (kWh)",
+                      "type": "line",
+                      "yaxis_id": "kwh",
+                      "color": "#0ea5e9",
+                      "group_by": {
+                        "func": "avg",
+                        "duration": "15min"
+                      }
+                    }
+                  ]
+                },
+                {
+                  "type": "custom:apexcharts-card",
+                  "header": {
+                    "show": true,
+                    "title": "Power trend (last 24h)",
+                    "show_states": true,
+                    "colorize_states": true
+                  },
+                  "graph_span": "24h",
+                  "span": {
+                    "start": "hour"
+                  },
+                  "now": {
+                    "show": true
+                  },
+                  "apex_config": {
+                    "chart": {
+                      "height": 280
+                    },
+                    "stroke": {
+                      "width": 2
+                    },
+                    "yaxis": [
+                      {
+                        "decimalsInFloat": 2
+                      }
+                    ]
+                  },
+                  "series": [
+                    {
+                      "entity": "sensor.pv_power_fox",
+                      "name": "PV (kW)",
+                      "type": "line",
+                      "color": "#f59e0b",
+                      "group_by": {
+                        "func": "avg",
+                        "duration": "5min"
+                      }
+                    },
+                    {
+                      "entity": "sensor.fox_home_load_power",
+                      "name": "Load (kW)",
+                      "type": "line",
+                      "color": "#2563eb",
+                      "group_by": {
+                        "func": "avg",
+                        "duration": "5min"
+                      }
+                    },
+                    {
+                      "entity": "sensor.fox_invbatpower",
+                      "name": "Battery (kW)",
+                      "type": "line",
+                      "color": "#7c3aed",
+                      "group_by": {
+                        "func": "avg",
+                        "duration": "5min"
+                      }
+                    },
+                    {
+                      "entity": "sensor.fox_grid_net_power",
+                      "name": "Grid net (kW)",
+                      "type": "line",
+                      "color": "#dc2626",
+                      "group_by": {
+                        "func": "avg",
+                        "duration": "5min"
+                      }
+                    }
+                  ]
+                },
+                {
+                  "type": "custom:apexcharts-card",
+                  "header": {
+                    "show": true,
+                    "title": "Daily energy trend (last 14 days)",
+                    "show_states": false
+                  },
+                  "graph_span": "14d",
+                  "span": {
+                    "start": "day"
+                  },
+                  "apex_config": {
+                    "chart": {
+                      "height": 300
+                    },
+                    "plotOptions": {
+                      "bar": {
+                        "columnWidth": "70%"
+                      }
+                    },
+                    "stroke": {
+                      "width": 0
+                    },
+                    "yaxis": [
+                      {
+                        "decimalsInFloat": 1
+                      }
+                    ]
+                  },
+                  "series": [
+                    {
+                      "entity": "sensor.fox_solar_energy_today",
+                      "name": "Solar gen (kWh)",
+                      "type": "column",
+                      "group_by": {
+                        "func": "max",
+                        "duration": "1d"
+                      }
+                    },
+                    {
+                      "entity": "sensor.fox_load_energy_today",
+                      "name": "Load (kWh)",
+                      "type": "column",
+                      "group_by": {
+                        "func": "max",
+                        "duration": "1d"
+                      }
+                    },
+                    {
+                      "entity": "sensor.fox_battery_charge_today",
+                      "name": "Battery charge (kWh)",
+                      "type": "column",
+                      "group_by": {
+                        "func": "max",
+                        "duration": "1d"
+                      }
+                    },
+                    {
+                      "entity": "sensor.fox_battery_discharge_today",
+                      "name": "Battery discharge (kWh)",
+                      "type": "column",
+                      "group_by": {
+                        "func": "max",
+                        "duration": "1d"
+                      }
+                    },
+                    {
+                      "entity": "sensor.fox_grid_consumption_energy_today",
+                      "name": "Grid import (kWh)",
+                      "type": "column",
+                      "group_by": {
+                        "func": "max",
+                        "duration": "1d"
+                      }
+                    },
+                    {
+                      "entity": "sensor.fox_feed_in_energy_today",
+                      "name": "Grid export (kWh)",
+                      "type": "column",
+                      "group_by": {
+                        "func": "max",
+                        "duration": "1d"
+                      }
+                    }
+                  ]
+                },
+                {
+                  "type": "entities",
+                  "title": "Details",
+                  "show_header_toggle": false,
+                  "entities": [
+                    {
+                      "entity": "sensor.fox_battery_soh",
+                      "name": "Battery SoH"
+                    },
+                    {
+                      "entity": "sensor.fox_battery_temp",
+                      "name": "Battery temp"
+                    },
+                    {
+                      "entity": "sensor.fox_ambtemp",
+                      "name": "Ambient temp"
+                    },
+                    {
+                      "entity": "number.fox_min_soc",
+                      "name": "Min SoC"
+                    },
+                    {
+                      "entity": "number.fox_max_soc",
+                      "name": "Max SoC"
+                    },
+                    {
+                      "entity": "sensor.fox_inverter_fault_code",
+                      "name": "Fault code"
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    }
+  }
+}

@@ -1,0 +1,196 @@
+fox_corrected_counters:
+  # ────────────────────────────────────────────────────────────────────
+  # Corrected FoxESS battery charge/discharge counters (2026-07-15)
+  #
+  # Why: the inverter's lifetime charge/discharge registers integrate a
+  # measurement point that carries ~175 W of continuous phantom discharge
+  # (inverter self-consumption metered as battery discharge). Verified from
+  # recorder data 2026-07-05..15: daily SoC energy balance error is a
+  # near-constant ~3.6-4.6 kWh/day, flat across sunny and cloudy days,
+  # totalling ~130 kWh/month — matching the 704 kWh lifetime
+  # charge-vs-discharge gap. Sign convention (verified): positive
+  # fox_invbatpower = DISCHARGING.
+  #
+  # These counters integrate (invbatpower - phantom_kw) once per minute into
+  # persisted input_numbers, so they survive restarts like the cost-basis
+  # tracker. Daily values come from utility_meter cycles on top.
+  #
+  # Seeding: at cutover the totals were set equal to the raw registers, so
+  # long-horizon consumers keep scale continuity; divergence from the raw
+  # registers after 2026-07-15 measures the phantom bias directly.
+  # ────────────────────────────────────────────────────────────────────
+
+  input_number:
+    fox_phantom_discharge_kw:
+      name: "Fox Phantom Discharge (kW)"
+      min: 0
+      max: 1
+      step: 0.005
+      initial: 0.18
+      unit_of_measurement: "kW"
+      mode: box
+      icon: mdi:flash-alert-outline
+    # NOTE (2026-07-17): these four are PERSISTED ACCUMULATORS and deliberately
+    # carry NO `initial:`. In Home Assistant, setting `initial:` DISABLES state
+    # restoration — the helper is forced back to that value on every restart.
+    # The 2026-07-15 21:45 restart did exactly that: it zeroed these (seeded
+    # 3011.1 / 3716.4 -> 0), destroying the accumulated totals and making
+    # sensor.fox_battery_counter_bias_since_cutover_kwh meaningless (3739.99).
+    # Without `initial:` HA restores the last value, so the accumulation
+    # survives restarts. Do NOT re-add `initial:` to these.
+    fox_corrected_charge_total_kwh:
+      name: "Fox Corrected Charge Total kWh (store)"
+      min: 0
+      max: 10000000
+      step: 0.0001
+      unit_of_measurement: "kWh"
+      mode: box
+    fox_corrected_discharge_total_kwh:
+      name: "Fox Corrected Discharge Total kWh (store)"
+      min: 0
+      max: 10000000
+      step: 0.0001
+      unit_of_measurement: "kWh"
+      mode: box
+    # Day-start snapshots for the Today Corrected sensors (reset at midnight).
+    fox_corrected_charge_day_start_kwh:
+      name: "Fox Corrected Charge Day Start kWh (store)"
+      min: 0
+      max: 10000000
+      step: 0.0001
+      unit_of_measurement: "kWh"
+      mode: box
+    fox_corrected_discharge_day_start_kwh:
+      name: "Fox Corrected Discharge Day Start kWh (store)"
+      min: 0
+      max: 10000000
+      step: 0.0001
+      unit_of_measurement: "kWh"
+      mode: box
+  automation:
+    - id: fox_corrected_counters_tick
+      alias: "Fox - accumulate corrected battery counters"
+      description: >
+        Once per minute, integrate bias-corrected battery power
+        (invbatpower - phantom) into the persisted corrected charge and
+        discharge totals. Positive corrected power = discharging.
+      mode: single
+      max_exceeded: silent
+      triggers:
+        - trigger: time_pattern
+          minutes: "/1"
+      conditions:
+        - condition: template
+          value_template: >
+            {{ states('sensor.fox_invbatpower') not in
+               ['unknown', 'unavailable', 'none', ''] }}
+        # Deadband: when the raw reading is ~0 the battery contactor is
+        # likely open (no flow at all, phantom included), so accumulating
+        # -phantom as charge would fabricate ~0.2 kWh/day. Skip those ticks
+        # (~5% of the week per recorder analysis).
+        - condition: template
+          value_template: >
+            {{ (states('sensor.fox_invbatpower') | float(0)) | abs >= 0.02 }}
+      actions:
+        - variables:
+            phantom: "{{ states('input_number.fox_phantom_discharge_kw') | float(0.18) }}"
+            p_corr: "{{ (states('sensor.fox_invbatpower') | float(0)) - phantom }}"
+            dt_h: 0.016667
+        - choose:
+            - conditions:
+                - condition: template
+                  value_template: "{{ p_corr > 0 }}"
+              sequence:
+                - action: input_number.set_value
+                  target:
+                    entity_id: input_number.fox_corrected_discharge_total_kwh
+                  data:
+                    value: >
+                      {{ (states('input_number.fox_corrected_discharge_total_kwh') | float(0))
+                         + (p_corr * dt_h) }}
+          default:
+            - action: input_number.set_value
+              target:
+                entity_id: input_number.fox_corrected_charge_total_kwh
+              data:
+                value: >
+                  {{ (states('input_number.fox_corrected_charge_total_kwh') | float(0))
+                     + (-p_corr * dt_h) }}
+
+    - id: fox_corrected_counters_midnight_snapshot
+      alias: "Fox - snapshot corrected counters at midnight"
+      description: >
+        Record day-start values of the corrected battery counters so the
+        Today Corrected sensors reset daily.
+      mode: single
+      triggers:
+        - trigger: time
+          at: "00:00:00"
+      actions:
+        - action: input_number.set_value
+          target:
+            entity_id: input_number.fox_corrected_charge_day_start_kwh
+          data:
+            value: "{{ states('input_number.fox_corrected_charge_total_kwh') | float(0) }}"
+        - action: input_number.set_value
+          target:
+            entity_id: input_number.fox_corrected_discharge_day_start_kwh
+          data:
+            value: "{{ states('input_number.fox_corrected_discharge_total_kwh') | float(0) }}"
+  template:
+    - sensor:
+        - name: "Fox Battery Charge Total Corrected"
+          unique_id: fox_battery_charge_total_corrected
+          unit_of_measurement: "kWh"
+          device_class: energy
+          state_class: total_increasing
+          icon: mdi:battery-arrow-up
+          state: >
+            {{ states('input_number.fox_corrected_charge_total_kwh') | float(0) | round(2) }}
+
+        - name: "Fox Battery Discharge Total Corrected"
+          unique_id: fox_battery_discharge_total_corrected
+          unit_of_measurement: "kWh"
+          device_class: energy
+          state_class: total_increasing
+          icon: mdi:battery-arrow-down
+          state: >
+            {{ states('input_number.fox_corrected_discharge_total_kwh') | float(0) | round(2) }}
+
+        # Live divergence between raw registers and corrected counters since
+        # cutover — this directly measures the phantom bias going forward.
+        - name: "Fox Battery Counter Bias Since Cutover kWh"
+          unique_id: fox_battery_counter_bias_since_cutover_kwh
+          unit_of_measurement: "kWh"
+          state_class: measurement
+          icon: mdi:scale-unbalanced
+          state: >
+            {% set raw = states('sensor.fox_battery_discharge_total') | float(0) %}
+            {% set corr = states('input_number.fox_corrected_discharge_total_kwh') | float(0) %}
+            {{ (raw - corr) | round(2) }}
+
+
+        # Daily counters via midnight-anchored day-start snapshots (not
+        # utility_meter: not YAML-reloadable on this HA version; new meters
+        # would have required a core restart).
+        - name: "Fox Battery Charge Today Corrected"
+          unique_id: fox_battery_charge_today_corrected
+          unit_of_measurement: "kWh"
+          device_class: energy
+          state_class: total_increasing
+          icon: mdi:battery-arrow-up-outline
+          state: >
+            {% set total = states('input_number.fox_corrected_charge_total_kwh') | float(0) %}
+            {% set start = states('input_number.fox_corrected_charge_day_start_kwh') | float(0) %}
+            {{ ([total - start, 0] | max) | round(2) if start > 0 else 0 }}
+
+        - name: "Fox Battery Discharge Today Corrected"
+          unique_id: fox_battery_discharge_today_corrected
+          unit_of_measurement: "kWh"
+          device_class: energy
+          state_class: total_increasing
+          icon: mdi:battery-arrow-down-outline
+          state: >
+            {% set total = states('input_number.fox_corrected_discharge_total_kwh') | float(0) %}
+            {% set start = states('input_number.fox_corrected_discharge_day_start_kwh') | float(0) %}
+            {{ ([total - start, 0] | max) | round(2) if start > 0 else 0 }}

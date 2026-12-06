@@ -1,0 +1,183 @@
+# /config/packages/fox_inverter_watchdog.yaml
+# -----------------------------------------------------------------------------
+# FoxESS inverter / modbus watchdog
+# -----------------------------------------------------------------------------
+# Purpose:
+#   On 2026-07-17 the RS485 link between the Vircom serial->Ethernet gateway
+#   (192.168.1.200:502) and the inverter broke, most likely disturbed during an
+#   electrician's visit. Symptom: the gateway still ACCEPTED TCP on :502 (so
+#   ping and a port check both looked healthy) but the inverter never answered
+#   modbus, so every Fox entity went unavailable. It began at ~12:54, was fully
+#   down 15:19-15:43, and was only noticed hours later by chance. Brain4 lost
+#   all visibility and control of the battery for that window.
+#
+# What this package does:
+#   1. command_line binary_sensor pings the Vircom gateway every 30 s
+#      (binary_sensor.fox_gateway_reachable). 'on' when reachable.
+#   2. template binary_sensor that is "on" when the inverter's modbus is
+#      considered down -- i.e. the raw SoC anchor is unavailable/unknown
+#      (binary_sensor.fox_inverter_modbus_down).
+#   3. Automation 'FoxESS - inverter modbus watchdog' fires when that persists
+#      for 5 minutes, and notifies with the DIAGNOSTIC SPLIT that matters:
+#        * gateway unreachable  -> network / gateway / power problem
+#        * gateway reachable    -> RS485 wiring or the inverter itself
+#          (this is the 2026-07-17 signature: TCP fine, modbus silent)
+#      A recovery notification fires when it comes back.
+#   4. input_datetime.fox_watchdog_last_action + input_text.fox_watchdog_last_action_kind
+#      record an audit trail, matching the zigbee_watchdog convention.
+#
+# Deliberately ALERT-ONLY (unlike zigbee_watchdog, which auto-restarts the
+# addon): there is nothing on the HA side to restart. The gateway is a passive
+# protocol converter and the fault is in the inverter/RS485. Reloading the
+# foxess_modbus integration does NOT help -- verified 2026-07-17, when a raw
+# modbus probe from a clean socket (bypassing HA entirely) also timed out.
+#
+# Safety rails:
+#   * 5-minute persistence avoids false positives from HA restarts, brief
+#     modbus hiccups, and the short (~3 min) flapping episodes seen on 17 Jul.
+#   * Mode 'single' so concurrent triggers don't pile up.
+#   * Ping uses -c 1 -W 2 and always exits 0 so the sensor never goes
+#     unavailable itself.
+# -----------------------------------------------------------------------------
+
+fox_inverter_watchdog:
+  command_line:
+    - binary_sensor:
+        name: fox_gateway_reachable
+        unique_id: fox_gateway_reachable
+        # Vircom RS485->Ethernet gateway that fronts the inverter's modbus.
+        # Always exits 0 so HA always reads a value.
+        command: >-
+          ping -c 1 -W 2 192.168.1.200 >/dev/null 2>&1 && echo ok || echo fail
+        payload_on: ok
+        payload_off: fail
+        scan_interval: 30
+        device_class: connectivity
+
+  input_datetime:
+    fox_watchdog_last_action:
+      name: "Fox Watchdog Last Action"
+      has_date: true
+      has_time: true
+
+  input_text:
+    fox_watchdog_last_action_kind:
+      name: "Fox Watchdog Last Action Kind"
+      max: 255
+
+  template:
+    - binary_sensor:
+        - name: "Fox Inverter Modbus Down"
+          unique_id: fox_inverter_modbus_down
+          device_class: problem
+          icon: mdi:transmission-tower-off
+          # Raw SoC anchor is the honest signal. Deliberately NOT
+          # brain4_fast_soc_kwh: that is a trigger-template integrator which
+          # self-ticks every 10 s regardless of the inverter, so it holds a
+          # frozen value during an outage and never looks stale (the exact
+          # blind spot that let 2026-07-17 go unnoticed).
+          state: >
+            {{ states('sensor.fox_battery_soc') in
+               ['unknown', 'unavailable', 'none', ''] }}
+          attributes:
+            gateway_reachable: "{{ states('binary_sensor.fox_gateway_reachable') }}"
+            raw_soc: "{{ states('sensor.fox_battery_soc') }}"
+            work_mode: "{{ states('select.fox_work_mode') }}"
+            likely_cause: >
+              {% if states('sensor.fox_battery_soc') not in ['unknown','unavailable','none',''] %}
+                healthy
+              {% elif is_state('binary_sensor.fox_gateway_reachable', 'off') %}
+                gateway/network unreachable — check the Vircom + its power/LAN
+              {% else %}
+                gateway reachable but modbus silent — RS485 wiring or inverter
+              {% endif %}
+
+  automation:
+    - id: fox_inverter_modbus_watchdog
+      alias: "FoxESS - inverter modbus watchdog"
+      description: >
+        Alert when the inverter's modbus has been unreachable for 5 minutes,
+        splitting network/gateway faults from RS485/inverter faults. Alert-only:
+        there is nothing on the HA side to restart.
+      mode: single
+      max_exceeded: silent
+      triggers:
+        - trigger: state
+          entity_id: binary_sensor.fox_inverter_modbus_down
+          to: "on"
+          for: "00:05:00"
+          id: down
+        - trigger: state
+          entity_id: binary_sensor.fox_inverter_modbus_down
+          to: "off"
+          id: recovered
+      conditions: []
+      actions:
+        - choose:
+            - conditions:
+                - condition: trigger
+                  id: down
+              sequence:
+                - variables:
+                    gw: "{{ states('binary_sensor.fox_gateway_reachable') }}"
+                    cause: "{{ state_attr('binary_sensor.fox_inverter_modbus_down', 'likely_cause') }}"
+                - action: notify.mobile_app_iphone17pro
+                  data:
+                    title: "FoxESS inverter offline"
+                    message: >
+                      Inverter modbus unreachable 5+ min. Gateway (192.168.1.200)
+                      {{ 'reachable' if gw == 'on' else 'UNREACHABLE' }}.
+                      Likely: {{ cause }}. Brain4 has no battery visibility or
+                      control; the inverter keeps running standalone in its last
+                      mode.
+                - action: persistent_notification.create
+                  data:
+                    title: "FoxESS inverter offline"
+                    notification_id: fox_inverter_offline
+                    message: >
+                      Modbus unreachable 5+ min. Gateway
+                      {{ 'reachable' if gw == 'on' else 'UNREACHABLE' }}.
+                      Likely cause: {{ cause }}.
+                - action: input_datetime.set_datetime
+                  target:
+                    entity_id: input_datetime.fox_watchdog_last_action
+                  data:
+                    datetime: "{{ now().strftime('%Y-%m-%d %H:%M:%S') }}"
+                - action: input_text.set_value
+                  target:
+                    entity_id: input_text.fox_watchdog_last_action_kind
+                  data:
+                    value: "offline_alert gw={{ gw }}"
+            - conditions:
+                - condition: trigger
+                  id: recovered
+                # Only announce recovery if we actually alerted. The 'down'
+                # trigger needs 5 min, but 'recovered' has no `for:`, so
+                # without this a brief blip (or an integration reload) would
+                # push a spurious "inverter back" with no preceding "offline".
+                - condition: template
+                  value_template: >
+                    {{ states('input_text.fox_watchdog_last_action_kind')
+                       is string and
+                       states('input_text.fox_watchdog_last_action_kind')
+                       .startswith('offline_alert') }}
+              sequence:
+                - action: persistent_notification.dismiss
+                  data:
+                    notification_id: fox_inverter_offline
+                - action: notify.mobile_app_iphone17pro
+                  data:
+                    title: "FoxESS inverter back"
+                    message: >
+                      Inverter modbus restored. SoC {{ states('sensor.fox_battery_soc') }}%,
+                      mode {{ states('select.fox_work_mode') }}. Brain4 back in control.
+                - action: input_datetime.set_datetime
+                  target:
+                    entity_id: input_datetime.fox_watchdog_last_action
+                  data:
+                    datetime: "{{ now().strftime('%Y-%m-%d %H:%M:%S') }}"
+                - action: input_text.set_value
+                  target:
+                    entity_id: input_text.fox_watchdog_last_action_kind
+                  data:
+                    value: "recovered"

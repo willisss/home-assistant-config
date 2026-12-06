@@ -1,0 +1,1188 @@
+- id: '1738053174721'
+  name: All Fans On
+  entities:
+    climate.ac_livingroom:
+      hvac_modes:
+      - 'off'
+      - auto
+      - cool
+      - dry
+      - heat
+      - fan_only
+      min_temp: 16
+      max_temp: 31
+      target_temp_step: 1
+      fan_modes:
+      - auto
+      - quiet
+      - low
+      - normal
+      - high
+      - highest
+      swing_modes:
+      - auto
+      - high
+      - mid_high
+      - middle
+      - mid_low
+      - low
+      - swing
+      current_temperature: 27.8
+      temperature: 20
+      current_humidity: 64.28
+      fan_mode: highest
+      swing_mode: swing
+      last_on_operation: fan_only
+      device_code: 1124
+      manufacturer: Mitsubishi
+      supported_models:
+      - MSZ-SF25VE3
+      - MSZ-SF35VE3
+      - MSZ-SF42VE3
+      - MSZ-SF50VE3
+      - MSZ-AP20VG
+      - MSZ-AP25VGD
+      supported_controller: Broadlink
+      commands_encoding: Base64
+      friendly_name: Livingroom
+      supported_features: 425
+      state: fan_only
+    climate.ac_office:
+      hvac_modes:
+      - 'off'
+      - auto
+      - cool
+      - dry
+      - heat
+      - fan_only
+      min_temp: 16
+      max_temp: 31
+      target_temp_step: 1
+      fan_modes:
+      - auto
+      - quiet
+      - low
+      - normal
+      - high
+      - highest
+      swing_modes:
+      - auto
+      - high
+      - mid_high
+      - middle
+      - mid_low
+      - low
+      - swing
+      current_temperature: 28
+      temperature: 24
+      current_humidity: 62.9
+      fan_mode: highest
+      swing_mode: swing
+      last_on_operation: fan_only
+      device_code: 1124
+      manufacturer: Mitsubishi
+      supported_models:
+      - MSZ-SF25VE3
+      - MSZ-SF35VE3
+      - MSZ-SF42VE3
+      - MSZ-SF50VE3
+      - MSZ-AP20VG
+      - MSZ-AP25VGD
+      supported_controller: Broadlink
+      commands_encoding: Base64
+      friendly_name: Office
+      supported_features: 425
+      state: fan_only
+    climate.lucia_bedroom:
+      hvac_modes:
+      - 'off'
+      - auto
+      - cool
+      - dry
+      - heat
+      - fan_only
+      min_temp: 16
+      max_temp: 31
+      target_temp_step: 1
+      fan_modes:
+      - auto
+      - quiet
+      - low
+      - normal
+      - high
+      - highest
+      swing_modes:
+      - auto
+      - high
+      - mid_high
+      - middle
+      - mid_low
+      - low
+      - swing
+      current_temperature: 27.3
+      temperature: 23
+      fan_mode: highest
+      swing_mode: swing
+      last_on_operation: fan_only
+      device_code: 1124
+      manufacturer: Mitsubishi
+      supported_models:
+      - MSZ-SF25VE3
+      - MSZ-SF35VE3
+      - MSZ-SF42VE3
+      - MSZ-SF50VE3
+      - MSZ-AP20VG
+      - MSZ-AP25VGD
+      supported_controller: Broadlink
+      commands_encoding: Base64
+      friendly_name: Lucia Bedroom
+      supported_features: 425
+      state: fan_only
+    climate.master_bedroom:
+      hvac_modes:
+      - 'off'
+      - auto
+      - cool
+      - dry
+      - heat
+      - fan_only
+      min_temp: 16
+      max_temp: 31
+      target_temp_step: 1
+      fan_modes:
+      - auto
+      - quiet
+      - low
+      - normal
+      - high
+      - highest
+      swing_modes:
+      - auto
+      - high
+      - mid_high
+      - middle
+      - mid_low
+      - low
+      - swing
+      current_temperature: 27.1
+      temperature: 20
+      fan_mode: highest
+      swing_mode: swing
+      last_on_operation: fan_only
+      device_code: 1124
+      manufacturer: Mitsubishi
+      supported_models:
+      - MSZ-SF25VE3
+      - MSZ-SF35VE3
+      - MSZ-SF42VE3
+      - MSZ-SF50VE3
+      - MSZ-AP20VG
+      - MSZ-AP25VGD
+      supported_controller: Broadlink
+      commands_encoding: Base64
+      friendly_name: Master Bedroom
+      supported_features: 425
+      state: fan_only
+    climate.tv_room:
+      hvac_modes:
+      - 'off'
+      - auto
+      - cool
+      - dry
+      - heat
+      - fan_only
+      min_temp: 16
+      max_temp: 31
+      target_temp_step: 1
+      fan_modes:
+      - auto
+      - quiet
+      - low
+      - normal
+      - high
+      - highest
+      swing_modes:
+      - auto
+      - high
+      - mid_high
+      - middle
+      - mid_low
+      - low
+      - swing
+      current_temperature: 26
+      temperature: 22
+      current_humidity: 71.3
+      fan_mode: highest
+      swing_mode: swing
+      last_on_operation: fan_only
+      device_code: 1124
+      manufacturer: Mitsubishi
+      supported_models:
+      - MSZ-SF25VE3
+      - MSZ-SF35VE3
+      - MSZ-SF42VE3
+      - MSZ-SF50VE3
+      - MSZ-AP20VG
+      - MSZ-AP25VGD
+      supported_controller: Broadlink
+      commands_encoding: Base64
+      friendly_name: TV Room
+      supported_features: 425
+      state: fan_only
+  icon: mdi:fan
+  metadata:
+    climate.ac_livingroom:
+      entity_only: true
+    climate.ac_office:
+      entity_only: true
+    climate.lucia_bedroom:
+      entity_only: true
+    climate.master_bedroom:
+      entity_only: true
+    climate.tv_room:
+      entity_only: true
+- id: '1761807173368'
+  name: All Fans Off
+  entities:
+    climate.ac_livingroom:
+      hvac_modes:
+      - 'off'
+      - auto
+      - cool
+      - dry
+      - heat
+      - fan_only
+      min_temp: 16
+      max_temp: 31
+      target_temp_step: 1
+      fan_modes:
+      - auto
+      - quiet
+      - low
+      - normal
+      - high
+      - highest
+      swing_modes:
+      - auto
+      - high
+      - mid_high
+      - middle
+      - mid_low
+      - low
+      - swing
+      current_temperature: 27.6
+      temperature: 23
+      current_humidity: 62.09
+      fan_mode: highest
+      swing_mode: swing
+      last_on_operation: fan_only
+      device_code: 1124
+      manufacturer: Mitsubishi
+      supported_models:
+      - MSZ-SF25VE3
+      - MSZ-SF35VE3
+      - MSZ-SF42VE3
+      - MSZ-SF50VE3
+      - MSZ-AP20VG
+      - MSZ-AP25VGD
+      supported_controller: Broadlink
+      commands_encoding: Base64
+      friendly_name: Livingroom
+      supported_features: 425
+      state: 'off'
+    climate.ac_office:
+      hvac_modes:
+      - 'off'
+      - auto
+      - cool
+      - dry
+      - heat
+      - fan_only
+      min_temp: 16
+      max_temp: 31
+      target_temp_step: 1
+      fan_modes:
+      - auto
+      - quiet
+      - low
+      - normal
+      - high
+      - highest
+      swing_modes:
+      - auto
+      - high
+      - mid_high
+      - middle
+      - mid_low
+      - low
+      - swing
+      current_temperature: 28
+      temperature: 23
+      current_humidity: 60.8
+      fan_mode: highest
+      swing_mode: swing
+      last_on_operation: fan_only
+      device_code: 1124
+      manufacturer: Mitsubishi
+      supported_models:
+      - MSZ-SF25VE3
+      - MSZ-SF35VE3
+      - MSZ-SF42VE3
+      - MSZ-SF50VE3
+      - MSZ-AP20VG
+      - MSZ-AP25VGD
+      supported_controller: Broadlink
+      commands_encoding: Base64
+      friendly_name: Office
+      supported_features: 425
+      state: 'off'
+    climate.lucia_bedroom:
+      hvac_modes:
+      - 'off'
+      - auto
+      - cool
+      - dry
+      - heat
+      - fan_only
+      min_temp: 16
+      max_temp: 31
+      target_temp_step: 1
+      fan_modes:
+      - auto
+      - quiet
+      - low
+      - normal
+      - high
+      - highest
+      swing_modes:
+      - auto
+      - high
+      - mid_high
+      - middle
+      - mid_low
+      - low
+      - swing
+      current_temperature: 27
+      temperature: 23
+      fan_mode: highest
+      swing_mode: swing
+      last_on_operation: fan_only
+      device_code: 1124
+      manufacturer: Mitsubishi
+      supported_models:
+      - MSZ-SF25VE3
+      - MSZ-SF35VE3
+      - MSZ-SF42VE3
+      - MSZ-SF50VE3
+      - MSZ-AP20VG
+      - MSZ-AP25VGD
+      supported_controller: Broadlink
+      commands_encoding: Base64
+      friendly_name: Lucia Bedroom
+      supported_features: 425
+      state: 'off'
+    climate.master_bedroom:
+      hvac_modes:
+      - 'off'
+      - auto
+      - cool
+      - dry
+      - heat
+      - fan_only
+      min_temp: 16
+      max_temp: 31
+      target_temp_step: 1
+      fan_modes:
+      - auto
+      - quiet
+      - low
+      - normal
+      - high
+      - highest
+      swing_modes:
+      - auto
+      - high
+      - mid_high
+      - middle
+      - mid_low
+      - low
+      - swing
+      current_temperature: 27
+      temperature: 23
+      fan_mode: highest
+      swing_mode: swing
+      last_on_operation: fan_only
+      device_code: 1124
+      manufacturer: Mitsubishi
+      supported_models:
+      - MSZ-SF25VE3
+      - MSZ-SF35VE3
+      - MSZ-SF42VE3
+      - MSZ-SF50VE3
+      - MSZ-AP20VG
+      - MSZ-AP25VGD
+      supported_controller: Broadlink
+      commands_encoding: Base64
+      friendly_name: Master Bedroom
+      supported_features: 425
+      state: 'off'
+    climate.tv_room:
+      hvac_modes:
+      - 'off'
+      - auto
+      - cool
+      - dry
+      - heat
+      - fan_only
+      min_temp: 16
+      max_temp: 31
+      target_temp_step: 1
+      fan_modes:
+      - auto
+      - quiet
+      - low
+      - normal
+      - high
+      - highest
+      swing_modes:
+      - auto
+      - high
+      - mid_high
+      - middle
+      - mid_low
+      - low
+      - swing
+      current_temperature: 26.3
+      temperature: 23
+      current_humidity: 67.4
+      fan_mode: highest
+      swing_mode: swing
+      last_on_operation: fan_only
+      device_code: 1124
+      manufacturer: Mitsubishi
+      supported_models:
+      - MSZ-SF25VE3
+      - MSZ-SF35VE3
+      - MSZ-SF42VE3
+      - MSZ-SF50VE3
+      - MSZ-AP20VG
+      - MSZ-AP25VGD
+      supported_controller: Broadlink
+      commands_encoding: Base64
+      friendly_name: TV Room
+      supported_features: 425
+      state: 'off'
+  icon: mdi:fan-off
+  metadata:
+    climate.ac_livingroom:
+      entity_only: true
+    climate.ac_office:
+      entity_only: true
+    climate.lucia_bedroom:
+      entity_only: true
+    climate.master_bedroom:
+      entity_only: true
+    climate.tv_room:
+      entity_only: true
+- id: '1761895239869'
+  name: New scene
+  entities:
+    light.dining_1:
+      min_color_temp_kelvin: 2000
+      max_color_temp_kelvin: 6535
+      min_mireds: 153
+      max_mireds: 500
+      effect_list:
+      - blink
+      - breathe
+      - okay
+      - channel_change
+      - candle
+      - fireplace
+      - colorloop
+      - finish_effect
+      - stop_effect
+      - stop_hue_effect
+      supported_color_modes:
+      - color_temp
+      - xy
+      effect:
+      color_mode: xy
+      brightness: 255
+      color_temp_kelvin:
+      color_temp:
+      hs_color:
+      - 9.231
+      - 66.275
+      rgb_color:
+      - 255
+      - 112
+      - 86
+      xy_color:
+      - 0.589
+      - 0.329
+      friendly_name: light.dining.1
+      supported_features: 44
+      state: 'on'
+    light.dining_2:
+      min_color_temp_kelvin: 2000
+      max_color_temp_kelvin: 6535
+      min_mireds: 153
+      max_mireds: 500
+      effect_list:
+      - blink
+      - breathe
+      - okay
+      - channel_change
+      - candle
+      - fireplace
+      - colorloop
+      - finish_effect
+      - stop_effect
+      - stop_hue_effect
+      supported_color_modes:
+      - color_temp
+      - xy
+      effect:
+      color_mode: xy
+      brightness: 255
+      color_temp_kelvin:
+      color_temp:
+      hs_color:
+      - 9.231
+      - 66.275
+      rgb_color:
+      - 255
+      - 112
+      - 86
+      xy_color:
+      - 0.589
+      - 0.329
+      friendly_name: light.dining.2
+      supported_features: 44
+      state: 'on'
+    light.dining_3:
+      min_color_temp_kelvin: 2000
+      max_color_temp_kelvin: 6535
+      min_mireds: 153
+      max_mireds: 500
+      effect_list:
+      - blink
+      - breathe
+      - okay
+      - channel_change
+      - candle
+      - fireplace
+      - colorloop
+      - finish_effect
+      - stop_effect
+      - stop_hue_effect
+      supported_color_modes:
+      - color_temp
+      - xy
+      effect:
+      color_mode: xy
+      brightness: 255
+      color_temp_kelvin:
+      color_temp:
+      hs_color:
+      - 9.231
+      - 66.275
+      rgb_color:
+      - 255
+      - 112
+      - 86
+      xy_color:
+      - 0.589
+      - 0.329
+      friendly_name: light.dining.3
+      supported_features: 44
+      state: 'on'
+    light.dining_4:
+      min_color_temp_kelvin: 2000
+      max_color_temp_kelvin: 6535
+      min_mireds: 153
+      max_mireds: 500
+      effect_list:
+      - blink
+      - breathe
+      - okay
+      - channel_change
+      - candle
+      - fireplace
+      - colorloop
+      - finish_effect
+      - stop_effect
+      - stop_hue_effect
+      supported_color_modes:
+      - color_temp
+      - xy
+      effect:
+      color_mode: xy
+      brightness: 255
+      color_temp_kelvin:
+      color_temp:
+      hs_color:
+      - 9.231
+      - 66.275
+      rgb_color:
+      - 255
+      - 112
+      - 86
+      xy_color:
+      - 0.589
+      - 0.329
+      friendly_name: light.dining.4
+      supported_features: 44
+      state: 'on'
+    light.0x001788010c6bd62f:
+      min_color_temp_kelvin: 2000
+      max_color_temp_kelvin: 6535
+      min_mireds: 153
+      max_mireds: 500
+      effect_list:
+      - blink
+      - breathe
+      - okay
+      - channel_change
+      - candle
+      - fireplace
+      - colorloop
+      - finish_effect
+      - stop_effect
+      - stop_hue_effect
+      supported_color_modes:
+      - color_temp
+      - xy
+      effect:
+      color_mode: xy
+      brightness: 255
+      color_temp_kelvin:
+      color_temp:
+      hs_color:
+      - 9.231
+      - 66.275
+      rgb_color:
+      - 255
+      - 112
+      - 86
+      xy_color:
+      - 0.589
+      - 0.329
+      friendly_name: light.dining.4
+      supported_features: 44
+      state: 'on'
+    light.0x001788010c633c49:
+      min_color_temp_kelvin: 2000
+      max_color_temp_kelvin: 6535
+      min_mireds: 153
+      max_mireds: 500
+      effect_list:
+      - blink
+      - breathe
+      - okay
+      - channel_change
+      - candle
+      - fireplace
+      - colorloop
+      - finish_effect
+      - stop_effect
+      - stop_hue_effect
+      supported_color_modes:
+      - color_temp
+      - xy
+      effect:
+      color_mode: xy
+      brightness: 255
+      color_temp_kelvin:
+      color_temp:
+      hs_color:
+      - 9.231
+      - 66.275
+      rgb_color:
+      - 255
+      - 112
+      - 86
+      xy_color:
+      - 0.589
+      - 0.329
+      friendly_name: light.dining.4
+      supported_features: 44
+      state: 'on'
+  metadata: {}
+- id: '1761897586122'
+  name: Halloween II
+  entities:
+    light.dining_1:
+      min_color_temp_kelvin: 2000
+      max_color_temp_kelvin: 6535
+      min_mireds: 153
+      max_mireds: 500
+      effect_list:
+      - blink
+      - breathe
+      - okay
+      - channel_change
+      - candle
+      - fireplace
+      - colorloop
+      - finish_effect
+      - stop_effect
+      - stop_hue_effect
+      supported_color_modes:
+      - color_temp
+      - xy
+      effect:
+      color_mode: xy
+      brightness: 255
+      color_temp_kelvin:
+      color_temp:
+      hs_color:
+      - 9.231
+      - 66.275
+      rgb_color:
+      - 255
+      - 112
+      - 86
+      xy_color:
+      - 0.589
+      - 0.329
+      friendly_name: light.dining.1
+      supported_features: 44
+      state: 'on'
+    light.dining_2:
+      min_color_temp_kelvin: 2000
+      max_color_temp_kelvin: 6535
+      min_mireds: 153
+      max_mireds: 500
+      effect_list:
+      - blink
+      - breathe
+      - okay
+      - channel_change
+      - candle
+      - fireplace
+      - colorloop
+      - finish_effect
+      - stop_effect
+      - stop_hue_effect
+      supported_color_modes:
+      - color_temp
+      - xy
+      effect:
+      color_mode: xy
+      brightness: 255
+      color_temp_kelvin:
+      color_temp:
+      hs_color:
+      - 9.231
+      - 66.275
+      rgb_color:
+      - 255
+      - 112
+      - 86
+      xy_color:
+      - 0.589
+      - 0.329
+      friendly_name: light.dining.2
+      supported_features: 44
+      state: 'on'
+    light.dining_3:
+      min_color_temp_kelvin: 2000
+      max_color_temp_kelvin: 6535
+      min_mireds: 153
+      max_mireds: 500
+      effect_list:
+      - blink
+      - breathe
+      - okay
+      - channel_change
+      - candle
+      - fireplace
+      - colorloop
+      - finish_effect
+      - stop_effect
+      - stop_hue_effect
+      supported_color_modes:
+      - color_temp
+      - xy
+      effect:
+      color_mode: xy
+      brightness: 255
+      color_temp_kelvin:
+      color_temp:
+      hs_color:
+      - 9.231
+      - 66.275
+      rgb_color:
+      - 255
+      - 112
+      - 86
+      xy_color:
+      - 0.589
+      - 0.329
+      friendly_name: light.dining.3
+      supported_features: 44
+      state: 'on'
+    light.dining_4:
+      min_color_temp_kelvin: 2000
+      max_color_temp_kelvin: 6535
+      min_mireds: 153
+      max_mireds: 500
+      effect_list:
+      - blink
+      - breathe
+      - okay
+      - channel_change
+      - candle
+      - fireplace
+      - colorloop
+      - finish_effect
+      - stop_effect
+      - stop_hue_effect
+      supported_color_modes:
+      - color_temp
+      - xy
+      effect:
+      color_mode: xy
+      brightness: 255
+      color_temp_kelvin:
+      color_temp:
+      hs_color:
+      - 9.231
+      - 66.275
+      rgb_color:
+      - 255
+      - 112
+      - 86
+      xy_color:
+      - 0.589
+      - 0.329
+      friendly_name: light.dining.4
+      supported_features: 44
+      state: 'on'
+    light.0x001788010c6bd62f:
+      min_color_temp_kelvin: 2000
+      max_color_temp_kelvin: 6535
+      min_mireds: 153
+      max_mireds: 500
+      effect_list:
+      - blink
+      - breathe
+      - okay
+      - channel_change
+      - candle
+      - fireplace
+      - colorloop
+      - finish_effect
+      - stop_effect
+      - stop_hue_effect
+      supported_color_modes:
+      - color_temp
+      - xy
+      effect:
+      color_mode: xy
+      brightness: 255
+      color_temp_kelvin:
+      color_temp:
+      hs_color:
+      - 9.231
+      - 66.275
+      rgb_color:
+      - 255
+      - 112
+      - 86
+      xy_color:
+      - 0.589
+      - 0.329
+      friendly_name: light.tvroom.left
+      supported_features: 44
+      state: 'on'
+    light.0x001788010c633c49:
+      min_color_temp_kelvin: 2000
+      max_color_temp_kelvin: 6535
+      min_mireds: 153
+      max_mireds: 500
+      effect_list:
+      - blink
+      - breathe
+      - okay
+      - channel_change
+      - candle
+      - fireplace
+      - colorloop
+      - finish_effect
+      - stop_effect
+      - stop_hue_effect
+      supported_color_modes:
+      - color_temp
+      - xy
+      effect:
+      color_mode: xy
+      brightness: 255
+      color_temp_kelvin:
+      color_temp:
+      hs_color:
+      - 9.231
+      - 66.275
+      rgb_color:
+      - 255
+      - 112
+      - 86
+      xy_color:
+      - 0.589
+      - 0.329
+      friendly_name: light.tvroom.right
+      supported_features: 44
+      state: 'on'
+  metadata: {}
+  icon: mdi:halloween
+- id: '1765360348009'
+  name: Sunset Blinds
+  entities:
+    cover.blind_tvroom:
+      is_closed: false
+      current_position: 20
+      friendly_name: blind.tvroom
+      supported_features: 15
+      state: open
+    select.blind_tvroom_reverse_direction:
+      options:
+      - forward
+      - back
+      friendly_name: blind.tvroom Reverse direction
+      state: forward
+    select.blind_tvroom_border:
+      options:
+      - up
+      - down
+      - up_delete
+      - down_delete
+      - remove_top_bottom
+      friendly_name: blind.tvroom Border
+      state: down
+    select.blind_tvroom_click_control:
+      options:
+      - up
+      - down
+      friendly_name: blind.tvroom Click control
+      state: down
+    cover.blind_bedroom_lucia:
+      is_closed: false
+      current_position: 20
+      friendly_name: blind.bedroom.lucia
+      supported_features: 15
+      state: open
+    select.blind_bedroom_lucia_reverse_direction:
+      options:
+      - forward
+      - back
+      friendly_name: blind.bedroom.lucia Reverse direction
+      state: forward
+    select.blind_bedroom_lucia_border:
+      options:
+      - up
+      - down
+      - up_delete
+      - down_delete
+      - remove_top_bottom
+      friendly_name: blind.bedroom.lucia Border
+      state: up
+    select.blind_bedroom_lucia_click_control:
+      options:
+      - up
+      - down
+      friendly_name: blind.bedroom.lucia Click control
+      state: up
+    cover.blind_bedroom_master:
+      is_closed: false
+      current_position: 20
+      friendly_name: blind.bedroom.master
+      supported_features: 15
+      state: open
+    select.blind_bedroom_master_reverse_direction:
+      options:
+      - forward
+      - back
+      friendly_name: blind.bedroom.master Reverse direction
+      state: forward
+    select.blind_bedroom_master_border:
+      options:
+      - up
+      - down
+      - up_delete
+      - down_delete
+      - remove_top_bottom
+      friendly_name: blind.bedroom.master Border
+      state: up
+    select.blind_bedroom_master_click_control:
+      options:
+      - up
+      - down
+      friendly_name: blind.bedroom.master Click control
+      state: up
+    cover.blind_office:
+      is_closed: false
+      current_position: 20
+      friendly_name: blind.office
+      supported_features: 15
+      state: open
+    select.blind_office_reverse_direction:
+      options:
+      - forward
+      - back
+      friendly_name: blind.office Reverse direction
+      state: back
+    select.blind_office_border:
+      options:
+      - up
+      - down
+      - up_delete
+      - down_delete
+      - remove_top_bottom
+      friendly_name: blind.office Border
+      state: down
+    select.blind_office_click_control:
+      options:
+      - up
+      - down
+      friendly_name: blind.office Click control
+      state: up
+    cover.blind_bedroom_lucia_bed:
+      is_closed: true
+      current_position: 0
+      friendly_name: blind.bedroom.lucia.bed
+      supported_features: 15
+      state: closed
+    select.blind_bedroom_lucia_bed_reverse_direction:
+      options:
+      - forward
+      - back
+      friendly_name: blind.bedroom.lucia.bed Reverse direction
+      state: unknown
+    select.blind_bedroom_lucia_bed_border:
+      options:
+      - up
+      - down
+      - up_delete
+      - down_delete
+      - remove_top_bottom
+      friendly_name: blind.bedroom.lucia.bed Border
+      state: unknown
+    select.blind_bedroom_lucia_bed_click_control:
+      options:
+      - up
+      - down
+      friendly_name: blind.bedroom.lucia.bed Click control
+      state: unknown
+  icon: mdi:blinds
+  metadata: {}
+- id: '1765360493418'
+  name: Night time Blinds
+  entities:
+    cover.blind_tvroom:
+      current_position: 0
+      friendly_name: blind.tvroom
+      supported_features: 15
+      state: open
+    select.blind_tvroom_reverse_direction:
+      options:
+      - forward
+      - back
+      friendly_name: blind.tvroom Reverse direction
+      state: forward
+    select.blind_tvroom_border:
+      options:
+      - up
+      - down
+      - up_delete
+      - down_delete
+      - remove_top_bottom
+      friendly_name: blind.tvroom Border
+      state: down
+    select.blind_tvroom_click_control:
+      options:
+      - up
+      - down
+      friendly_name: blind.tvroom Click control
+      state: down
+    cover.blind_bedroom_lucia:
+      current_position: 0
+      friendly_name: blind.bedroom.lucia
+      supported_features: 15
+      state: open
+    select.blind_bedroom_lucia_reverse_direction:
+      options:
+      - forward
+      - back
+      friendly_name: blind.bedroom.lucia Reverse direction
+      state: forward
+    select.blind_bedroom_lucia_border:
+      options:
+      - up
+      - down
+      - up_delete
+      - down_delete
+      - remove_top_bottom
+      friendly_name: blind.bedroom.lucia Border
+      state: up
+    select.blind_bedroom_lucia_click_control:
+      options:
+      - up
+      - down
+      friendly_name: blind.bedroom.lucia Click control
+      state: up
+    cover.blind_bedroom_master:
+      current_position: 0
+      friendly_name: blind.bedroom.master
+      supported_features: 15
+      state: open
+    select.blind_bedroom_master_reverse_direction:
+      options:
+      - forward
+      - back
+      friendly_name: blind.bedroom.master Reverse direction
+      state: forward
+    select.blind_bedroom_master_border:
+      options:
+      - up
+      - down
+      - up_delete
+      - down_delete
+      - remove_top_bottom
+      friendly_name: blind.bedroom.master Border
+      state: up
+    select.blind_bedroom_master_click_control:
+      options:
+      - up
+      - down
+      friendly_name: blind.bedroom.master Click control
+      state: up
+    cover.blind_office:
+      current_position: 0
+      friendly_name: blind.office
+      supported_features: 15
+      state: open
+    select.blind_office_reverse_direction:
+      options:
+      - forward
+      - back
+      friendly_name: blind.office Reverse direction
+      state: back
+    select.blind_office_border:
+      options:
+      - up
+      - down
+      - up_delete
+      - down_delete
+      - remove_top_bottom
+      friendly_name: blind.office Border
+      state: down
+    select.blind_office_click_control:
+      options:
+      - up
+      - down
+      friendly_name: blind.office Click control
+      state: up
+  icon: mdi:blinds
+  metadata: {}

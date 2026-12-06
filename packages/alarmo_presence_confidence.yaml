@@ -1,0 +1,148 @@
+# /config/packages/alarmo_presence_confidence.yaml
+# Presence confidence layer for Alarmo mode management.
+#
+# Only the two primary phones participate. Person entities, watches, laptops,
+# named stationary zones, unknown, and unavailable states cannot move Alarmo to
+# Away. That makes a false or stale auxiliary tracker fail safe by holding the
+# current armed mode.
+
+alarmo_presence_confidence:
+  template:
+    - binary_sensor:
+        - name: "Alarmo Presence - Someone Home"
+          unique_id: alarmo_presence_someone_home
+          device_class: occupancy
+          state: >-
+            {{ is_state('device_tracker.iphone17pro', 'home')
+               or is_state('device_tracker.amy_iphone', 'home') }}
+
+        - name: "Alarmo Presence - Everyone Reliably Away"
+          unique_id: alarmo_presence_everyone_reliably_away
+          device_class: occupancy
+          # The delay begins only when both primary phones explicitly report
+          # not_home. Any Home, StatZon*, unknown, or unavailable update resets it.
+          delay_on:
+            minutes: 30
+          state: >-
+            {{ is_state('device_tracker.iphone17pro', 'not_home')
+               and is_state('device_tracker.amy_iphone', 'not_home') }}
+
+    - sensor:
+        - name: "Alarmo Presence Confidence"
+          unique_id: alarmo_presence_confidence
+          icon: mdi:account-check-outline
+          state: >-
+            {% if is_state('binary_sensor.alarmo_presence_someone_home', 'on') %}
+              someone_home
+            {% elif is_state('binary_sensor.alarmo_presence_everyone_reliably_away', 'on') %}
+              everyone_reliably_away
+            {% else %}
+              uncertainty_hold
+            {% endif %}
+          attributes:
+            rich_phone: "{{ states('device_tracker.iphone17pro') }}"
+            amy_phone: "{{ states('device_tracker.amy_iphone') }}"
+            away_dwell_minutes: 30
+
+  automation:
+    - id: alarmo_presence_mode_confidence
+      alias: "Alarmo - Presence mode (confidence layer)"
+      description: >-
+        Keeps an already-armed Alarmo aligned with primary-phone presence. Arrival
+        changes Away to Home immediately. Home becomes Away only after both phones
+        explicitly report not_home for 30 continuous minutes. Ambiguous states hold.
+      mode: restart
+      triggers:
+        - platform: state
+          entity_id: binary_sensor.alarmo_presence_someone_home
+          to: "on"
+          id: someone_home
+        - platform: state
+          entity_id: binary_sensor.alarmo_presence_everyone_reliably_away
+          to: "on"
+          id: everyone_reliably_away
+        - platform: state
+          entity_id: alarm_control_panel.alarmo
+          to:
+            - armed_home
+            - armed_away
+          id: alarm_mode_changed
+        - platform: state
+          entity_id: input_boolean.alarmo_presence_mode_enabled
+          to: "on"
+          id: presence_mode_enabled
+        # Reconciliation only: it reads the debounced helper and therefore cannot
+        # bypass the 30-minute Away requirement.
+        - platform: time_pattern
+          minutes: "/10"
+          id: periodic_reconciliation
+      conditions:
+        - condition: state
+          entity_id: input_boolean.alarmo_presence_mode_enabled
+          state: "on"
+        - condition: state
+          entity_id: alarm_control_panel.alarmo
+          state:
+            - armed_home
+            - armed_away
+      actions:
+        - choose:
+            - conditions:
+                - condition: state
+                  entity_id: alarm_control_panel.alarmo
+                  state: armed_away
+                - condition: state
+                  entity_id: binary_sensor.alarmo_presence_someone_home
+                  state: "on"
+              sequence:
+                - action: alarm_control_panel.alarm_arm_home
+                  target:
+                    entity_id: alarm_control_panel.alarmo
+                - action: input_boolean.turn_off
+                  target:
+                    entity_id: input_boolean.occupancy_simulation
+                - action: input_text.set_value
+                  target:
+                    entity_id: input_text.alarmo_presence_mode_reason
+                  data:
+                    value: A primary phone is home, so Alarmo changed from away to home mode.
+
+            - conditions:
+                - condition: state
+                  entity_id: alarm_control_panel.alarmo
+                  state: armed_home
+                - condition: state
+                  entity_id: binary_sensor.alarmo_presence_everyone_reliably_away
+                  state: "on"
+              sequence:
+                - action: alarm_control_panel.alarm_arm_away
+                  target:
+                    entity_id: alarm_control_panel.alarmo
+                - action: input_boolean.turn_on
+                  target:
+                    entity_id: input_boolean.occupancy_simulation
+                - action: input_text.set_value
+                  target:
+                    entity_id: input_text.alarmo_presence_mode_reason
+                  data:
+                    value: Both primary phones have been not_home for 30 minutes, so Alarmo changed from home to away mode.
+
+            - conditions:
+                - condition: state
+                  entity_id: alarm_control_panel.alarmo
+                  state: armed_away
+                - condition: state
+                  entity_id: binary_sensor.alarmo_presence_everyone_reliably_away
+                  state: "on"
+              sequence:
+                - action: input_boolean.turn_on
+                  target:
+                    entity_id: input_boolean.occupancy_simulation
+            - conditions:
+                - condition: state
+                  entity_id: binary_sensor.alarmo_presence_someone_home
+                  state: "on"
+              sequence:
+                - action: input_boolean.turn_off
+                  target:
+                    entity_id: input_boolean.occupancy_simulation

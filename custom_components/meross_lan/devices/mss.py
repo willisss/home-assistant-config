@@ -1,0 +1,597 @@
+from bisect import insort_right
+from datetime import datetime, timedelta
+from typing import TYPE_CHECKING, override
+
+from homeassistant.util import dt as dt_util
+
+from .. import const as mlc
+from ..merossclient.device.handler import NamespaceHandler
+from ..merossclient.protocol import const as mc, namespaces as mn
+from ..sensor import SensorParser
+
+if TYPE_CHECKING:
+    from typing import ClassVar, Final, Unpack
+
+    from ..helpers.device import Device
+    from ..merossclient.protocol import types as mt
+
+
+class ElectricitySensor(SensorParser.RestoreEntity, SensorParser):
+    """
+    This sensor acts as the main parser for 'Electricity' and 'ElectricityX' namespaces
+    taking care of power, current, voltage, etc, sensors for the same channel.
+    It also implements a trapezoidal estimator for energy consumption. Based on observations
+    this estimate is falling a bit behind the consumption reported from the device at least
+    when the power is very low (likely due to power readings being a bit off).
+    """
+
+    if TYPE_CHECKING:
+        parent: Final[Device]  # type: ignore[override]
+
+        type InitArgs = SensorParser.InitArgs
+
+        class Args(SensorParser.Args):
+            pass
+
+        ENTITY_DEFS: ClassVar[dict[str, type[SensorParser]]]
+        sensors: Final[list[SensorParser]]
+        sensor_consumptionx: "ConsumptionXSensor | None"
+        sensor_power: SensorParser
+        # HA core entity attributes:
+        native_value: int
+
+    _INIT_entity_key = "energy_estimate"
+    ENTITY_DEFS = {
+        mc.KEY_POWER: SensorParser.DEF(
+            device_class=SensorParser.DeviceClass.POWER,
+            state_class=SensorParser.StateClass.MEASUREMENT,
+            suggested_display_precision=1,
+            device_scale=1000,
+        ),
+        mc.KEY_CURRENT: SensorParser.DEF(
+            device_class=SensorParser.DeviceClass.CURRENT,
+            state_class=SensorParser.StateClass.MEASUREMENT,
+            suggested_display_precision=1,
+            device_scale=1000,
+        ),
+        mc.KEY_VOLTAGE: SensorParser.DEF(
+            device_class=SensorParser.DeviceClass.VOLTAGE,
+            state_class=SensorParser.StateClass.MEASUREMENT,
+            suggested_display_precision=1,
+            device_scale=10,
+        ),
+    }
+
+    # HA core entity attributes:
+    _attr_device_class = SensorParser.DeviceClass.ENERGY
+    _attr_entity_registry_enabled_default = False
+
+    __slots__ = (
+        "_estimate",
+        "_electricity_lastepoch",
+        "sensors",
+        "sensor_consumptionx",
+        "sensor_power",
+    )
+
+    def __init__(self, *args: "*InitArgs", **kwargs: "Unpack[Args]"):
+        self._estimate = 0.0
+        self._electricity_lastepoch = 0.0
+        self.sensor_consumptionx = None
+        kwargs["ns_value"] = 0
+        super().__init__(*args, **kwargs)
+        self._schedule_reset()
+        self.sensors = [
+            _entity_def(
+                self, entity_key=_key, ns=self.ns, key_value=SensorParser.KeyValue(_key)
+            )
+            for _key, _entity_def in self.ENTITY_DEFS.items()
+        ]
+        self.sensor_power = self.sensors[0]
+        # We enable the internal device time checks since the device could report
+        # 0 power readings when not able to sync time and/or correctly configured
+        self.parent.enable_check_device_time()
+
+    async def async_added_to_hass(self):
+        # state restoration is only needed on cold-start and we have to discriminate
+        # from when this happens while the device is already working. In general
+        # the sensor state is always kept in the instance even when it's disabled
+        # so we don't want to overwrite that, should we enable an entity after
+        # it has been initialized. Checking native_value here should be enough
+        # since it's surely 0 on boot/initial setup (entities are added before
+        # device reading data). If an entity is disabled on startup of course our state
+        # will start resetted and our sums will restart (disabled means not interesting
+        # anyway)
+        if not self.native_value:
+            with self.exception_warning("restoring previous state"):
+                if restored_state := self._async_get_restored_data():
+                    state = restored_state.state
+                    if state.last_updated >= dt_util.start_of_local_day():
+                        self._estimate = float(state.state)
+                        self.native_value = int(self._estimate)
+
+        await SensorParser.async_added_to_hass(self)
+
+    @override
+    def set_available(self):
+        self.available = True
+        self.flush_state()
+
+    @override
+    def __call__(self, payload: dict, /):
+        """{"channel": 0, "power": 11000, ...}"""
+        device = self.parent
+        last_power = self.sensor_power.native_value
+        for sensor in self.sensors:
+            try:
+                sensor(payload)
+            except KeyError:
+                pass
+        power = self.sensor_power.native_value
+        # device.device_timestamp 'should be' current epoch of the message
+        try:
+            # TODO: add a check for 'excessive' timestamp diff and maybe log a
+            # warning about possible device time issues (since this is critical for the estimate reliability)
+            de = (
+                (last_power + power)  # type: ignore
+                * (device.device_timestamp - self._electricity_lastepoch)
+            ) / 7200
+            if self.sensor_consumptionx:
+                # we're helping the ConsumptionXSensor to carry on
+                # energy accumulation/readings around midnight
+                # Keep in mind sensor_consumptionx.energy_estimate is reset
+                # at every new consumptionx value change so it is not the same as
+                # our self._estimate
+                self.sensor_consumptionx.energy_estimate += de
+            self._estimate += de
+            self.update_native_value(int(self._estimate))
+        except TypeError:
+            # This is only expected when either last_power or power is None.
+            # It should happen once after onlining.
+            if (last_power is not None) and (power is not None):
+                raise
+
+        self._electricity_lastepoch = device.device_timestamp
+
+    # interface: self
+    def _schedule_reset(self, /):
+        _now = dt_util.now()
+        t = _now + timedelta(days=1)
+        t = datetime(year=t.year, month=t.month, day=t.day, tzinfo=t.tzinfo)
+        self.schedule_callback((t - _now).total_seconds(), self._reset)
+        self.log(self.DEBUG, "_schedule_reset at %s", t)
+
+    def _reset(self, /):
+        self._schedule_reset()
+        self._estimate -= self.native_value  # preserve fraction
+        self.update_native_value(0)
+
+
+class ElectricityXSensor(ElectricitySensor):
+
+    if TYPE_CHECKING:
+
+        class Args(ElectricitySensor.Args):
+            pass
+
+    class MConsumeSensor(SensorParser):
+        if TYPE_CHECKING:
+            parent: Final[Device]  # type: ignore[override]
+
+        def __init__(self, *args, **kwargs):
+            SensorParser.__init__(self, *args, **kwargs)
+            # TODO: in 6.x.x we should generalize this mechanism to any ns/device
+            try:
+                nh: "ConsumptionHNamespaceHandler" = self.parent.ns_handlers[
+                    mn.Appliance_Control_ConsumptionH
+                ]  # type: ignore
+                nh.need_polling(self.index)
+            except KeyError:
+                pass
+
+        @override
+        def update_device_value(self, device_value: int | float, /):
+            if SensorParser.update_device_value(self, device_value):
+                # We'll use this event to trigger an update of the related
+                # ConsumptionHSensor. We'll so ensure  ConsumptionH sensors in em06
+                # are effectively instantiated since their list cannot be inferred
+                # by any other means for these devices.
+                try:
+                    nh: "ConsumptionHNamespaceHandler" = self.parent.ns_handlers[
+                        mn.Appliance_Control_ConsumptionH
+                    ]  # type: ignore
+                    nh.need_polling(self.index)
+                except KeyError:
+                    # we expect ConsumptionH ns handler to be registered when ElextricityX
+                    # is used since they go hand in hand. However, better be safe than sorry
+                    pass
+                return True
+
+    ENTITY_DEFS = ElectricitySensor.ENTITY_DEFS | {
+        mc.KEY_VOLTAGE: SensorParser.DEF(
+            device_class=SensorParser.DeviceClass.VOLTAGE,
+            state_class=SensorParser.StateClass.MEASUREMENT,
+            suggested_display_precision=1,
+            device_scale=1000,
+        ),
+        mc.KEY_FACTOR: SensorParser.DEF(
+            device_class=SensorParser.DeviceClass.POWER_FACTOR,
+            state_class=SensorParser.StateClass.MEASUREMENT,
+            suggested_display_precision=2,
+            device_scale=1,
+        ),
+        mc.KEY_MCONSUME: MConsumeSensor.DEF(
+            device_class=SensorParser.DeviceClass.ENERGY,
+            state_class=SensorParser.StateClass.TOTAL_INCREASING,  # quick patch for #621 (will be fixed in v6.x.x)
+            suggested_display_precision=0,
+            device_scale=1,
+        ),
+    }
+
+
+class ConsumptionHSensor(SensorParser):
+
+    if TYPE_CHECKING:
+
+        class Args(SensorParser.Args):
+            pass
+
+        handler_ns: "ConsumptionHNamespaceHandler"
+
+    _INIT_entity_key = mc.KEY_CONSUMPTIONH
+    _INIT_key_value = SensorParser.KeyValue(mc.KEY_TOTAL)
+
+    _attr_device_class = SensorParser.DeviceClass.ENERGY
+    _attr_suggested_display_precision = 0
+    _attr_translation_key = "consumption"
+
+    async def async_added_to_hass(self):
+        self.handler_ns.channel_polling_add(self.index)
+        await SensorParser.async_added_to_hass(self)
+
+    async def async_will_remove_from_hass(self):
+        self.handler_ns.channel_polling_remove(self.index)
+        await SensorParser.async_will_remove_from_hass(self)
+
+    @override
+    def __call__(self, payload: dict, /):
+        """
+        {"channel": 1, "total": 958, "data": [{"timestamp": 1721548740, "value": 0}]}
+        """
+        self.handler_ns.need_polling(
+            self.index,
+            (
+                self.handler_ns.polling_period
+                * 2  # value is changing..reschedule sooner
+                if self.update_device_value(payload[mc.KEY_TOTAL])
+                else self.handler_ns.polling_period
+                * 6  # value is steady..postpone a bit
+            ),
+        )
+
+
+class ConsumptionHNamespaceHandler(NamespaceHandler):
+    """
+    This namespace carries hourly statistics (over last 24 ours?) of energy consumption
+    Appearing in: mts200 - em06 (Refoss) - mop320
+    This ns looks tricky since for mts200, the query (payload GET) needs the channel
+    index while for em06 this doesn't look necessary (empty query replies full sensor set statistics).
+    At any rate, querying the whole em06 ConsumptionH set might be cumbersome (also risking response
+    overflow - maybe leading to https://github.com/krahabb/meross_lan/issues/611)
+    so we're going to use some 'smart tricks' linked to ElectricityX sensors to
+    infer which channels are available on the device and smart-query them.
+    Also, we need to come up with a reasonable euristic on which channels are available
+    mts200: 1 (channel 0)
+    mop320: 3 (channel 0 - 1 - 2) even tho it only has 2 metering channels (0 looks toggling both)
+    em06: 6 channels (but the query works without setting any)
+    """
+
+    if TYPE_CHECKING:
+        type indexToPollType = tuple[float, mn.IndexValue]
+        """(last_request_epoch, NamespaceParser.index)"""
+        _indexes_to_poll: list[indexToPollType]
+
+    __slots__ = ("_indexes_to_poll",)
+
+    def __init__(
+        self,
+        ns: mn.Namespace,
+        device: "Device",
+        /,
+        **kwargs: "Unpack[NamespaceHandler.Args]",
+    ):
+        self._indexes_to_poll = []
+        kwargs["parser_class"] = ConsumptionHSensor
+        # TODO: avoid overriding 'config' argument here (not that it makes any difference at this time
+        # but still it is a deviation from design concept)
+        kwargs["config"] = (
+            mlc.PARAM_ENERGY_UPDATE_PERIOD,
+            mlc.PARAM_ENERGY_CLOUD_UPDATE_PERIOD,
+            ConsumptionHNamespaceHandler.async_polling_strategy_smartchunk,
+        )
+        NamespaceHandler.__init__(self, ns, device, **kwargs)
+        device.enable_check_device_time()
+
+    @override
+    def polling_request_configure(self, payload_type: mn.PayloadType | None, /):
+        self.polling_request_payload = [mn.EMPTY_DICT]
+        self.polling_request = (
+            self.id,
+            mc.METHOD_GET,
+            {self.id.key: self.polling_request_payload},
+        )
+        self.polling_response_size = (
+            NamespaceHandler.HEADER_AVG_SIZE + self.id.payload_item_size
+        )
+
+    def channel_polling_add(self, index: mn.IndexValue, /):
+        # assert not already present ?
+        insort_right(
+            self._indexes_to_poll,
+            (self.parent.polling_epoch, index),
+            key=lambda ctp: ctp[0],
+        )
+
+    def channel_polling_remove(self, index: mn.IndexValue, /):
+        i = 0
+        for index_to_poll in self._indexes_to_poll:
+            if index_to_poll[1] is index:
+                del self._indexes_to_poll[i]
+                return
+            i += 1
+
+    def need_polling(self, index: mn.IndexValue, delay: float = 0.0, /):
+        """Raise the channel polling priority in the queue. This only updates the position
+        of a channel/index already registered for polling i.e. the relative ConsumptionHSensor
+        is enabled in HA.
+        - delay is 0: schedules the channel poll as soon as possible without disrupting existing priorities.
+        - delay not 0: sets the position in the polling queue ordering by delay."""
+        i = 0
+        for index_to_poll in self._indexes_to_poll:
+            if index_to_poll[1] is index:
+                if delay or (index_to_poll[0] > self.parent.polling_epoch):
+                    del self._indexes_to_poll[i]
+                    insort_right(
+                        self._indexes_to_poll,
+                        (self.parent.polling_epoch + delay, index),
+                        key=lambda ctp: ctp[0],
+                    )
+                return
+            i += 1
+
+    async def async_polling_strategy_smartchunk(self, /):
+        """This has a huge ns response payload so we need to optimize polling.
+        We're going to just query a single channel per polling cycle."""
+        if not self._indexes_to_poll:
+            return
+        self.next_poll_epoch, self.polling_request_payload[0] = self._indexes_to_poll[0]
+        await self.async_polling_strategy_smart()
+
+
+class ConsumptionXSensor(SensorParser.RestoreEntity, SensorParser):
+
+    if TYPE_CHECKING:
+        ATTR_OFFSET: Final
+        ATTR_RESET_TS: Final
+
+        offset: int
+        reset_ts: int
+        energy_estimate: float
+        _consumption_last_value: int | None
+        _consumption_last_time: int | None
+
+    _INIT_entity_key = "energy"
+    _attr_device_class = SensorParser.DeviceClass.ENERGY
+    _attr_translation_key = "consumption"
+
+    ATTR_OFFSET = "offset"
+    ATTR_RESET_TS = "reset_ts"
+
+    __slots__ = (
+        "offset",
+        "reset_ts",
+        "energy_estimate",
+        "_consumption_last_value",
+        "_consumption_last_time",
+        "_yesterday_midnight_epoch",
+        "_today_midnight_epoch",
+        "_tomorrow_midnight_epoch",
+        "extra_state_attributes",
+    )
+
+    def __init__(self, *args, **kwargs):
+        self.offset = 0
+        self.reset_ts = 0
+        self.energy_estimate = 0.0
+        self._consumption_last_value = None
+        self._consumption_last_time = None
+        # these are the device actual EPOCHs of the last midnight
+        # and the midnight of they before. midnight epoch(s) are
+        # the times at which the device local time trips around
+        # midnight (which could be different than GMT tripping of course)
+        self._yesterday_midnight_epoch = 0  # 12:00 am yesterday
+        self._today_midnight_epoch = 0  # 12:00 am today
+        self._tomorrow_midnight_epoch = 0  # 12:00 am tomorrow
+        self.extra_state_attributes = {}
+        SensorParser.__init__(self, *args, **kwargs)
+        self.parent.enable_check_device_time()
+
+    def set_unavailable(self):
+        self._yesterday_midnight_epoch = 0
+        self._today_midnight_epoch = 0
+        self._tomorrow_midnight_epoch = 0
+        SensorParser.set_unavailable(self)
+
+    async def async_added_to_hass(self):
+        try:
+            self.parent.ns_handlers[mn.Appliance_Control_Electricity].sensor_consumptionx = self  # type: ignore
+        except KeyError:
+            pass
+        # state restoration is only needed on cold-start and we have to discriminate
+        # from when this happens while the device is already working. In general
+        # the sensor state is always kept in the instance even when it's disabled
+        # so we don't want to overwrite that should we enable an entity after
+        # it has been initialized. Checking native_value here should be enough
+        # since it's surely None on boot/initial setup (entities are added before
+        # device reading data). If an entity is disabled on startup of course our state
+        # will start resetted and our sums will restart (disabled means not interesting
+        # anyway)
+        self.handler_ns.polling_response_size_adj(30)  # maximum item count for payload
+        if (self.native_value is None) and not self.extra_state_attributes:
+            with self.exception_warning("restoring previous state"):
+                if restored_state := self._async_get_restored_data():
+                    state = restored_state.state
+                    # check if the restored sample is fresh enough i.e. it was
+                    # updated after the device midnight for today..else it is too
+                    # old to be good. Since we don't have actual device epoch we
+                    # 'guess' it is nicely synchronized so we'll use our time
+                    _t = self.parent.get_device_datetime(self.time())
+                    _t_midnight = datetime(_t.year, _t.month, _t.day, tzinfo=_t.tzinfo)
+                    if state.last_updated >= _t_midnight:
+                        for _attr_name in (self.ATTR_OFFSET, self.ATTR_RESET_TS):
+                            if _attr_name in state.attributes:
+                                _attr_value = state.attributes[_attr_name]
+                                self.extra_state_attributes[_attr_name] = _attr_value
+                                # we also set the value as an instance attr for faster access
+                                setattr(self, _attr_name, _attr_value)
+                        # HA adds decimals when the display precision is set for the entity
+                        # according to this issue #268. In order to try not mess statistics
+                        # we're reverting to the old design where the sensor state is
+                        # reported as 'unavailable' when the device is disconnected and so
+                        # we don't restore the state value at all but just wait for a 'fresh'
+                        # consumption value from the device. The attributes restoration will
+                        # instead keep patching the 'consumption reset bug'
+
+        await super().async_added_to_hass()
+
+    @override
+    def __call__(self, days: "list[mt.control.ConsumptionX]", /):
+        device = self.parent
+        if device.device_timestamp > self._tomorrow_midnight_epoch:
+            # we're optimizing the payload response_size calculation
+            # so our multiple requests are more reliable. If anything
+            # goes wrong, the Device multiple payload managment
+            # is smart enough to adapt to wrong estimates
+            self.handler_ns.polling_response_size_adj(len(days))
+            # catch the device starting a new day since our last update (yesterday)
+            devtime = device.get_device_datetime(device.device_timestamp)
+            devtime_today_midnight = datetime(
+                devtime.year,
+                devtime.month,
+                devtime.day,
+                tzinfo=devtime.tzinfo,
+            )
+            # we'd better not trust our cached tomorrow, today and yesterday
+            # epochs (even if 99% of the times they should be good)
+            # so we fully recalculate them on each 'midnight trip update'
+            # and spend some cpu resources this way...
+            self._today_midnight_epoch = devtime_today_midnight.timestamp()
+            daydelta = timedelta(days=1)
+            devtime_tomorrow_midnight = devtime_today_midnight + daydelta
+            self._tomorrow_midnight_epoch = devtime_tomorrow_midnight.timestamp()
+            devtime_yesterday_midnight = devtime_today_midnight - daydelta
+            self._yesterday_midnight_epoch = devtime_yesterday_midnight.timestamp()
+            if self.isEnabledFor(self.DEBUG):
+                self.log(
+                    self.DEBUG,
+                    "updated midnight epochs: yesterday=%s - today=%s - tomorrow=%s",
+                    devtime_yesterday_midnight,
+                    devtime_today_midnight,
+                    devtime_tomorrow_midnight,
+                )
+
+        # the days array contains a month worth of data
+        # but we're only interested in the last few days (today
+        # and maybe yesterday) so we discard a bunch of
+        # elements before sorting (in order to not waste time)
+        # checks for 'not enough meaningful data' are post-poned
+        # and just for safety since they're unlikely to happen
+        # in a normal running environment over few days
+        def _get_timestamp(_day, /):
+            return _day[mc.KEY_TIME]
+
+        days = sorted(
+            (day for day in days if day[mc.KEY_TIME] >= self._yesterday_midnight_epoch),
+            key=_get_timestamp,
+        )
+        days_len = len(days)
+        if not days_len:
+            self.reset_consumption()
+            return
+
+        day_last = days[-1]
+        day_last_time: int = day_last[mc.KEY_TIME]
+
+        if day_last_time < self._today_midnight_epoch:
+            # this could happen right after midnight when the device
+            # should start a new cycle but the consumption is too low
+            # (device starts reporting from 1 wh....) so, even if
+            # new day has come, new data have not
+            self._consumption_last_value = None
+            self.reset_consumption()
+            return
+
+        # now day_last 'should' contain today data in HA time.
+        day_last_value: int = day_last[mc.KEY_VALUE]
+        # check if the device tripped its own midnight and started a
+        # new day readings
+        if days_len > 1 and (
+            self.reset_ts != (day_yesterday_time := days[-2][mc.KEY_TIME])
+        ):
+            # this is the first time after device midnight that we receive new data.
+            # in order to fix #264 we're going to set our internal energy offset.
+            # This is very dangerous since we must discriminate between faulty
+            # resets and good resets from the device. Typically the device resets
+            # itself correctly and we have new 0-based readings but we can't
+            # reliably tell when the error happens since the 'new' reading could be
+            # any positive value depending on actual consumption of the device
+
+            # first off we consider the device readings good
+            self.reset_ts = day_yesterday_time
+            self.offset = 0
+            self.extra_state_attributes = {self.ATTR_RESET_TS: day_yesterday_time}
+            if (self._consumption_last_time is not None) and (
+                self._consumption_last_time <= day_yesterday_time
+            ):
+                # In order to fix #264 and any further bug in consumption
+                # we'll check it against our ElectricitySensor. Here we're
+                # across the device midnight reset so our energy_estimate
+                # is trying to measure the effective consumption since the last
+                # updated reading of yesterday. The check on _consumption_last_time is
+                # to make sure we're not applying any offset when we start 'fresh'
+                # reading during a day and HA has no state carried over since
+                # midnight on this sensor
+                energy_estimate = int(self.energy_estimate) + 1
+                if day_last_value > energy_estimate:
+                    self.extra_state_attributes[self.ATTR_OFFSET] = self.offset = (
+                        day_last_value - energy_estimate
+                    )
+            self.log(
+                self.DEBUG,
+                "first consumption reading for new day, offset=%d",
+                self.offset,
+            )
+
+        elif day_last_value == self._consumption_last_value:
+            # no change in consumption..skip updating unless sensor was disconnected
+            if self.native_value is None:
+                self.native_value = day_last_value - self.offset
+                self.flush_state()
+            return
+
+        self._consumption_last_time = day_last_time
+        self._consumption_last_value = day_last_value
+        self.energy_estimate = 0.0
+        self.native_value = day_last_value - self.offset
+        self.flush_state()
+        self.log(self.DEBUG, "updating consumption=%d", day_last_value)
+
+    # interface: self
+    def reset_consumption(self, /):
+        if self.native_value != 0:
+            self.native_value = 0
+            self.extra_state_attributes = {}
+            self.offset = 0
+            self.reset_ts = 0
+            self.flush_state()
+            self.log(self.DEBUG, "no readings available for new day - resetting")

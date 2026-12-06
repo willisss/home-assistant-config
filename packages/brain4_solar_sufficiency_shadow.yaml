@@ -1,0 +1,165 @@
+# Brain4 solar sufficiency + midday insurance — SHADOW ONLY (2026-07-22)
+# -----------------------------------------------------------------------------
+# Purpose:
+#   Estimate the probability that disappointing solar leaves insufficient energy
+#   for the coming night, then show how much cheap midday grid energy would insure
+#   the conservative case.  Recommendations are observation only.
+#
+# Data path:
+#   Solcast P10/P50/P90 + forecast revisions + actual PV capture
+#     + historical forecast calibration + P50/P90 load + battery/floor/prices
+#       -> sensor.brain4_solar_sufficiency_shadow
+#       -> sensor.brain4_midday_insurance_shadow (presentation only)
+#
+# ISOLATION CONTRACT:
+#   * no entity here is consumed by brain4_shadow.yaml, brain4_apply.yaml,
+#     EV control, select.fox_work_mode, or number.eva_charge_current;
+#   * the sufficiency engine performs SELECT queries only and has no HA token;
+#   * the archive automation only INSERT IGNOREs Solcast curves into its own
+#     custom MariaDB table. It never mutates Recorder tables or HA state;
+#   * no automation in this package calls an inverter, EV, helper, or Brain4
+#     service. Future cutover requires explicit approval and replay/calibration.
+# -----------------------------------------------------------------------------
+
+brain4_solar_sufficiency_shadow:
+  shell_command:
+    brain4_solar_forecast_archive: "python3 /config/scripts/brain4_solar_forecast_archive.py"
+
+  automation:
+    - id: brain4_solar_forecast_archive_tick
+      alias: "Brain4 Shadow - archive Solcast curve (30 min)"
+      description: >
+        Append the latest today/tomorrow Solcast curves to the dedicated
+        brain4_solar_forecast_archive table. Analytical shadow data only.
+      mode: single
+      max_exceeded: silent
+      triggers:
+        - trigger: time_pattern
+          minutes: "/30"
+        - trigger: homeassistant
+          event: start
+      conditions: []
+      actions:
+        - action: shell_command.brain4_solar_forecast_archive
+          response_variable: archive_result
+        - if:
+            - condition: template
+              value_template: "{{ archive_result.returncode | default(1) != 0 }}"
+          then:
+            - action: logbook.log
+              data:
+                name: "Brain4 solar forecast archive"
+                message: >-
+                  archiver FAILED rc={{ archive_result.returncode | default('missing') }}
+                  {{ archive_result.stderr | default('') }}
+
+  command_line:
+    - sensor:
+        name: "Brain4 Solar Sufficiency Shadow"
+        unique_id: brain4_solar_sufficiency_shadow
+        command: "python3 /config/scripts/brain4_solar_sufficiency_shadow.py"
+        unit_of_measurement: "%"
+        scan_interval: 900
+        command_timeout: 90
+        value_template: >-
+          {% set p = value_json.get('shortfall_probability_pct') %}
+          {{ p if p is not none else 'unknown' }}
+        json_attributes:
+          - generated_at
+          - method
+          - source
+          - load_source
+          - shadow_only
+          - feeds_brain4_decisions
+          - daylight
+          - daylight_hours
+          - daylight_end_at
+          - daylight_end_source
+          - forecast_age_min
+          - forecast_slots_used
+          - raw_remaining_solar_p10_kwh
+          - raw_remaining_solar_p50_kwh
+          - raw_remaining_solar_p90_kwh
+          - calibrated_remaining_solar_p10_kwh
+          - calibrated_remaining_solar_p50_kwh
+          - calibrated_remaining_solar_p90_kwh
+          - actual_solar_today_kwh
+          - forecast_elapsed_p50_kwh
+          - capture_ratio
+          - capture_factor
+          - revision_3h_pct
+          - revision_factor
+          - revision_snapshots
+          - historical_ratio_p10
+          - historical_ratio_p50
+          - historical_ratio_p90
+          - calibration_days
+          - calibration_effective_days
+          - weather_condition
+          - weather_family
+          - weather_use
+          - daylight_load_p50_kwh
+          - daylight_load_p90_kwh
+          - daylight_load_sample_days
+          - daylight_load_effective_days
+          - night_load_p10_kwh
+          - night_load_p50_kwh
+          - night_load_p90_kwh
+          - battery_kwh
+          - battery_soc_pct
+          - battery_headroom_kwh
+          - floor_kwh
+          - safety_kwh
+          - median_battery_at_sunset_kwh
+          - conservative_battery_at_sunset_kwh
+          - median_margin_at_dawn_kwh
+          - conservative_margin_at_dawn_kwh
+          - shortfall_probability_pct
+          - recommended_insurance_grid_kwh
+          - insurance_target_soc_pct
+          - insurance_action
+          - midday_window
+          - current_buy_aud_per_kwh
+          - buy_limit_aud_per_kwh
+          - in_ranked_buy_window
+          - ranked_cheapest_aud_per_kwh
+          - ev_plugged
+          - ev_treatment
+          - confidence
+          - archive_rows
+          - archive_snapshots
+          - archive_target_days
+          - archive_newest_utc
+          - archive_age_min
+          - error
+
+  template:
+    - sensor:
+        - name: "Brain4 Midday Insurance Shadow"
+          unique_id: brain4_midday_insurance_shadow
+          unit_of_measurement: "kWh"
+          icon: mdi:battery-clock-outline
+          state: >-
+            {% set v = state_attr('sensor.brain4_solar_sufficiency_shadow',
+                                  'recommended_insurance_grid_kwh') %}
+            {{ v if v is not none else 'unknown' }}
+          attributes:
+            shadow_only: true
+            feeds_brain4_decisions: false
+            action: >-
+              {{ state_attr('sensor.brain4_solar_sufficiency_shadow','insurance_action') }}
+            shortfall_probability_pct: >-
+              {{ states('sensor.brain4_solar_sufficiency_shadow') }}
+            target_soc_pct: >-
+              {{ state_attr('sensor.brain4_solar_sufficiency_shadow','insurance_target_soc_pct') }}
+            conservative_margin_at_dawn_kwh: >-
+              {{ state_attr('sensor.brain4_solar_sufficiency_shadow','conservative_margin_at_dawn_kwh') }}
+            calibrated_remaining_solar_p10_kwh: >-
+              {{ state_attr('sensor.brain4_solar_sufficiency_shadow','calibrated_remaining_solar_p10_kwh') }}
+            current_buy_aud_per_kwh: >-
+              {{ state_attr('sensor.brain4_solar_sufficiency_shadow','current_buy_aud_per_kwh') }}
+            in_ranked_buy_window: >-
+              {{ state_attr('sensor.brain4_solar_sufficiency_shadow','in_ranked_buy_window') }}
+            confidence: >-
+              {{ state_attr('sensor.brain4_solar_sufficiency_shadow','confidence') }}
+            note: "Recommendation only; no inverter, EV, or Brain4 consumer"

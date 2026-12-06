@@ -1,0 +1,668 @@
+# ------------------------------------------------------------
+# templates.yaml
+# ------------------------------------------------------------
+
+# ------------------------------------------------------------
+# Template sensors
+# ------------------------------------------------------------
+- trigger:
+    - platform: time_pattern
+      minutes: "/30"
+    - platform: homeassistant
+      event: start
+  action:
+    - service: weather.get_forecasts
+      target:
+        entity_id: weather.moorooka_hourly
+      data:
+        type: hourly
+      response_variable: hourly_resp
+    - service: weather.get_forecasts
+      target:
+        entity_id: weather.moorooka
+      data:
+        type: daily
+      response_variable: daily_resp
+  sensor:
+    - name: "Brain4 Weather Forecast Hourly Snapshot"
+      unique_id: brain4_weather_forecast_hourly_snapshot
+      state: "{{ now().isoformat() }}"
+      attributes:
+        hourly: "{{ hourly_resp['weather.moorooka_hourly'].forecast }}"
+    - name: "Brain4 Weather Forecast Daily Snapshot"
+      unique_id: brain4_weather_forecast_daily_snapshot
+      state: "{{ now().isoformat() }}"
+      attributes:
+        daily: "{{ daily_resp['weather.moorooka'].forecast }}"
+
+- trigger:
+    - platform: time_pattern
+      minutes: "/5"
+    - platform: homeassistant
+      event: start
+  sensor:
+- trigger:
+    - platform: time_pattern
+      minutes: "/5"
+    - platform: homeassistant
+      event: start
+  sensor:
+    - name: "Brain4 Shadow Snapshot"
+      unique_id: brain4_shadow_snapshot
+      state: "{{ now().isoformat() }}"
+      attributes:
+        data_fresh: "{{ states('sensor.brain4_data_fresh') }}"
+        decision: "{{ states('sensor.brain4_decision') }}"
+        reason: "{{ states('sensor.brain4_reason') }}"
+        agrees_with_v2: "{{ states('sensor.brain4_agrees_with_v2') }}"
+        bridge_status: "{{ states('sensor.brain4_bridge_status') }}"
+        bridge_gap_kwh: "{{ states('sensor.brain4_bridge_gap_kwh') }}"
+        import_price: "{{ states('sensor.brain4_import_price') }}"
+        export_price: "{{ states('sensor.brain4_export_price') }}"
+        shadow_mode: "{{ states('input_boolean.brain4_shadow_mode') }}"
+        controller_armed: "{{ states('input_boolean.brain4_controller_armed') }}"
+
+- sensor:
+
+    - name: "Solcast Detail Snapshot Today"
+      unique_id: solcast_detail_snapshot_today
+      state: >
+        {{ (state_attr('sensor.solcast_pv_forecast_forecast_today', 'detailedForecast') or []) | length }}
+      attributes:
+        detailedForecast: >
+          {{ state_attr('sensor.solcast_pv_forecast_forecast_today', 'detailedForecast') or [] }}
+
+    - name: "Solcast Detail Snapshot Tomorrow"
+      unique_id: solcast_detail_snapshot_tomorrow
+      state: >
+        {{ (state_attr('sensor.solcast_pv_forecast_forecast_tomorrow', 'detailedForecast') or []) | length }}
+      attributes:
+        detailedForecast: >
+          {{ state_attr('sensor.solcast_pv_forecast_forecast_tomorrow', 'detailedForecast') or [] }}
+    
+    - name: Battery Min SoC Active
+      unique_id: fox_battery_min_soc_active
+      unit_of_measurement: "%"
+      state: >
+        {% set st = states('sensor.fox_inverter_state') | lower %}
+        {% if st == 'on grid' %}
+          {{ states('number.fox_min_soc_on_grid') | float(0) }}
+        {% else %}
+          {{ states('number.fox_min_soc') | float(0) }}
+        {% endif %}
+
+    - name: Battery Usable kWh
+      unique_id: fox_battery_usable_kwh
+      unit_of_measurement: "kWh"
+      state: >
+        {% set cap = states('sensor.fox_bms_kwh_remaining') | float(0) %}
+        {% set soc = states('sensor.fox_battery_soc') | float(0) %}
+        {% set st = states('sensor.fox_inverter_state') | lower %}
+        {% set min_soc = (states('number.fox_min_soc_on_grid') | float(0)) if st == 'on grid'
+                          else (states('number.fox_min_soc') | float(0)) %}
+        {% set usable_soc = soc - min_soc %}
+        {% if usable_soc > 0 %}
+          {{ (cap * usable_soc / 100) | round(2) }}
+        {% else %}
+          0
+        {% endif %}
+
+    - name: Battery Time Left (Hours)
+      unique_id: fox_battery_time_left_hours
+      unit_of_measurement: "h"
+      icon: mdi:battery-clock
+      state: >
+        {% set cap = states('sensor.fox_bms_kwh_remaining') | float(0) %}
+        {% set soc = states('sensor.fox_battery_soc') | float(0) %}
+        {% set st = states('sensor.fox_inverter_state') | lower %}
+        {% set min_soc = (states('number.fox_min_soc_on_grid') | float(0)) if st == 'on grid'
+                          else (states('number.fox_min_soc') | float(0)) %}
+        {% set usable_soc = soc - min_soc %}
+        {% set usable_kwh = cap * usable_soc / 100 %}
+        {% set p = states('sensor.fox_battery_power_10m_avg') | float(0) %}
+        {% if usable_soc > 0 and p < -0.1 %}
+          {{ (usable_kwh / (p | abs)) | round(2) }}
+        {% else %}
+          0
+        {% endif %}
+
+    - name: Battery Time Left
+      unique_id: fox_battery_time_left_hhmm
+      icon: mdi:clock-outline
+      state: >
+        {% set cap = states('sensor.fox_bms_kwh_remaining') | float(0) %}
+        {% set soc = states('sensor.fox_battery_soc') | float(0) %}
+        {% set st = states('sensor.fox_inverter_state') | lower %}
+        {% set min_soc = (states('number.fox_min_soc_on_grid') | float(0)) if st == 'on grid'
+                          else (states('number.fox_min_soc') | float(0)) %}
+        {% set usable_soc = soc - min_soc %}
+        {% set usable_kwh = cap * usable_soc / 100 %}
+        {% set p = states('sensor.fox_battery_power_10m_avg') | float(0) %}
+        {% if usable_soc > 0 and p < -0.1 %}
+          {% set hours = usable_kwh / (p | abs) %}
+          {% set h = hours | int %}
+          {% set m = ((hours - h) * 60) | round(0) | int %}
+          {% if m == 60 %}
+            {% set h = h + 1 %}
+            {% set m = 0 %}
+          {% endif %}
+          {{ '%d:%02d' % (h, m) }}
+        {% else %}
+          0:00
+        {% endif %}
+    # ----------------------------
+    # Battery state (simple)
+    # ----------------------------
+    - name: Battery State
+      unique_id: battery_state_simple
+      state: >
+        {# Sign fix 2026-07-15: fox_invbatpower positive = DISCHARGING
+           (verified against the charge/discharge lifetime counters and live
+           readings); this sensor had it inverted. #}
+        {% set p = states('sensor.fox_invbatpower')|float(0) %}
+        {% if p > 0.2 %}
+          discharging
+        {% elif p < -0.2 %}
+          charging
+        {% else %}
+          idle
+        {% endif %}
+
+    # ----------------------------
+    # Amber pricing helpers
+    # ----------------------------
+    # Robust: use per_kwh attribute if available; otherwise fall back to state
+    - name: "Amber feed-in price (per kWh)"
+      unique_id: amber_feed_in_price_per_kwh
+      unit_of_measurement: "$/kWh"
+      state_class: measurement
+      state: >
+        {{ (state_attr('sensor.amber_feed_in_price', 'per_kwh')
+            | default(states('sensor.amber_feed_in_price'), true)) | float(0) }}
+
+    - name: "Amber Buy Price ($/kWh)"
+      unique_id: amber_buy_price_per_kwh
+      unit_of_measurement: "$/kWh"
+      state_class: measurement
+      state: "{{ states('sensor.amber_general_price') | float(0) }}"
+
+    # ----------------------------
+    # UniFi Protect ???????? template sensors
+    # ----------------------------
+    - name: Protect Linecross Log
+      state: "active"
+
+    # Friendly camera name from last camera MAC (no colons)
+    - name: Protect Camera Name
+      state: >
+        {% set raw = states('input_text.protect_last_camera_id') %}
+        {% set cam = raw | trim | upper | replace(':','') | replace('-','') %}
+        {% if cam == '' %}
+          No camera id set
+        {% else %}
+          {% set cams = state_attr('sensor.protect_camera_mac_map_file', 'cameras') or {} %}
+          {{ cams.get(cam, 'Unknown camera (' ~ cam ~ ')') }}
+        {% endif %}
+      attributes:
+        camera_id_raw: "{{ states('input_text.protect_last_camera_id') }}"
+        camera_id_norm: "{{ states('input_text.protect_last_camera_id') | trim | upper | replace(':','') | replace('-','') }}"
+
+    # ------------------------------------------------------------
+    # Electricity / appliance cost sensors (unchanged)
+    # ------------------------------------------------------------
+    - name: "Home Battery Level"
+      unit_of_measurement: "%"
+      device_class: battery
+      state: >
+        {% set s = states('sensor.fox_battery_soc') %}
+        {% if s in ['unknown','unavailable','none','None',''] %}
+          0
+        {% else %}
+          {{ s | float(0) | round(0) }}
+        {% endif %}
+
+    - name: "House Overnight Energy Avg (7d, clamped)"
+      unit_of_measurement: "kWh"
+      state: >
+        {% set v = states('sensor.house_overnight_energy_avg_7d') | float(0) %}
+        {{ [ [v, 5] | max, 18 ] | min | round(2) }}
+
+    - name: "Battery Overnight Reserve SoC"
+      unit_of_measurement: "%"
+      state: >
+        {% set cap = 40.32 %}
+        {% set overnight = states('sensor.house_overnight_energy_avg_7d_clamped') | float(6) %}
+        {% set dynamic_buffer = 3 + (overnight * 0.25) %}
+        {% set reserve_kwh = overnight + dynamic_buffer %}
+        {% set raw = (reserve_kwh / cap * 100) %}
+        {% set min_soc = 35 %}
+        {{ [ [ raw, min_soc ] | max, 100 ] | min | round(0) }}
+
+    - name: "Battery Import Cost Today (AUD)"
+      unique_id: battery_import_cost_today_aud
+      unit_of_measurement: "AUD"
+      device_class: monetary
+      state: >
+        {{ states('sensor.fox_grid_consumption_energy_today_cost') | float(0) }}
+
+    - name: "Battery Export Revenue Today (AUD)"
+      unique_id: battery_export_revenue_today_aud
+      unit_of_measurement: "AUD"
+      device_class: monetary
+      state: >
+        {{ states('sensor.fox_feed_in_energy_today_compensation') | float(0) }}
+
+    - name: "Battery Degradation Cost Today (AUD)"
+      unique_id: battery_degradation_cost_today_aud
+      unit_of_measurement: "AUD"
+      device_class: monetary
+      state: >
+        {# 2026-07-15: source switched from fox_battery_discharge_today to the
+           bias-corrected counter — the raw register overcounts discharge by
+           ~4.3 kWh/day (inverter self-consumption), inflating this cost.
+           Falls back to the raw register until the corrected meter has data. #}
+        {% set corr = states('sensor.fox_battery_discharge_today_corrected') %}
+        {% set kwh = (corr | float(0)) if corr not in ['unknown','unavailable','none','']
+                     else (states('sensor.fox_battery_discharge_today') | float(0)) %}
+        {{ kwh * (states('input_number.battery_friction_aud_per_kwh') | float(0)) }}
+
+    - name: "Battery ROI Today (AUD)"
+      unique_id: battery_roi_today_aud
+      unit_of_measurement: "AUD"
+      device_class: monetary
+      state: >
+        {{
+          (states('sensor.battery_export_revenue_today_aud') | float(0))
+          - (states('sensor.battery_import_cost_today_aud') | float(0))
+          - (states('sensor.battery_degradation_cost_today_aud') | float(0))
+        }}
+
+    - name: "Battery ROI Cumulative (AUD)"
+      unique_id: battery_roi_cumulative_sensor_aud
+      unit_of_measurement: "AUD"
+      device_class: monetary
+      state: >
+        {{ states('input_number.battery_roi_cumulative_aud') | float(0) }}
+
+    - name: "Battery Payback Remaining (AUD)"
+      unique_id: battery_payback_remaining_aud
+      unit_of_measurement: "AUD"
+      device_class: monetary
+      state: >
+        {% set system_cost = states('input_number.battery_system_cost_aud') %}
+        {% set cumulative = states('input_number.battery_roi_cumulative_aud') %}
+        {% if system_cost in ['unknown', 'unavailable'] or cumulative in ['unknown', 'unavailable'] %}
+          {{ 'unknown' }}
+        {% else %}
+          {{ (system_cost | float(0)) - (cumulative | float(0)) }}
+        {% endif %}
+
+    - name: Electricity Price Now
+      unique_id: electricity_price_now
+      unit_of_measurement: "AUD/kWh"
+      icon: mdi:currency-usd
+      state: "{{ states('sensor.amber_general_price') | float(0) }}"
+
+    - name: AC TV Room Cost Per Hour
+      unique_id: ac_tv_room_cost_per_hour
+      unit_of_measurement: "AUD/h"
+      icon: mdi:cash-clock
+      state: >
+        {% set p = states('sensor.power_ac_tv_room') | float(0) %}
+        {% set price = states('sensor.amber_general_price') | float(0) %}
+        {{ ((p / 1000) * price) | round(2) }}
+
+    - name: AC Master Bedroom Cost Per Hour
+      unique_id: ac_bedroom_master_cost_per_hour
+      unit_of_measurement: "AUD/h"
+      icon: mdi:cash-clock
+      state: >
+        {% set p = states('sensor.power_ac_bedroom_master') | float(0) %}
+        {% set price = states('sensor.amber_general_price') | float(0) %}
+        {{ ((p / 1000) * price) | round(2) }}
+
+    - name: AC Lucia Bedroom Cost Per Hour
+      unique_id: ac_bedroom_lucia_cost_per_hour
+      unit_of_measurement: "AUD/h"
+      icon: mdi:cash-clock
+      state: >
+        {% set p = states('sensor.power_ac_bedroom_lucia') | float(0) %}
+        {% set price = states('sensor.amber_general_price') | float(0) %}
+        {{ ((p / 1000) * price) | round(2) }}
+
+    - name: AC Living Room Cost Per Hour
+      unique_id: ac_livingroom_cost_per_hour
+      unit_of_measurement: "AUD/h"
+      icon: mdi:cash-clock
+      state: >
+        {% set p = states('sensor.power_ac_livingroom') | float(0) %}
+        {% set price = states('sensor.amber_general_price') | float(0) %}
+        {{ ((p / 1000) * price) | round(2) }}
+
+    - name: AC Office Cost Per Hour
+      unique_id: ac_office_cost_per_hour
+      unit_of_measurement: "AUD/h"
+      icon: mdi:cash-clock
+      state: >
+        {% set p = states('sensor.power_ac_office') | float(0) %}
+        {% set price = states('sensor.amber_general_price') | float(0) %}
+        {{ ((p / 1000) * price) | round(2) }}
+
+    - name: Laundry GPO Cost Per Hour
+      unique_id: laundry_gpo_cost_per_hour
+      unit_of_measurement: "AUD/h"
+      icon: mdi:washing-machine
+      state: >
+        {% set p = states('sensor.power_gpo_laundry') | float(0) %}
+        {% set price = states('sensor.amber_general_price') | float(0) %}
+        {{ ((p / 1000) * price) | round(2) }}
+
+    - name: Computer Rack Cost Per Hour
+      unique_id: computer_rack_cost_per_hour
+      unit_of_measurement: "AUD/h"
+      icon: mdi:server
+      state: >
+        {% set p = states('sensor.power_computer_rack') | float(0) %}
+        {% set price = states('sensor.amber_general_price') | float(0) %}
+        {{ ((p / 1000) * price) | round(2) }}
+
+    - name: Deck Lights Cost Per Hour
+      unique_id: deck_lights_cost_per_hour
+      unit_of_measurement: "AUD/h"
+      icon: mdi:string-lights
+      state: >
+        {% set p = states('sensor.power_sw_deck_lights') | float(0) %}
+        {% set price = states('sensor.amber_general_price') | float(0) %}
+        {{ ((p / 1000) * price) | round(2) }}
+
+    - name: Hot Water System Cost Per Hour
+      unique_id: hot_water_system_cost_per_hour
+      unit_of_measurement: "AUD/h"
+      icon: mdi:water-boiler
+      state: >
+        {% set p = states('sensor.shellyplus1pm_a0dd6c2a5b94_power') | float(0) %}
+        {% set price = states('sensor.amber_general_price') | float(0) %}
+        {{ ((p / 1000) * price) | round(2) }}
+
+    - name: Christmas Tree Cost Per Hour
+      unique_id: christmas_tree_cost_per_hour
+      unit_of_measurement: "AUD/h"
+      icon: mdi:pine-tree
+      state: >
+        {# Zigbee plug has no power metering: assume 8.5 W while on (Meross-measured, 2025 season) #}
+        {% set p = 8.5 if is_state('switch.christmastree', 'on') else 0 %}
+        {% set price = states('sensor.amber_general_price') | float(0) %}
+        {{ ((p / 1000) * price) | round(2) }}
+
+    - name: Total Live Appliance Cost Per Hour
+      unique_id: total_live_appliance_cost_per_hour
+      unit_of_measurement: "AUD/h"
+      icon: mdi:home-lightning-bolt
+      state: >
+        {% set price = states('sensor.amber_general_price') | float(0) %}
+        {% set powers = [
+          states('sensor.power_ac_tv_room') | float(0),
+          states('sensor.power_ac_bedroom_master') | float(0),
+          states('sensor.power_ac_bedroom_lucia') | float(0),
+          states('sensor.power_ac_livingroom') | float(0),
+          states('sensor.power_ac_office') | float(0),
+          states('sensor.power_gpo_laundry') | float(0),
+          states('sensor.power_computer_rack') | float(0),
+          states('sensor.shellyplus1pm_a0dd6c2a5b94_power') | float(0),
+          states('sensor.power_sw_deck_lights') | float(0),
+          (8.5 if is_state('switch.christmastree', 'on') else 0)
+        ] %}
+        {% set total_kw = (powers | sum) / 1000 %}
+        {{ (total_kw * price) | round(2) }}
+
+    # ------------------------------------------------------------
+    # Grid power + money flow (RELIABLE VERSION)
+    # Use FoxESS sensors directly:
+    #   sensor.fox_grid_consumption  (kW import)
+    #   sensor.fox_feed_in           (kW export)
+    # Prices:
+    #   sensor.amber_general_price   ($/kWh import)
+    #   sensor.amber_feed_in_price   ($/kWh export)
+    # ------------------------------------------------------------
+
+    - name: "Grid Import Power (kW)"
+      unique_id: grid_import_power_kw
+      unit_of_measurement: "kW"
+      device_class: power
+      state_class: measurement
+      state: "{{ states('sensor.fox_grid_consumption') | float(0) | round(3) }}"
+
+    - name: "Grid Export Power (kW)"
+      unique_id: grid_export_power_kw
+      unit_of_measurement: "kW"
+      device_class: power
+      state_class: measurement
+      state: "{{ states('sensor.fox_feed_in') | float(0) | round(3) }}"
+
+    - name: "Fox Grid Net Power"
+      unique_id: fox_grid_net_power
+      unit_of_measurement: "kW"
+      device_class: power
+      state_class: measurement
+      state: >
+        {{ (states('sensor.fox_grid_consumption')|float(0)) - (states('sensor.fox_feed_in')|float(0)) | round(3) }}
+
+
+    # ------------------------------------------------------------
+    # Fix the Energy Dashboard: home load (as you had it)
+    # ------------------------------------------------------------
+    - name: "Fox Home Load Power"
+      unique_id: fox_home_load_power
+      unit_of_measurement: "kW"
+      device_class: power
+      state_class: measurement
+      state: >
+        {% set pv = (states('sensor.fox_pv1_power')|float(0))
+                  + (states('sensor.fox_pv2_power')|float(0))
+                  + (states('sensor.fox_pv3_power')|float(0))
+                  + (states('sensor.fox_pv4_power')|float(0)) %}
+        {% set grid = states('sensor.fox_grid_net_power')|float(0) %}
+        {% set bat = states('sensor.fox_invbatpower')|float(0) %}
+        {{ max(pv + grid + bat, 0) }}
+
+    # ------------------------------------------------------------
+    # Apple TV media playback template sensor
+    # ------------------------------------------------------------
+    - name: Apple TV Playback Entry
+      unique_id: apple_tv_playback_entry
+      state: >
+        {% set app = state_attr('media_player.living_room_apple_tv', 'app_name') or 'Unknown app' %}
+        {% set title = state_attr('media_player.living_room_apple_tv', 'media_title') or 'Unknown title' %}
+        {% set type = state_attr('media_player.living_room_apple_tv', 'media_content_type') or 'unknown_type' %}
+        {{ app ~ " | " ~ title ~ " | " ~ type }}
+
+- binary_sensor:
+    - name: "Front Door Recent Activity (60s)"
+      unique_id: front_door_recent_activity_60s
+      state: "{{ is_state('binary_sensor.front_door_person_occupancy', 'on') }}"
+      delay_off:
+        seconds: 60
+
+    - name: "Front Driveway Recent Activity (60s)"
+      unique_id: front_driveway_recent_activity_60s
+      state: "{{ is_state('binary_sensor.front_driveway_person_occupancy', 'on') }}"
+      delay_off:
+        seconds: 60
+
+    - name: "Deck Recent Activity (60s)"
+      unique_id: deck_recent_activity_60s
+      state: "{{ is_state('binary_sensor.deck_person_occupancy', 'on') }}"
+      delay_off:
+        seconds: 60
+
+    - name: "Deck Stairs Recent Activity (60s)"
+      unique_id: deck_stairs_recent_activity_60s
+      state: "{{ is_state('binary_sensor.deck_stairs_person_occupancy', 'on') }}"
+      delay_off:
+        seconds: 60
+
+    - name: "Backyard Recent Activity (60s)"
+      unique_id: backyard_recent_activity_60s
+      state: "{{ is_state('binary_sensor.backyard_person_occupancy', 'on') }}"
+      delay_off:
+        seconds: 60
+
+    - name: "Cornford Side Recent Activity (60s)"
+      unique_id: cornford_recent_activity_60s
+      state: "{{ is_state('binary_sensor.cornford_side_person_occupancy', 'on') }}"
+      delay_off:
+        seconds: 60
+
+# ------------------------------------------------------------
+# Outdoor people-focused light presence sensors
+# Option A locked in 2026-06-06 - OR of two Frigate critical-zone
+# occupancy feeds along the deck/laundry approach corridor, with a
+# 2 min coast (delay_off) after last detection.
+# ------------------------------------------------------------
+- binary_sensor:
+    - name: "Laundry Door Light Presence"
+      unique_id: laundry_door_light_presence
+      device_class: occupancy
+      delay_off:
+        minutes: 2
+      state: >
+        {{ is_state('binary_sensor.deck_entry_critical_person_occupancy','on')
+           or is_state('binary_sensor.deck_stairs_entry_critical_person_occupancy','on') }}
+
+# ------------------------------------------------------------
+# Laundry appliance classifier -- observer only
+#
+# Reads the combined laundry GPO.  It deliberately does not feed the existing
+# UI-managed EV interlock.  The confirmed 30 C everyday-wash trace on
+# 2026-09-24 has brief ~2 kW heater bursts followed by choppy 100--800 W
+# motor/pump load; dryer runs are sustained >= 1.5 kW.
+# ------------------------------------------------------------
+- binary_sensor:
+    - name: Laundry Dryer Running
+      unique_id: laundry_dryer_running
+      device_class: running
+      icon: mdi:tumble-dryer
+      availability: >
+        {{ states('sensor.power_gpo_laundry') not in ['unknown', 'unavailable', 'none'] }}
+      state: >
+        {{ states('sensor.power_gpo_laundry') | float(0) >= 1500 }}
+      # A washer heater can briefly exceed 1.5 kW; a dryer sustains heat.
+      delay_on:
+        minutes: 8
+      # Retain the dryer state through its thermostat/motor valleys.
+      delay_off:
+        minutes: 10
+
+    - name: Laundry Washer Activity
+      unique_id: laundry_washer_activity
+      device_class: running
+      icon: mdi:washing-machine
+      availability: >
+        {{ states('sensor.power_gpo_laundry') not in ['unknown', 'unavailable', 'none'] }}
+      state: >
+        {% set power = states('sensor.power_gpo_laundry') | float(0) %}
+        {{ power >= 100 and power < 1000 }}
+      # The off delay bridges pauses between drum and pump activity.
+      delay_on:
+        minutes: 2
+      delay_off:
+        minutes: 10
+
+    - name: Laundry Both Heating
+      unique_id: laundry_both_heating
+      device_class: running
+      icon: mdi:home-lightning-bolt
+      availability: >
+        {{ states('sensor.power_gpo_laundry') not in ['unknown', 'unavailable', 'none'] }}
+      state: >
+        {{ states('sensor.power_gpo_laundry') | float(0) >= 3000 }}
+      # The observed 3.874 kW peak is consistent with both appliances heating.
+      delay_on:
+        seconds: 30
+      delay_off:
+        minutes: 2
+
+- sensor:
+    - name: Laundry Appliance State
+      unique_id: laundry_appliance_state
+      icon: mdi:washing-machine
+      state: >
+        {% if is_state('binary_sensor.laundry_both_heating', 'on') %}
+          Both heating
+        {% elif is_state('binary_sensor.laundry_dryer_running', 'on') %}
+          Dryer
+        {% elif is_state('binary_sensor.laundry_washer_activity', 'on') %}
+          Washing machine
+        {% else %}
+          Idle
+        {% endif %}
+      attributes:
+        power_w: "{{ states('sensor.power_gpo_laundry') | float(0) | round(1) }}"
+        dryer_signal: >
+          Sustained >= 1500 W for 8 min; held for 10 min after the high-power phase.
+        washer_signal: >
+          100--1000 W choppy activity for 2 min; held for 10 min between bursts.
+        both_signal: >
+          >= 3000 W for 30 seconds. This is high-confidence simultaneous heating only.
+        limitation: >
+          One combined GPO cannot identify a washer running quietly while a dryer is active.
+
+    - name: Laundry Classification Confidence
+      unique_id: laundry_classification_confidence
+      unit_of_measurement: "%"
+      icon: mdi:chart-bell-curve-cumulative
+      availability: >
+        {{ states('sensor.power_gpo_laundry') not in ['unknown', 'unavailable', 'none'] }}
+      state: >
+        {% set power = states('sensor.power_gpo_laundry') | float(0) %}
+        {% set dryer = is_state('binary_sensor.laundry_dryer_running', 'on') %}
+        {% set washer = is_state('binary_sensor.laundry_washer_activity', 'on') %}
+        {% set both = is_state('binary_sensor.laundry_both_heating', 'on') %}
+        {% set signals_ready =
+             states('binary_sensor.laundry_dryer_running') in ['on', 'off'] and
+             states('binary_sensor.laundry_washer_activity') in ['on', 'off'] and
+             states('binary_sensor.laundry_both_heating') in ['on', 'off'] %}
+        {% if both %}100
+        {% elif dryer %}90
+        {% elif washer %}70
+        {% elif power < 100 and signals_ready %}100
+        {% elif power >= 3000 %}85
+        {% elif power >= 1500 %}45
+        {% elif power >= 100 and power < 1000 %}50
+        {% elif power < 100 %}40
+        {% else %}20
+        {% endif %}
+      attributes:
+        candidate: >
+          {% set power = states('sensor.power_gpo_laundry') | float(0) %}
+          {% set signals_ready =
+               states('binary_sensor.laundry_dryer_running') in ['on', 'off'] and
+               states('binary_sensor.laundry_washer_activity') in ['on', 'off'] and
+               states('binary_sensor.laundry_both_heating') in ['on', 'off'] %}
+          {% if is_state('binary_sensor.laundry_both_heating', 'on') %}Both heating
+          {% elif is_state('binary_sensor.laundry_dryer_running', 'on') %}Dryer
+          {% elif is_state('binary_sensor.laundry_washer_activity', 'on') %}Washing machine
+          {% elif power < 100 and signals_ready %}Idle
+          {% elif power >= 3000 %}Both heating (pending confirmation)
+          {% elif power >= 1500 %}Dryer (pending confirmation)
+          {% elif power >= 100 and power < 1000 %}Washing machine (pending confirmation)
+          {% elif power < 100 %}Initialising
+          {% else %}Unclassified active load
+          {% endif %}
+        power_w: "{{ states('sensor.power_gpo_laundry') | float(0) | round(1) }}"
+        dryer_score: >
+          {% if is_state('binary_sensor.laundry_dryer_running', 'on') %}90
+          {% elif states('sensor.power_gpo_laundry') | float(0) >= 1500 %}45
+          {% else %}0{% endif %}
+        washer_score: >
+          {% set power = states('sensor.power_gpo_laundry') | float(0) %}
+          {% if is_state('binary_sensor.laundry_washer_activity', 'on') %}70
+          {% elif power >= 100 and power < 1000 %}50
+          {% else %}0{% endif %}
+        both_score: >
+          {% if is_state('binary_sensor.laundry_both_heating', 'on') %}100
+          {% elif states('sensor.power_gpo_laundry') | float(0) >= 3000 %}85
+          {% else %}0{% endif %}
+        reason: >
+          Confidence measures the candidate above, not absolute appliance identity.
+          It is deliberately lower for washer activity because dryer cool-down can overlap it.

@@ -1,0 +1,110 @@
+# /config/packages/presence_icloud3_health.yaml
+# -----------------------------------------------------------------------------
+# iCloud3 presence-source health (Azure Boards User Story #470)
+# -----------------------------------------------------------------------------
+# Why:
+#   iCloud3 (custom_components/icloud3) owns device_tracker.amy_iphone_17, which
+#   feeds person.amy and the Alarmo presence-confidence layer. When its Apple
+#   session needs re-authentication (seen after a Core restart on 2026-11-14),
+#   iCloud3 falls back to stale Companion-app data and presence silently
+#   freezes. Alarmo then holds its current mode (fail-safe) but can never
+#   raise Home to Away.
+#
+# What:
+#   Notification only. No actuator, Alarmo, or device action.
+#   - binary_sensor.icloud3_authentication_needed mirrors the iCloud3 alert.
+#   - One time-sensitive push to Rich plus a persistent notification when it
+#     turns on (including an "on" state restored at start-up), a reminder at
+#     most every 6 hours while it stays on, and automatic clearing.
+#   Messages never include the alert text, because it contains the Apple
+#   account identifier.
+#
+# Rollback: delete this file and reload automations and template entities.
+# -----------------------------------------------------------------------------
+
+presence_icloud3_health:
+  template:
+    - binary_sensor:
+        - name: "iCloud3 Authentication Needed"
+          unique_id: icloud3_authentication_needed
+          device_class: problem
+          icon: mdi:apple-icloud
+          # Short delay so a transient alert during start-up does not page.
+          delay_on:
+            minutes: 1
+          availability: "{{ has_value('sensor.icloud3_alerts') }}"
+          state: >-
+            {{ states('sensor.icloud3_alerts') | lower
+               is search('authenticat|verification code|two-factor|2fa') }}
+
+  automation:
+    - id: icloud3_authentication_needed_alert
+      alias: "Presence - iCloud3 needs Apple re-authentication"
+      description: >-
+        Notifies Rich when iCloud3 loses its Apple session, because Amy's
+        presence (and the Alarmo presence-confidence layer) goes stale until
+        the account is re-authenticated. Clears itself when resolved.
+      mode: queued
+      max: 3
+      triggers:
+        - trigger: state
+          entity_id: binary_sensor.icloud3_authentication_needed
+          to: "on"
+          id: raised
+        # Reminder while unresolved; the condition below enforces 6 hours.
+        - trigger: time_pattern
+          hours: "/6"
+          id: reminder
+        - trigger: state
+          entity_id: binary_sensor.icloud3_authentication_needed
+          from: "on"
+          to: "off"
+          id: cleared
+      actions:
+        - choose:
+            - conditions:
+                - condition: trigger
+                  id: raised
+              sequence: &notify
+                - action: notify.mobile_app_iphone17pro
+                  data:
+                    title: iCloud3 needs Apple sign-in
+                    message: >-
+                      Amy's presence is stale and Alarmo cannot switch to Away
+                      until you re-authenticate: Settings → Devices & Services →
+                      iCloud3 → Configure → Apple account.
+                    data:
+                      tag: icloud3_authentication_needed
+                      push:
+                        interruption-level: time-sensitive
+                - action: persistent_notification.create
+                  data:
+                    notification_id: icloud3_authentication_needed
+                    title: iCloud3 needs Apple sign-in
+                    message: >-
+                      iCloud3 has lost its Apple session, so
+                      `device_tracker.amy_iphone_17` and `person.amy` are stale.
+                      Alarmo presence will hold its current mode. Re-authenticate
+                      in Settings → Devices & Services → iCloud3 → Configure →
+                      Apple account.
+            - conditions:
+                - condition: trigger
+                  id: reminder
+                - condition: state
+                  entity_id: binary_sensor.icloud3_authentication_needed
+                  state: "on"
+                  for:
+                    hours: 6
+              sequence: *notify
+            - conditions:
+                - condition: trigger
+                  id: cleared
+              sequence:
+                - action: persistent_notification.dismiss
+                  data:
+                    notification_id: icloud3_authentication_needed
+                - action: notify.mobile_app_iphone17pro
+                  data:
+                    message: clear_notification
+                    data:
+                      tag: icloud3_authentication_needed

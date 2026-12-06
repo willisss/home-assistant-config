@@ -1,0 +1,1390 @@
+# Brain4 Economics Package
+#
+# Phase 1 of the full spec (Commit B + B.1) deployment.
+# This file ADDS the missing economic-intelligence layer described in
+# docs/brain4-ha-implementation-spec.md but never deployed:
+#
+#   - Cost basis tracker  (running $/kWh of stored battery energy)
+#   - Required-profitable-sell-price gate
+#   - Ranked buy / ranked sell timestamp-matched windows
+#   - Solar spill recommendation
+#   - Replacement-risk gating (forward-looking)
+#   - Dynamic SoC floor and sell floor
+#
+# All sensors are PURELY ADDITIVE: nothing in this file changes the live
+# Brain4 Decision/Reason logic. The Decision/Reason templates in
+# brain4_shadow.yaml continue to drive actuation. Phase 2 swaps those
+# templates over to the full B.1 logic (separate commit, separate edit).
+#
+# Cost-basis seed values (2026-06-04 11:55 AEST) carried forward from v2:
+#   stored_cost_total       = 2.08    (from input_number.solar_brain_battery_stored_cost_total â†’ input_number.brain4_stored_cost_total)
+#   costed_energy_kwh       = 12.283  (from input_number.solar_brain_battery_costed_energy_kwh â†’ input_number.brain4_costed_energy_kwh)
+#   last_charge_total_kwh   = 2422.4  (input_number.brain4_last_battery_charge_total_kwh â€” spec L520, P3 rename)
+#   last_discharge_total    = 2979.3  (input_number.brain4_last_battery_discharge_total_kwh â€” spec L531, P3 rename)
+# Implied initial cost basis:  2.08 / 12.283 = $0.169 / kWh
+#
+# Round-trip efficiency 0.88 carried forward from input_number.arb_round_trip_efficiency
+# â†’ input_number.brain4_round_trip_efficiency.
+#
+# â”€â”€â”€ V4 HELPER REFERENCE â”€â”€â”€
+# All helpers used by Brain4 are prefixed `brain4_*`. Legacy v2 helpers
+# (arb_*, solar_brain_*) are NO LONGER referenced in code â€” they remain
+# in HA only as inert artefacts of the retired v2 controller. The Brain4
+# packages reference these helpers by their canonical v4 names; see
+# docs/brain_v4/OPERATING_RUNBOOK.md for the full helper-reference table
+# (purpose, default, tunable range, packages that read it).
+#
+# Helpers DEFINED in this package (Brain4 economics layer):
+#   input_boolean:
+#     brain4_cost_basis_valid                  â€” anchor-validity flag
+#     brain4_cost_basis_reanchor_request       â€” operator one-shot re-anchor flag (#17)
+#   input_datetime:
+#     brain4_last_cost_basis_update            â€” audit timestamp
+#   input_number:
+#     brain4_stored_cost_total                 â€” running $ in stored battery energy
+#     brain4_costed_energy_kwh                 â€” running kWh whose cost basis is tracked
+#     brain4_last_battery_charge_total_kwh     â€” last seen FoxESS charge total (delta source)
+#     brain4_last_battery_discharge_total_kwh  â€” last seen FoxESS discharge total (delta source)
+#     brain4_round_trip_efficiency             â€” effective RTE for break-even calc
+#     brain4_min_profitable_spread             â€” sell-must-beat-buy headroom
+#     brain4_replacement_margin                â€” forward-replacement gate margin
+#     brain4_replacement_lookback_hours        â€” window for sensor.brain4_import_price_avg (re-anchor)
+#     brain4_min_price_delta                   â€” anti-chatter price-tick threshold
+#     brain4_battery_friction_aud_per_kwh      â€” per-kWh degradation/cycling cost
+#     brain4_rank_buy_slots                    â€” size of ranked buy window
+#     brain4_rank_sell_slots                   â€” size of ranked sell window
+#     brain4_sell_soft_limit                   â€” floor on eligible sell slots
+#     brain4_solar_spill_soc                   â€” SoC threshold for spill
+#     brain4_solar_spill_min_export_price      â€” min export price to spill at
+#     brain4_data_max_age_min                  â€” fast-source freshness window
+#     brain4_forecast_max_age_min              â€” slow-source freshness window
+#     brain4_sell_buffer_soc                   â€” SoC headroom above floor for sell
+#     brain4_max_charge_delta_kwh              â€” plausibility cap on per-tick charge delta (#18)
+#     brain4_hot_water_default_kwh             â€” fallback when hot-water forecast missing
+#     brain4_house_load_default_kw             â€” fallback when rolling load sensor missing
+#   sensor (statistics platform):
+#     brain4_import_price_avg                  â€” rolling-mean import price (re-anchor source, A.1.7)
+
+
+brain4_economics:
+
+  input_boolean:
+    brain4_cost_basis_valid:
+      name: "Brain4 Cost Basis Valid"
+      icon: mdi:check-decagram
+      initial: true
+    # Operator flag (#17 / A.1.7): set on to force the cost-basis tracker to
+    # re-anchor on its next tick. The tracker turns this off automatically
+    # after re-anchoring, so it is one-shot.
+    brain4_cost_basis_reanchor_request:
+      name: "Brain4 Cost Basis Reanchor Request"
+      icon: mdi:refresh-circle
+      initial: false
+
+  input_datetime:
+    brain4_last_cost_basis_update:
+      name: "Brain4 Last Cost Basis Update"
+      has_date: true
+      has_time: true
+
+  input_number:
+    # â”€â”€â”€ Cost basis state (running counters; updated by automation) â”€â”€â”€
+    brain4_stored_cost_total:
+      name: "Brain4 Stored Cost Total"
+      min: 0
+      max: 100
+      step: 0.001
+      initial: 2.08
+      unit_of_measurement: "$"
+      mode: box
+      icon: mdi:currency-usd
+    brain4_costed_energy_kwh:
+      name: "Brain4 Costed Energy kWh"
+      min: 0
+      max: 100
+      step: 0.001
+      initial: 12.283
+      unit_of_measurement: "kWh"
+      mode: box
+      icon: mdi:battery
+    brain4_last_battery_charge_total_kwh:
+      name: "Brain4 Last Battery Charge Total kWh"
+      min: 0
+      max: 1000000
+      step: 0.001
+      initial: 2422.4
+      unit_of_measurement: "kWh"
+      mode: box
+    brain4_last_battery_discharge_total_kwh:
+      name: "Brain4 Last Battery Discharge Total kWh"
+      min: 0
+      max: 1000000
+      step: 0.001
+      initial: 2979.3
+      unit_of_measurement: "kWh"
+      mode: box
+    # Patch 2026-07-15 (fox-counter-fix): last battery energy (SoC x capacity)
+    # seen by the cost-basis tracker. The FoxESS charge/discharge lifetime
+    # registers carry a ~4.3 kWh/day constant bias (discharge overcounted —
+    # consistent with inverter self-consumption metered as battery discharge;
+    # recorder-verified 2026-07-05..15: SoC-balance error is flat vs PV).
+    # Tracking SoC-derived energy instead makes costed_energy follow the
+    # battery by construction, eliminating the drift that forced re-anchors.
+    brain4_last_soc_kwh:
+      name: "Brain4 Last SoC kWh"
+      min: 0
+      max: 100
+      step: 0.001
+      initial: 0
+      unit_of_measurement: "kWh"
+      mode: box
+      icon: mdi:battery-sync
+
+    # â”€â”€â”€ Cost basis tuning â”€â”€â”€
+    brain4_round_trip_efficiency:
+      name: "Brain4 Round Trip Efficiency"
+      min: 0.5
+      max: 1.0
+      step: 0.01
+      initial: 0.88
+      mode: box
+    brain4_min_profitable_spread:
+      name: "Brain4 Min Profitable Spread"
+      min: 0
+      max: 0.50
+      step: 0.001
+      initial: 0.03
+      unit_of_measurement: "$/kWh"
+      mode: box
+    brain4_replacement_margin:
+      name: "Brain4 Replacement Margin"
+      min: 0
+      max: 0.50
+      step: 0.001
+      initial: 0.05
+      unit_of_measurement: "$/kWh"
+      mode: box
+
+    # Hard CAP on how far out Expected Replacement Price will look. A backstop,
+    # not the normal control: the window is anchored to the refill point and is
+    # only clamped by this when no refill is forecast within reach (then the
+    # window falls off the end of the forecast and the sensor takes its safe
+    # fallback). Deliberately no `initial:` -- see the note below.
+    brain4_replacement_horizon_hours:
+      name: "Brain4 Replacement Horizon Cap Hours"
+      min: 1
+      max: 48
+      step: 1
+      unit_of_measurement: "h"
+      mode: box
+      icon: mdi:clock-fast
+
+    # HOW LONG A REFILL TAKES -- not a search window. Expected Replacement Price
+    # averages the slots in [refill, refill + this]. Sized to the physical
+    # refill: floor ~42% -> ~98% on a 40.32 kWh pack is ~22.6 kWh at ~9 kW,
+    # i.e. ~2.5h, hence 3. Raising it past ~4h lets the window reach beyond the
+    # refill into troughs the battery cannot survive long enough to use; that
+    # understates replacement and makes the sell bar NON-MONOTONIC in buy_limit.
+    # Read the long note on that sensor before changing this.
+    #
+    # NO `initial:` on either helper, deliberately: `initial:` re-applies on
+    # every HA restart and silently discards hand-tuning (this bit us on
+    # 2026-07-17 when it wiped friction and the anchor haircut). Values are set
+    # once via the API and then persist through restore_state. If they are ever
+    # lost, both fall back to their `min:`, which shortens the refill window and
+    # raises the sell bar -- i.e. the failure direction is "refuses to sell",
+    # not "sells at a loss".
+    brain4_replacement_refill_window_hours:
+      name: "Brain4 Replacement Refill Window Hours"
+      min: 1
+      max: 12
+      step: 1
+      unit_of_measurement: "h"
+      mode: box
+      icon: mdi:clock-end
+
+    # Window of past import prices used when re-anchoring cost basis (A.1.7).
+    # Backed by sensor.brain4_import_price_avg (statistics sensor below).
+    # NOTE: HA `statistics` `max_age` is set statically on that sensor; if
+    # you change this helper, also adjust max_age there.
+    brain4_replacement_lookback_hours:
+      name: "Brain4 Replacement Lookback Hours"
+      min: 1
+      max: 72
+      step: 1
+      initial: 24
+      unit_of_measurement: "h"
+      mode: box
+
+    # Anti-chatter (#24): ignore price ticks smaller than this for
+    # mode-change purposes. Reserved for future Decision/apply consumption.
+    brain4_min_price_delta:
+      name: "Brain4 Min Price Delta to Reconsider"
+      min: 0
+      max: 0.20
+      step: 0.005
+      initial: 0.01
+      unit_of_measurement: "$/kWh"
+      mode: box
+
+    # Patch 2026-07-14 (fork-fix): ceiling applied to the re-anchor default
+    # basis. The battery is predominantly solar-charged (marginal cost ≈
+    # forgone feed-in, 3-8c), but every re-anchor was stamping the WHOLE
+    # battery at min(recent, 7-day) AVERAGE IMPORT price (~15c). Because the
+    # FoxESS charge/discharge counters disagree by ~23%, costed-energy drift
+    # exceeds the 12 kWh re-anchor threshold within days, so this mispricing
+    # happened constantly (recorder shows $1+ anchor jumps on 12 of the last
+    # 28 days) and pushed the sell bar to ~21.75c — blocking all but 8 hours
+    # of exports in 5.5 months. Steady-state accrual between anchors remains
+    # source-aware (solar kWh at feed-in, grid kWh at import price).
+    brain4_anchor_basis_cap:
+      name: "Brain4 Anchor Basis Cap (AUD/kWh)"
+      min: 0
+      max: 1
+      step: 0.005
+      initial: 0.08
+      unit_of_measurement: "$/kWh"
+      mode: box
+      icon: mdi:anchor
+
+    # V4 sibling of the (legacy) input_number.battery_friction_aud_per_kwh.
+    # 2026-07-15: tuned 0.00 -> 0.03 so round-trip degradation cost is reflected
+    # in the sell break-even (at 0 every marginal trade looks free).
+    # NOTE: `initial:` DISABLES state restoration in HA — the 2026-07-15 21:45
+    # restart silently reverted this to 0.0 (which also made
+    # sensor.battery_degradation_cost_today_aud read 0). The initial IS the
+    # effective value after any restart, so it must equal the intended setting.
+    brain4_battery_friction_aud_per_kwh:
+      name: "Brain4 Battery Friction (AUD/kWh)"
+      min: 0
+      max: 1
+      step: 0.001
+      initial: 0.03
+      unit_of_measurement: "$/kWh"
+      mode: box
+      icon: mdi:battery-minus-outline
+
+    # â”€â”€â”€ Ranked window sizing â”€â”€â”€
+    brain4_rank_buy_slots:
+      name: "Brain4 Rank Buy Slots"
+      min: 1
+      max: 24
+      step: 1
+      initial: 6
+      mode: box
+    brain4_rank_sell_slots:
+      name: "Brain4 Rank Sell Slots"
+      min: 1
+      max: 24
+      step: 1
+      initial: 6
+      mode: box
+    brain4_sell_soft_limit:
+      name: "Brain4 Sell Soft Limit"
+      min: -1
+      max: 2
+      step: 0.001
+      initial: 0.15
+      unit_of_measurement: "$/kWh"
+      mode: box
+
+    # â”€â”€â”€ Solar spill thresholds â”€â”€â”€
+    brain4_solar_spill_soc:
+      name: "Brain4 Solar Spill SoC"
+      min: 50
+      max: 100
+      step: 1
+      initial: 95
+      unit_of_measurement: "%"
+      mode: slider
+    brain4_solar_spill_min_export_price:
+      name: "Brain4 Solar Spill Min Export Price"
+      min: -1
+      max: 1
+      step: 0.001
+      initial: 0.0
+      unit_of_measurement: "$/kWh"
+      mode: box
+
+    # â”€â”€â”€ Data freshness thresholds â”€â”€â”€
+    brain4_data_max_age_min:
+      name: "Brain4 Data Max Age (Fast)"
+      min: 1
+      max: 60
+      step: 1
+      initial: 15
+      unit_of_measurement: "min"
+      mode: box
+    brain4_forecast_max_age_min:
+      name: "Brain4 Forecast Max Age (Slow)"
+      min: 30
+      max: 720
+      step: 5
+      initial: 180
+      unit_of_measurement: "min"
+      mode: box
+
+    # â”€â”€â”€ Sell floor buffering â”€â”€â”€
+    brain4_sell_buffer_soc:
+      name: "Brain4 Sell Buffer SoC"
+      min: 0
+      max: 30
+      step: 1
+      initial: 10
+      unit_of_measurement: "%"
+      mode: slider
+
+    # â”€â”€â”€ Fallbacks & plausibility caps (P3, spec L267/L279/L302) â”€â”€â”€
+    # Used when forecast/load sources are unavailable, and to gate
+    # implausibly large counter deltas (treated as resets, #18).
+    brain4_hot_water_default_kwh:
+      name: "Brain4 Hot Water Default kWh"
+      min: 0
+      max: 15
+      step: 0.1
+      initial: 4.0
+      unit_of_measurement: "kWh"
+      mode: box
+      icon: mdi:water-boiler
+    brain4_house_load_default_kw:
+      name: "Brain4 House Load Fallback kW"
+      min: 0
+      max: 5
+      step: 0.05
+      initial: 0.6
+      unit_of_measurement: "kW"
+      mode: box
+      icon: mdi:home-lightning-bolt
+    brain4_max_charge_delta_kwh:
+      name: "Brain4 Max Plausible 5-min Charge Delta kWh"
+      min: 0.5
+      max: 20
+      step: 0.1
+      initial: 5.0
+      unit_of_measurement: "kWh"
+      mode: box
+      icon: mdi:battery-alert
+
+  # â”€â”€â”€ STATISTICS SENSOR (A.1.7) â”€â”€â”€
+  # Rolling-mean import price across the re-anchor lookback window. Used by
+  # the cost-basis tracker when anchoring, so the anchor reflects realistic
+  # recent buy cost rather than the spot tick that triggered the anchor.
+  # NOTE: max_age must be a static duration; if input_number.brain4_replacement_lookback_hours
+  # is changed, update the hours value below to match.
+  sensor:
+    - platform: statistics
+      name: "Brain4 Import Price Avg"
+      unique_id: brain4_import_price_avg
+      entity_id: sensor.amber_general_price
+      state_characteristic: mean
+      max_age:
+        hours: 24
+      sampling_size: 600
+
+  template:
+    - sensor:
+        # â”€â”€â”€ COST BASIS â”€â”€â”€
+        - name: "Brain4 Cost Basis Per kWh"
+          unique_id: brain4_cost_basis_per_kwh
+          unit_of_measurement: "$/kWh"
+          # Patch 2026-07-17c: the no-data branch returned 0, which does not mean
+          # "unknown" -- downstream it means "the energy in my battery was free",
+          # the most permissive value there is. It fed straight into
+          # effective_sell_break_even (0/rte + 0.03) and dropped the sell bar to
+          # 6c. Return a high sentinel instead so the same ignorance fails
+          # CLOSED. 999 cannot be mistaken for a real basis, and every consumer
+          # is checked below.
+          #   effective_sell_break_even -> ~1135 -> no sell (intended)
+          #   brain4_ledger.yaml seed    -> clamped there to a sane basis
+          #   brain4_reason (display)    -> shows 999, reads as "no basis"
+          # Nothing on the BUY path reads cost basis, so buying is unaffected.
+          state: >
+            {% set cost = states('input_number.brain4_stored_cost_total') | float(0) %}
+            {% set kwh = states('input_number.brain4_costed_energy_kwh') | float(0) %}
+            {{ (cost / kwh) | round(4) if kwh > 0.1 else 999 }}
+
+        - name: "Brain4 Effective Sell Break Even"
+          unique_id: brain4_effective_sell_break_even
+          unit_of_measurement: "$/kWh"
+          state: >
+            {% set cb = states('sensor.brain4_cost_basis_per_kwh') | float(0) %}
+            {% set eff = states('input_number.brain4_round_trip_efficiency') | float(0.90) %}
+            {% set friction = states('input_number.brain4_battery_friction_aud_per_kwh') | float(0) %}
+            {{ ((cb / eff) + friction) | round(4) }}
+
+        - name: "Brain4 Required Profitable Sell Price"
+          unique_id: brain4_required_profitable_sell_price
+          unit_of_measurement: "$/kWh"
+          state: >
+            {% set be = states('sensor.brain4_effective_sell_break_even') | float(0) %}
+            {% set spread = states('input_number.brain4_min_profitable_spread') | float(0.03) %}
+            {{ (be + spread) | round(4) }}
+
+        # ─── RANKED BUY / SELL WINDOWS (interval-matched, Commit B; repaired 2026-11-14) ───
+        # Each sensor ranks eligible Amber intervals by price (buy: <= buy_limit,
+        # ascending; sell: >= sell_soft_limit, descending) and fills a duration budget
+        # of rank_*_slots x 30 minutes. The CURRENT delivery interval comes from the
+        # live price sensor's start_time/end_time and is "in" the window iff it is
+        # among the selected intervals. Prior to 2026-11-14 the match used nem_date
+        # (the interval END) as the interval START, and only looked at the forecast
+        # list, which never contains the current interval -- so in_buy_window and
+        # in_sell_window had never been true (Task 480 / Feature 478).
+        - name: "Brain4 Ranked Buy Window"
+          unique_id: brain4_ranked_buy_window
+          state: >
+            {% set fc = state_attr('sensor.amber_general_forecast', 'forecasts') or [] %}
+            {% set nowt = now() %}
+            {% set limit = states('input_number.brain4_buy_limit') | float(0.20) %}
+            {% set budget_min = (states('input_number.brain4_rank_buy_slots') | int(6)) * 30 %}
+            {# Candidates are the CURRENT delivery interval (from the live price sensor,
+               which the forecast list never contains) plus every forecast interval that
+               has not ended. start_time/end_time bound each interval; Amber's nem_date is
+               the interval END and must not be used as its start (defect fixed 2026-11-14). #}
+            {% set cand = namespace(items=[]) %}
+            {% set cur_s = as_datetime(state_attr('sensor.amber_general_price', 'start_time')) %}
+            {% set cur_e = as_datetime(state_attr('sensor.amber_general_price', 'end_time')) %}
+            {% set cur_p = states('sensor.amber_general_price') | float(999) %}
+            {% if cur_s and cur_e and cur_e > nowt and cur_p <= limit %}
+              {% set cand.items = cand.items + [{'s': cur_s, 'e': cur_e, 'd': state_attr('sensor.amber_general_price', 'duration') | int(30), 'p': cur_p, 'cur': true}] %}
+            {% endif %}
+            {% for f in fc %}
+              {% set s = as_datetime(f.start_time | default(none)) %}
+              {% set e = as_datetime(f.end_time | default(none)) %}
+              {% set p = f.per_kwh | float(999) %}
+              {% if s and e and e > nowt and s > nowt and p <= limit %}
+                {% set cand.items = cand.items + [{'s': s, 'e': e, 'd': f.duration | default(30) | int(30), 'p': p, 'cur': false}] %}
+              {% endif %}
+            {% endfor %}
+            {# Rank by price and take intervals until the duration budget (N x 30 min) is
+               used, so six 5-minute intervals are no longer treated as three hours. #}
+            {% set ns = namespace(top=[], used=0) %}
+            {% for i in cand.items | sort(attribute='p') %}
+              {% if ns.used + i.d <= budget_min %}
+                {% set ns.top = ns.top + [i] %}{% set ns.used = ns.used + i.d %}
+              {% endif %}
+            {% endfor %}
+            {{ ns.top | length }} slots
+          attributes:
+            slots: >
+              {% set fc = state_attr('sensor.amber_general_forecast', 'forecasts') or [] %}
+              {% set nowt = now() %}
+              {% set limit = states('input_number.brain4_buy_limit') | float(0.20) %}
+              {% set budget_min = (states('input_number.brain4_rank_buy_slots') | int(6)) * 30 %}
+              {# Candidates are the CURRENT delivery interval (from the live price sensor,
+                 which the forecast list never contains) plus every forecast interval that
+                 has not ended. start_time/end_time bound each interval; Amber's nem_date is
+                 the interval END and must not be used as its start (defect fixed 2026-11-14). #}
+              {% set cand = namespace(items=[]) %}
+              {% set cur_s = as_datetime(state_attr('sensor.amber_general_price', 'start_time')) %}
+              {% set cur_e = as_datetime(state_attr('sensor.amber_general_price', 'end_time')) %}
+              {% set cur_p = states('sensor.amber_general_price') | float(999) %}
+              {% if cur_s and cur_e and cur_e > nowt and cur_p <= limit %}
+                {% set cand.items = cand.items + [{'s': cur_s, 'e': cur_e, 'd': state_attr('sensor.amber_general_price', 'duration') | int(30), 'p': cur_p, 'cur': true}] %}
+              {% endif %}
+              {% for f in fc %}
+                {% set s = as_datetime(f.start_time | default(none)) %}
+                {% set e = as_datetime(f.end_time | default(none)) %}
+                {% set p = f.per_kwh | float(999) %}
+                {% if s and e and e > nowt and s > nowt and p <= limit %}
+                  {% set cand.items = cand.items + [{'s': s, 'e': e, 'd': f.duration | default(30) | int(30), 'p': p, 'cur': false}] %}
+                {% endif %}
+              {% endfor %}
+              {# Rank by price and take intervals until the duration budget (N x 30 min) is
+                 used, so six 5-minute intervals are no longer treated as three hours. #}
+              {% set ns = namespace(top=[], used=0) %}
+              {% for i in cand.items | sort(attribute='p') %}
+                {% if ns.used + i.d <= budget_min %}
+                  {% set ns.top = ns.top + [i] %}{% set ns.used = ns.used + i.d %}
+                {% endif %}
+              {% endfor %}
+              {% set out = namespace(items=[]) %}{% for i in ns.top %}{% set out.items = out.items + [{'time': i.s.isoformat(), 'end': i.e.isoformat(), 'minutes': i.d, 'price': i.p | round(4), 'current': i.cur}] %}{% endfor %}{{ out.items }}
+            cheapest_price: >
+              {% set fc = state_attr('sensor.amber_general_forecast', 'forecasts') or [] %}
+              {% set nowt = now() %}
+              {% set limit = states('input_number.brain4_buy_limit') | float(0.20) %}
+              {% set budget_min = (states('input_number.brain4_rank_buy_slots') | int(6)) * 30 %}
+              {# Candidates are the CURRENT delivery interval (from the live price sensor,
+                 which the forecast list never contains) plus every forecast interval that
+                 has not ended. start_time/end_time bound each interval; Amber's nem_date is
+                 the interval END and must not be used as its start (defect fixed 2026-11-14). #}
+              {% set cand = namespace(items=[]) %}
+              {% set cur_s = as_datetime(state_attr('sensor.amber_general_price', 'start_time')) %}
+              {% set cur_e = as_datetime(state_attr('sensor.amber_general_price', 'end_time')) %}
+              {% set cur_p = states('sensor.amber_general_price') | float(999) %}
+              {% if cur_s and cur_e and cur_e > nowt and cur_p <= limit %}
+                {% set cand.items = cand.items + [{'s': cur_s, 'e': cur_e, 'd': state_attr('sensor.amber_general_price', 'duration') | int(30), 'p': cur_p, 'cur': true}] %}
+              {% endif %}
+              {% for f in fc %}
+                {% set s = as_datetime(f.start_time | default(none)) %}
+                {% set e = as_datetime(f.end_time | default(none)) %}
+                {% set p = f.per_kwh | float(999) %}
+                {% if s and e and e > nowt and s > nowt and p <= limit %}
+                  {% set cand.items = cand.items + [{'s': s, 'e': e, 'd': f.duration | default(30) | int(30), 'p': p, 'cur': false}] %}
+                {% endif %}
+              {% endfor %}
+              {# Rank by price and take intervals until the duration budget (N x 30 min) is
+                 used, so six 5-minute intervals are no longer treated as three hours. #}
+              {% set ns = namespace(top=[], used=0) %}
+              {% for i in cand.items | sort(attribute='p') %}
+                {% if ns.used + i.d <= budget_min %}
+                  {% set ns.top = ns.top + [i] %}{% set ns.used = ns.used + i.d %}
+                {% endif %}
+              {% endfor %}
+              {{ (cand.items | map(attribute='p') | min) if cand.items | length > 0 else 'none' }}
+            in_buy_window: >
+              {% set fc = state_attr('sensor.amber_general_forecast', 'forecasts') or [] %}
+              {% set nowt = now() %}
+              {% set limit = states('input_number.brain4_buy_limit') | float(0.20) %}
+              {% set budget_min = (states('input_number.brain4_rank_buy_slots') | int(6)) * 30 %}
+              {# Candidates are the CURRENT delivery interval (from the live price sensor,
+                 which the forecast list never contains) plus every forecast interval that
+                 has not ended. start_time/end_time bound each interval; Amber's nem_date is
+                 the interval END and must not be used as its start (defect fixed 2026-11-14). #}
+              {% set cand = namespace(items=[]) %}
+              {% set cur_s = as_datetime(state_attr('sensor.amber_general_price', 'start_time')) %}
+              {% set cur_e = as_datetime(state_attr('sensor.amber_general_price', 'end_time')) %}
+              {% set cur_p = states('sensor.amber_general_price') | float(999) %}
+              {% if cur_s and cur_e and cur_e > nowt and cur_p <= limit %}
+                {% set cand.items = cand.items + [{'s': cur_s, 'e': cur_e, 'd': state_attr('sensor.amber_general_price', 'duration') | int(30), 'p': cur_p, 'cur': true}] %}
+              {% endif %}
+              {% for f in fc %}
+                {% set s = as_datetime(f.start_time | default(none)) %}
+                {% set e = as_datetime(f.end_time | default(none)) %}
+                {% set p = f.per_kwh | float(999) %}
+                {% if s and e and e > nowt and s > nowt and p <= limit %}
+                  {% set cand.items = cand.items + [{'s': s, 'e': e, 'd': f.duration | default(30) | int(30), 'p': p, 'cur': false}] %}
+                {% endif %}
+              {% endfor %}
+              {# Rank by price and take intervals until the duration budget (N x 30 min) is
+                 used, so six 5-minute intervals are no longer treated as three hours. #}
+              {% set ns = namespace(top=[], used=0) %}
+              {% for i in cand.items | sort(attribute='p') %}
+                {% if ns.used + i.d <= budget_min %}
+                  {% set ns.top = ns.top + [i] %}{% set ns.used = ns.used + i.d %}
+                {% endif %}
+              {% endfor %}
+              {{ (ns.top | selectattr('cur') | list | length) > 0 }}
+            current_slot_rank: >
+              {% set fc = state_attr('sensor.amber_general_forecast', 'forecasts') or [] %}
+              {% set nowt = now() %}
+              {% set limit = states('input_number.brain4_buy_limit') | float(0.20) %}
+              {% set budget_min = (states('input_number.brain4_rank_buy_slots') | int(6)) * 30 %}
+              {# Candidates are the CURRENT delivery interval (from the live price sensor,
+                 which the forecast list never contains) plus every forecast interval that
+                 has not ended. start_time/end_time bound each interval; Amber's nem_date is
+                 the interval END and must not be used as its start (defect fixed 2026-11-14). #}
+              {% set cand = namespace(items=[]) %}
+              {% set cur_s = as_datetime(state_attr('sensor.amber_general_price', 'start_time')) %}
+              {% set cur_e = as_datetime(state_attr('sensor.amber_general_price', 'end_time')) %}
+              {% set cur_p = states('sensor.amber_general_price') | float(999) %}
+              {% if cur_s and cur_e and cur_e > nowt and cur_p <= limit %}
+                {% set cand.items = cand.items + [{'s': cur_s, 'e': cur_e, 'd': state_attr('sensor.amber_general_price', 'duration') | int(30), 'p': cur_p, 'cur': true}] %}
+              {% endif %}
+              {% for f in fc %}
+                {% set s = as_datetime(f.start_time | default(none)) %}
+                {% set e = as_datetime(f.end_time | default(none)) %}
+                {% set p = f.per_kwh | float(999) %}
+                {% if s and e and e > nowt and s > nowt and p <= limit %}
+                  {% set cand.items = cand.items + [{'s': s, 'e': e, 'd': f.duration | default(30) | int(30), 'p': p, 'cur': false}] %}
+                {% endif %}
+              {% endfor %}
+              {# Rank by price and take intervals until the duration budget (N x 30 min) is
+                 used, so six 5-minute intervals are no longer treated as three hours. #}
+              {% set ns = namespace(top=[], used=0) %}
+              {% for i in cand.items | sort(attribute='p') %}
+                {% if ns.used + i.d <= budget_min %}
+                  {% set ns.top = ns.top + [i] %}{% set ns.used = ns.used + i.d %}
+                {% endif %}
+              {% endfor %}
+              {% set r = namespace(rank=0) %}{% for i in ns.top %}{% if i.cur and r.rank == 0 %}{% set r.rank = loop.index %}{% endif %}{% endfor %}{{ r.rank }}
+            budget_minutes_used: >
+              {% set fc = state_attr('sensor.amber_general_forecast', 'forecasts') or [] %}
+              {% set nowt = now() %}
+              {% set limit = states('input_number.brain4_buy_limit') | float(0.20) %}
+              {% set budget_min = (states('input_number.brain4_rank_buy_slots') | int(6)) * 30 %}
+              {# Candidates are the CURRENT delivery interval (from the live price sensor,
+                 which the forecast list never contains) plus every forecast interval that
+                 has not ended. start_time/end_time bound each interval; Amber's nem_date is
+                 the interval END and must not be used as its start (defect fixed 2026-11-14). #}
+              {% set cand = namespace(items=[]) %}
+              {% set cur_s = as_datetime(state_attr('sensor.amber_general_price', 'start_time')) %}
+              {% set cur_e = as_datetime(state_attr('sensor.amber_general_price', 'end_time')) %}
+              {% set cur_p = states('sensor.amber_general_price') | float(999) %}
+              {% if cur_s and cur_e and cur_e > nowt and cur_p <= limit %}
+                {% set cand.items = cand.items + [{'s': cur_s, 'e': cur_e, 'd': state_attr('sensor.amber_general_price', 'duration') | int(30), 'p': cur_p, 'cur': true}] %}
+              {% endif %}
+              {% for f in fc %}
+                {% set s = as_datetime(f.start_time | default(none)) %}
+                {% set e = as_datetime(f.end_time | default(none)) %}
+                {% set p = f.per_kwh | float(999) %}
+                {% if s and e and e > nowt and s > nowt and p <= limit %}
+                  {% set cand.items = cand.items + [{'s': s, 'e': e, 'd': f.duration | default(30) | int(30), 'p': p, 'cur': false}] %}
+                {% endif %}
+              {% endfor %}
+              {# Rank by price and take intervals until the duration budget (N x 30 min) is
+                 used, so six 5-minute intervals are no longer treated as three hours. #}
+              {% set ns = namespace(top=[], used=0) %}
+              {% for i in cand.items | sort(attribute='p') %}
+                {% if ns.used + i.d <= budget_min %}
+                  {% set ns.top = ns.top + [i] %}{% set ns.used = ns.used + i.d %}
+                {% endif %}
+              {% endfor %}
+              {{ ns.used }}
+
+        - name: "Brain4 Ranked Sell Window"
+          unique_id: brain4_ranked_sell_window
+          state: >
+            {% set fc = state_attr('sensor.amber_feed_in_forecast', 'forecasts') or [] %}
+            {% set nowt = now() %}
+            {% set limit = states('input_number.brain4_sell_soft_limit') | float(0.15) %}
+            {% set budget_min = (states('input_number.brain4_rank_sell_slots') | int(6)) * 30 %}
+            {# Candidates are the CURRENT delivery interval (from the live price sensor,
+               which the forecast list never contains) plus every forecast interval that
+               has not ended. start_time/end_time bound each interval; Amber's nem_date is
+               the interval END and must not be used as its start (defect fixed 2026-11-14). #}
+            {% set cand = namespace(items=[]) %}
+            {% set cur_s = as_datetime(state_attr('sensor.amber_feed_in_price', 'start_time')) %}
+            {% set cur_e = as_datetime(state_attr('sensor.amber_feed_in_price', 'end_time')) %}
+            {% set cur_p = states('sensor.amber_feed_in_price') | float(-999) %}
+            {% if cur_s and cur_e and cur_e > nowt and cur_p >= limit %}
+              {% set cand.items = cand.items + [{'s': cur_s, 'e': cur_e, 'd': state_attr('sensor.amber_feed_in_price', 'duration') | int(30), 'p': cur_p, 'cur': true}] %}
+            {% endif %}
+            {% for f in fc %}
+              {% set s = as_datetime(f.start_time | default(none)) %}
+              {% set e = as_datetime(f.end_time | default(none)) %}
+              {% set p = f.per_kwh | float(-999) %}
+              {% if s and e and e > nowt and s > nowt and p >= limit %}
+                {% set cand.items = cand.items + [{'s': s, 'e': e, 'd': f.duration | default(30) | int(30), 'p': p, 'cur': false}] %}
+              {% endif %}
+            {% endfor %}
+            {# Rank by price and take intervals until the duration budget (N x 30 min) is
+               used, so six 5-minute intervals are no longer treated as three hours. #}
+            {% set ns = namespace(top=[], used=0) %}
+            {% for i in cand.items | sort(attribute='p', reverse=true) %}
+              {% if ns.used + i.d <= budget_min %}
+                {% set ns.top = ns.top + [i] %}{% set ns.used = ns.used + i.d %}
+              {% endif %}
+            {% endfor %}
+            {{ ns.top | length }} slots
+          attributes:
+            slots: >
+              {% set fc = state_attr('sensor.amber_feed_in_forecast', 'forecasts') or [] %}
+              {% set nowt = now() %}
+              {% set limit = states('input_number.brain4_sell_soft_limit') | float(0.15) %}
+              {% set budget_min = (states('input_number.brain4_rank_sell_slots') | int(6)) * 30 %}
+              {# Candidates are the CURRENT delivery interval (from the live price sensor,
+                 which the forecast list never contains) plus every forecast interval that
+                 has not ended. start_time/end_time bound each interval; Amber's nem_date is
+                 the interval END and must not be used as its start (defect fixed 2026-11-14). #}
+              {% set cand = namespace(items=[]) %}
+              {% set cur_s = as_datetime(state_attr('sensor.amber_feed_in_price', 'start_time')) %}
+              {% set cur_e = as_datetime(state_attr('sensor.amber_feed_in_price', 'end_time')) %}
+              {% set cur_p = states('sensor.amber_feed_in_price') | float(-999) %}
+              {% if cur_s and cur_e and cur_e > nowt and cur_p >= limit %}
+                {% set cand.items = cand.items + [{'s': cur_s, 'e': cur_e, 'd': state_attr('sensor.amber_feed_in_price', 'duration') | int(30), 'p': cur_p, 'cur': true}] %}
+              {% endif %}
+              {% for f in fc %}
+                {% set s = as_datetime(f.start_time | default(none)) %}
+                {% set e = as_datetime(f.end_time | default(none)) %}
+                {% set p = f.per_kwh | float(-999) %}
+                {% if s and e and e > nowt and s > nowt and p >= limit %}
+                  {% set cand.items = cand.items + [{'s': s, 'e': e, 'd': f.duration | default(30) | int(30), 'p': p, 'cur': false}] %}
+                {% endif %}
+              {% endfor %}
+              {# Rank by price and take intervals until the duration budget (N x 30 min) is
+                 used, so six 5-minute intervals are no longer treated as three hours. #}
+              {% set ns = namespace(top=[], used=0) %}
+              {% for i in cand.items | sort(attribute='p', reverse=true) %}
+                {% if ns.used + i.d <= budget_min %}
+                  {% set ns.top = ns.top + [i] %}{% set ns.used = ns.used + i.d %}
+                {% endif %}
+              {% endfor %}
+              {% set out = namespace(items=[]) %}{% for i in ns.top %}{% set out.items = out.items + [{'time': i.s.isoformat(), 'end': i.e.isoformat(), 'minutes': i.d, 'price': i.p | round(4), 'current': i.cur}] %}{% endfor %}{{ out.items }}
+            best_sell_price: >
+              {% set fc = state_attr('sensor.amber_feed_in_forecast', 'forecasts') or [] %}
+              {% set nowt = now() %}
+              {% set limit = states('input_number.brain4_sell_soft_limit') | float(0.15) %}
+              {% set budget_min = (states('input_number.brain4_rank_sell_slots') | int(6)) * 30 %}
+              {# Candidates are the CURRENT delivery interval (from the live price sensor,
+                 which the forecast list never contains) plus every forecast interval that
+                 has not ended. start_time/end_time bound each interval; Amber's nem_date is
+                 the interval END and must not be used as its start (defect fixed 2026-11-14). #}
+              {% set cand = namespace(items=[]) %}
+              {% set cur_s = as_datetime(state_attr('sensor.amber_feed_in_price', 'start_time')) %}
+              {% set cur_e = as_datetime(state_attr('sensor.amber_feed_in_price', 'end_time')) %}
+              {% set cur_p = states('sensor.amber_feed_in_price') | float(-999) %}
+              {% if cur_s and cur_e and cur_e > nowt and cur_p >= limit %}
+                {% set cand.items = cand.items + [{'s': cur_s, 'e': cur_e, 'd': state_attr('sensor.amber_feed_in_price', 'duration') | int(30), 'p': cur_p, 'cur': true}] %}
+              {% endif %}
+              {% for f in fc %}
+                {% set s = as_datetime(f.start_time | default(none)) %}
+                {% set e = as_datetime(f.end_time | default(none)) %}
+                {% set p = f.per_kwh | float(-999) %}
+                {% if s and e and e > nowt and s > nowt and p >= limit %}
+                  {% set cand.items = cand.items + [{'s': s, 'e': e, 'd': f.duration | default(30) | int(30), 'p': p, 'cur': false}] %}
+                {% endif %}
+              {% endfor %}
+              {# Rank by price and take intervals until the duration budget (N x 30 min) is
+                 used, so six 5-minute intervals are no longer treated as three hours. #}
+              {% set ns = namespace(top=[], used=0) %}
+              {% for i in cand.items | sort(attribute='p', reverse=true) %}
+                {% if ns.used + i.d <= budget_min %}
+                  {% set ns.top = ns.top + [i] %}{% set ns.used = ns.used + i.d %}
+                {% endif %}
+              {% endfor %}
+              {{ (cand.items | map(attribute='p') | max) if cand.items | length > 0 else 'none' }}
+            in_sell_window: >
+              {% set fc = state_attr('sensor.amber_feed_in_forecast', 'forecasts') or [] %}
+              {% set nowt = now() %}
+              {% set limit = states('input_number.brain4_sell_soft_limit') | float(0.15) %}
+              {% set budget_min = (states('input_number.brain4_rank_sell_slots') | int(6)) * 30 %}
+              {# Candidates are the CURRENT delivery interval (from the live price sensor,
+                 which the forecast list never contains) plus every forecast interval that
+                 has not ended. start_time/end_time bound each interval; Amber's nem_date is
+                 the interval END and must not be used as its start (defect fixed 2026-11-14). #}
+              {% set cand = namespace(items=[]) %}
+              {% set cur_s = as_datetime(state_attr('sensor.amber_feed_in_price', 'start_time')) %}
+              {% set cur_e = as_datetime(state_attr('sensor.amber_feed_in_price', 'end_time')) %}
+              {% set cur_p = states('sensor.amber_feed_in_price') | float(-999) %}
+              {% if cur_s and cur_e and cur_e > nowt and cur_p >= limit %}
+                {% set cand.items = cand.items + [{'s': cur_s, 'e': cur_e, 'd': state_attr('sensor.amber_feed_in_price', 'duration') | int(30), 'p': cur_p, 'cur': true}] %}
+              {% endif %}
+              {% for f in fc %}
+                {% set s = as_datetime(f.start_time | default(none)) %}
+                {% set e = as_datetime(f.end_time | default(none)) %}
+                {% set p = f.per_kwh | float(-999) %}
+                {% if s and e and e > nowt and s > nowt and p >= limit %}
+                  {% set cand.items = cand.items + [{'s': s, 'e': e, 'd': f.duration | default(30) | int(30), 'p': p, 'cur': false}] %}
+                {% endif %}
+              {% endfor %}
+              {# Rank by price and take intervals until the duration budget (N x 30 min) is
+                 used, so six 5-minute intervals are no longer treated as three hours. #}
+              {% set ns = namespace(top=[], used=0) %}
+              {% for i in cand.items | sort(attribute='p', reverse=true) %}
+                {% if ns.used + i.d <= budget_min %}
+                  {% set ns.top = ns.top + [i] %}{% set ns.used = ns.used + i.d %}
+                {% endif %}
+              {% endfor %}
+              {{ (ns.top | selectattr('cur') | list | length) > 0 }}
+            current_slot_rank: >
+              {% set fc = state_attr('sensor.amber_feed_in_forecast', 'forecasts') or [] %}
+              {% set nowt = now() %}
+              {% set limit = states('input_number.brain4_sell_soft_limit') | float(0.15) %}
+              {% set budget_min = (states('input_number.brain4_rank_sell_slots') | int(6)) * 30 %}
+              {# Candidates are the CURRENT delivery interval (from the live price sensor,
+                 which the forecast list never contains) plus every forecast interval that
+                 has not ended. start_time/end_time bound each interval; Amber's nem_date is
+                 the interval END and must not be used as its start (defect fixed 2026-11-14). #}
+              {% set cand = namespace(items=[]) %}
+              {% set cur_s = as_datetime(state_attr('sensor.amber_feed_in_price', 'start_time')) %}
+              {% set cur_e = as_datetime(state_attr('sensor.amber_feed_in_price', 'end_time')) %}
+              {% set cur_p = states('sensor.amber_feed_in_price') | float(-999) %}
+              {% if cur_s and cur_e and cur_e > nowt and cur_p >= limit %}
+                {% set cand.items = cand.items + [{'s': cur_s, 'e': cur_e, 'd': state_attr('sensor.amber_feed_in_price', 'duration') | int(30), 'p': cur_p, 'cur': true}] %}
+              {% endif %}
+              {% for f in fc %}
+                {% set s = as_datetime(f.start_time | default(none)) %}
+                {% set e = as_datetime(f.end_time | default(none)) %}
+                {% set p = f.per_kwh | float(-999) %}
+                {% if s and e and e > nowt and s > nowt and p >= limit %}
+                  {% set cand.items = cand.items + [{'s': s, 'e': e, 'd': f.duration | default(30) | int(30), 'p': p, 'cur': false}] %}
+                {% endif %}
+              {% endfor %}
+              {# Rank by price and take intervals until the duration budget (N x 30 min) is
+                 used, so six 5-minute intervals are no longer treated as three hours. #}
+              {% set ns = namespace(top=[], used=0) %}
+              {% for i in cand.items | sort(attribute='p', reverse=true) %}
+                {% if ns.used + i.d <= budget_min %}
+                  {% set ns.top = ns.top + [i] %}{% set ns.used = ns.used + i.d %}
+                {% endif %}
+              {% endfor %}
+              {% set r = namespace(rank=0) %}{% for i in ns.top %}{% if i.cur and r.rank == 0 %}{% set r.rank = loop.index %}{% endif %}{% endfor %}{{ r.rank }}
+            budget_minutes_used: >
+              {% set fc = state_attr('sensor.amber_feed_in_forecast', 'forecasts') or [] %}
+              {% set nowt = now() %}
+              {% set limit = states('input_number.brain4_sell_soft_limit') | float(0.15) %}
+              {% set budget_min = (states('input_number.brain4_rank_sell_slots') | int(6)) * 30 %}
+              {# Candidates are the CURRENT delivery interval (from the live price sensor,
+                 which the forecast list never contains) plus every forecast interval that
+                 has not ended. start_time/end_time bound each interval; Amber's nem_date is
+                 the interval END and must not be used as its start (defect fixed 2026-11-14). #}
+              {% set cand = namespace(items=[]) %}
+              {% set cur_s = as_datetime(state_attr('sensor.amber_feed_in_price', 'start_time')) %}
+              {% set cur_e = as_datetime(state_attr('sensor.amber_feed_in_price', 'end_time')) %}
+              {% set cur_p = states('sensor.amber_feed_in_price') | float(-999) %}
+              {% if cur_s and cur_e and cur_e > nowt and cur_p >= limit %}
+                {% set cand.items = cand.items + [{'s': cur_s, 'e': cur_e, 'd': state_attr('sensor.amber_feed_in_price', 'duration') | int(30), 'p': cur_p, 'cur': true}] %}
+              {% endif %}
+              {% for f in fc %}
+                {% set s = as_datetime(f.start_time | default(none)) %}
+                {% set e = as_datetime(f.end_time | default(none)) %}
+                {% set p = f.per_kwh | float(-999) %}
+                {% if s and e and e > nowt and s > nowt and p >= limit %}
+                  {% set cand.items = cand.items + [{'s': s, 'e': e, 'd': f.duration | default(30) | int(30), 'p': p, 'cur': false}] %}
+                {% endif %}
+              {% endfor %}
+              {# Rank by price and take intervals until the duration budget (N x 30 min) is
+                 used, so six 5-minute intervals are no longer treated as three hours. #}
+              {% set ns = namespace(top=[], used=0) %}
+              {% for i in cand.items | sort(attribute='p', reverse=true) %}
+                {% if ns.used + i.d <= budget_min %}
+                  {% set ns.top = ns.top + [i] %}{% set ns.used = ns.used + i.d %}
+                {% endif %}
+              {% endfor %}
+              {{ ns.used }}
+
+        # â”€â”€â”€ SOLAR SPILL â”€â”€â”€
+        # NOTE: fox_pv*_power and fox_home_load_power on this install report
+        # in kW (not W) â€” we multiply by 1000 to match the spec's W-based
+        # comparisons (spare_w > 200; capacity_overflow vs charge_kw*1000).
+        - name: "Brain4 Solar Spill Recommended"
+          unique_id: brain4_solar_spill_recommended
+          state: >
+            {% set pv_kw = (states('sensor.fox_pv1_power') | float(0)) +
+                          (states('sensor.fox_pv2_power') | float(0)) +
+                          (states('sensor.fox_pv3_power') | float(0)) +
+                          (states('sensor.fox_pv4_power') | float(0)) %}
+            {% set load_kw = states('sensor.fox_home_load_power') | float(0) %}
+            {% set pv_w = pv_kw * 1000 %}
+            {% set load_w = load_kw * 1000 %}
+            {% set soc = states('sensor.fox_battery_soc') | float(0) %}
+            {% set spill_soc = states('input_number.brain4_solar_spill_soc') | float(95) %}
+            {% set charge_kw = states('input_number.brain4_charge_kw') | float(9.9) %}
+            {% set sell_now = states('sensor.amber_feed_in_price') | float(-999) %}
+            {% set min_export = states('input_number.brain4_solar_spill_min_export_price') | float(0.0) %}
+            {% set bridge_status = states('sensor.brain4_bridge_status') | trim %}
+            {% set bridge_safe = bridge_status in ['COVERED', 'SURPLUS'] %}
+            {% set spare_w = pv_w - load_w %}
+            {% set battery_full = soc >= spill_soc %}
+            {% set capacity_overflow = spare_w > charge_kw * 1000 %}
+            {% set export_ok = sell_now >= min_export %}
+            {{ bridge_safe and export_ok and
+               ((spare_w > 200 and battery_full) or capacity_overflow) }}
+          attributes:
+            pv_kw: >
+              {{ ((states('sensor.fox_pv1_power') | float(0)) +
+                  (states('sensor.fox_pv2_power') | float(0)) +
+                  (states('sensor.fox_pv3_power') | float(0)) +
+                  (states('sensor.fox_pv4_power') | float(0))) | round(2) }}
+            load_kw: "{{ states('sensor.fox_home_load_power') | float(0) | round(2) }}"
+            spare_w: >
+              {% set pv_kw = (states('sensor.fox_pv1_power') | float(0)) +
+                            (states('sensor.fox_pv2_power') | float(0)) +
+                            (states('sensor.fox_pv3_power') | float(0)) +
+                            (states('sensor.fox_pv4_power') | float(0)) %}
+              {% set load_kw = states('sensor.fox_home_load_power') | float(0) %}
+              {{ ((pv_kw - load_kw) * 1000) | round(0) }}
+
+        # â”€â”€â”€ 4h SOLAR ROLL-UP (legacy logging only â€” NOT used in decisions) â”€â”€â”€
+        - name: "Brain4 Solar Forecast Next 4h kWh"
+          unique_id: brain4_solar_forecast_next_4h
+          unit_of_measurement: "kWh"
+          state: >
+            {% set fc = state_attr('sensor.solcast_pv_forecast_forecast_today', 'detailedForecast') or [] %}
+            {% set nowt = now() %}
+            {% set horizon = nowt + timedelta(hours=4) %}
+            {% set ns = namespace(total=0) %}
+            {% for s in fc %}
+              {% set t = as_datetime(s.period_start) if s.period_start is defined else none %}
+              {% if t and t >= nowt and t < horizon %}
+                {% set ns.total = ns.total + (s.pv_estimate | float(0)) * 0.5 %}
+              {% endif %}
+            {% endfor %}
+            {{ ns.total | round(2) }}
+
+        # â”€â”€â”€ DERIVED SoC FLOORS (driven by the bridge model) â”€â”€â”€
+        - name: "Brain4 Dynamic Reserve Floor kWh"
+          unique_id: brain4_dynamic_reserve_floor_kwh
+          unit_of_measurement: "kWh"
+          state: >
+            {% set req = states('sensor.brain4_bridge_required_kwh') | float(0) %}
+            {% set solar = states('sensor.brain4_conservative_solar_until_refill_kwh') | float(0) %}
+            {% set cap = states('input_number.brain4_battery_capacity_kwh') | float(40.0) %}
+            {% set hard_min = 0.15 * cap %}
+            {{ [req - solar, hard_min] | max | round(2) }}
+
+        - name: "Brain4 Dynamic Floor SoC"
+          unique_id: brain4_dynamic_floor_soc
+          unit_of_measurement: "%"
+          state: >
+            {% set floor_kwh = states('sensor.brain4_dynamic_reserve_floor_kwh') | float(14.0) %}
+            {% set cap = states('input_number.brain4_battery_capacity_kwh') | float(40.0) %}
+            {% set fox_floor = states('number.fox_min_soc_on_grid') | float(10) %}
+            {{ ((floor_kwh / cap) * 100 + fox_floor) | round(0) }}
+
+        # Task 486 Phase B (cutover): the sell floor is the night (residual-draw)
+        # floor from brain4_sell_floor_shadow.yaml, decision record
+        # docs/brain_v4/refill-point-and-sell-floor-decision-20261115.md.
+        # The day bridge floor above (dynamic_reserve_floor_kwh, dynamic_floor_soc)
+        # stays for BRIDGE_SHORT and diagnostics; it no longer sets the sell floor.
+        # Fallback when the night floor is unavailable: the previous formula.
+        # Rollback: restore the pre-cutover backup of this file, reload templates.
+        - name: "Brain4 Sell Floor SoC"
+          unique_id: brain4_sell_floor_soc
+          unit_of_measurement: "%"
+          state: >
+            {% set night = states('sensor.brain4_sell_floor_soc_shadow') | float(none) %}
+            {% set floor = states('sensor.brain4_dynamic_floor_soc') | float(35) %}
+            {% set buffer = states('input_number.brain4_sell_buffer_soc') | float(10) %}
+            {{ night | round(0) if night is not none else (floor + buffer) | round(0) }}
+          attributes:
+            source: >
+              {{ 'night_floor' if states('sensor.brain4_sell_floor_soc_shadow') | float(none) is not none
+                 else 'day_bridge_fallback' }}
+            day_bridge_floor: >
+              {{ ((states('sensor.brain4_dynamic_floor_soc') | float(35))
+                  + (states('input_number.brain4_sell_buffer_soc') | float(10))) | round(0) }}
+
+        # ─── EXPECTED REPLACEMENT IMPORT PRICE ───
+        # What it will cost to REFILL a kWh sold out of the battery.
+        #
+        # Three iterations, all on 2026-07-17. Read this before touching it.
+        #
+        # v1 (the original bug, too pessimistic):
+        #   Horizon was `now -> now + hours_until_refill`: only the interim
+        #   BEFORE the next cheap refill. That is the expensive stretch you would
+        #   never buy in, and it excluded the refill itself -- the one thing this
+        #   sensor exists to price. Cheapest 6 = 26.67c -> sell bar 38.31c,
+        #   blocking a 31c slot worth taking. Free solar, 3c grid, 38c sell bar.
+        #
+        # v2 (the over-correction, caught before it traded):
+        #   Flat 24h horizon, cheapest 6. The six cheapest slots in 24h were ALL
+        #   tomorrow's solar trough (2-3c, 19-22h out) -> replacement 2.83c, sell
+        #   bar 15.09c. But the battery cannot wait 20h: it must carry the house
+        #   overnight, and the reachable refill was that night at 16-20c. The gate
+        #   would have approved a 16c sell and rebought at 17c -- a certain loss.
+        #
+        # v3 (this one). Two facts fix it:
+        #   1. The battery only ever sells energy ABOVE sell_floor_soc, and that
+        #      floor is sized (via bridge_required_kwh -> hours_until_refill) to
+        #      just barely reach the refill. So POST-SALE the battery sits AT the
+        #      floor and MUST start buying when the refill arrives. It has no
+        #      capacity to hold out for something cheaper later.
+        #   2. Therefore the honest replacement price is what it pays across the
+        #      refill it is forced into: the CHRONOLOGICAL mean of the slots from
+        #      the refill point over how long a refill actually takes -- NOT the
+        #      cheapest slots found lying around in a window.
+        #
+        #   Window = [refill, refill + refill_window_hours], capped at
+        #   horizon_hours. Sized to the physical refill: floor ~42% -> ~98% on a
+        #   40.32 kWh pack is ~22.6 kWh at ~9 kW, i.e. ~2.5h. Hence 3h. Longer
+        #   windows silently reintroduce the v2 bug -- at 6h the window reaches
+        #   past a tight-buy_limit refill into midday solar and the sell bar goes
+        #   NON-MONOTONIC in buy_limit. Verified against live forecast:
+        #     D=2h: .341 .287 .205 .178 .114  monotonic
+        #     D=3h: .327 .285 .190 .160 .112  monotonic   <- chosen
+        #     D=6h: .303 .278 .154 .138 .142  NOT monotonic
+        #   (bars at buy_limit = .30 .20 .15 .10 .05)
+        #
+        # This is what reconciles replacement with the bridge model: BOTH now key
+        # off the same refill point, consistently -- the floor guarantees survival
+        # TO the refill, and this prices the energy AT it. Under v2 they
+        # contradicted each other: the floor assumed a refill tonight while the
+        # price assumed one tomorrow.
+        #
+        # It also removes a booby trap. Under v2 the sell bar was keyed to the
+        # CHEAPEST slot inside a buy_limit-dependent window, so tightening
+        # buy_limit .20 -> .15 -- which reads as "be STRICTER about buying" --
+        # collapsed the sell bar 27.1c -> 11.2c and would have started approving
+        # losing sells. Now buy_limit moves the bar monotonically and in the
+        # direction you would expect: only willing to buy cheap -> replacement is
+        # cheap -> you may sell cheaper.
+        #
+        # NOT double-counting sell_floor_soc. The floor answers "will the house
+        # have power?"; this answers "what will it cost to put back what I sold?".
+        #
+        # Deliberately no cheapest-N sort here, so brain4_rank_buy_slots is not
+        # an input: averaging the whole refill already smooths forecast error, and
+        # a min() would re-import the "waits for a slot it cannot reach" bug.
+        - name: "Brain4 Expected Replacement Price"
+          unique_id: brain4_expected_replacement_price
+          unit_of_measurement: "$/kWh"
+          state: >
+            {% set fc = state_attr('sensor.amber_general_forecast', 'forecasts') or [] %}
+            {% set cap = states('input_number.brain4_replacement_horizon_hours') | float(24) %}
+            {% set refill_h = states('sensor.brain4_hours_until_refill') | float(0) %}
+            {% set window = states('input_number.brain4_replacement_refill_window_hours') | float(3) %}
+            {% set start_h = [refill_h, cap] | min %}
+            {% set end_h = [refill_h + window, cap] | min %}
+            {% set nowt = now() %}
+            {# Back the start off by 15 min so the refill slot is included in its
+               own pricing. hours_until_refill is rounded to 2dp (36s) and is
+               evaluated a few seconds before this sensor, so `now + refill_h`
+               lands just PAST the slot it refers to and silently drops it --
+               and that slot is the dearest one, being the earliest eligible.
+               Observed: window Fri 23:30 -> Sat 02:30 excluded the 23:30 @ 0.20
+               slot and started at 0.18. Less than half a 30-min slot, so it
+               cannot pull in the preceding one. #}
+            {% set w_start = nowt + timedelta(hours=start_h) - timedelta(minutes=15) %}
+            {% set w_end = nowt + timedelta(hours=end_h) %}
+            {% set ns = namespace(prices=[]) %}
+            {% for f in fc %}
+              {% set t = as_datetime(f.nem_date) %}
+              {% if t and t >= w_start and t <= w_end %}
+                {% set ns.prices = ns.prices + [f.per_kwh | float(999)] %}
+              {% endif %}
+            {% endfor %}
+            {# Empty window means no forecast covers the refill -- typically no
+               slot <= buy_limit within max_refill_horizon_h, so hours_until_refill
+               pinned at its 24h cap and the window fell off the end of the
+               forecast. Fall back to the CURRENT import price: it is usually a
+               peak, which raises the bar and suppresses selling. Wrong in the
+               safe direction. #}
+            {% if ns.prices | length == 0 %}
+              {{ states('sensor.amber_general_price') | float(999) }}
+            {% else %}
+              {{ (ns.prices | sum / ns.prices | length) | round(4) }}
+            {% endif %}
+          attributes:
+            hours_until_refill: "{{ states('sensor.brain4_hours_until_refill') }}"
+            refill_window: >
+              {% set cap = states('input_number.brain4_replacement_horizon_hours') | float(24) %}
+              {% set refill_h = states('sensor.brain4_hours_until_refill') | float(0) %}
+              {% set window = states('input_number.brain4_replacement_refill_window_hours') | float(3) %}
+              {% set s = now() + timedelta(hours=[refill_h, cap] | min) %}
+              {% set e = now() + timedelta(hours=[refill_h + window, cap] | min) %}
+              {{ s.strftime('%a %H:%M') }} -> {{ e.strftime('%a %H:%M') }}
+            # 'cap' here means the window is no longer tracking a real refill --
+            # either none is forecast, or hours_until_refill is broken. Expect
+            # the fallback price and a bar high enough to block all selling.
+            bounded_by: >
+              {% set cap = states('input_number.brain4_replacement_horizon_hours') | float(24) %}
+              {% set refill_h = states('sensor.brain4_hours_until_refill') | float(0) %}
+              {% set window = states('input_number.brain4_replacement_refill_window_hours') | float(3) %}
+              {{ 'cap' if cap < (refill_h + window) else 'refill+window' }}
+            slots_used: >
+              {% set fc = state_attr('sensor.amber_general_forecast', 'forecasts') or [] %}
+              {% set cap = states('input_number.brain4_replacement_horizon_hours') | float(24) %}
+              {% set refill_h = states('sensor.brain4_hours_until_refill') | float(0) %}
+              {% set window = states('input_number.brain4_replacement_refill_window_hours') | float(3) %}
+              {% set nowt = now() %}
+              {% set w_start = nowt + timedelta(hours=[refill_h, cap] | min) - timedelta(minutes=15) %}
+              {% set w_end = nowt + timedelta(hours=[refill_h + window, cap] | min) %}
+              {% set ns = namespace(prices=[]) %}
+              {% for f in fc %}
+                {% set t = as_datetime(f.nem_date) %}
+                {% if t and t >= w_start and t <= w_end %}
+                  {% set ns.prices = ns.prices + [f.per_kwh | float(999)] %}
+                {% endif %}
+              {% endfor %}
+              {{ ns.prices }}
+
+        - name: "Brain4 Replacement Risk Acceptable"
+          unique_id: brain4_replacement_risk_acceptable
+          # Patch 2026-07-17: make the replacement gate efficiency- and
+          # friction-aware, consistent with effective_sell_break_even.
+          #
+          # The old test was `replacement <= sell_price - margin`: a FLAT margin
+          # against the RAW replacement price, ignoring both round-trip losses
+          # and friction — even though the cost-basis bar sitting right beside
+          # it already applies `cost_basis / rte + friction`.
+          #
+          # Consequence (latent, never fired because export never got high
+          # enough): with replacement 26.17c, rte 0.88, friction 3c, margin 5c —
+          #   old gate opened at 26.17 + 5      = 31.17c
+          #   true break-even  26.17/0.88 + 3   = 32.74c
+          # leaving a ~1.5c window where a sale would be APPROVED at a real loss
+          # of up to ~1.7c/kWh. On 2026-07-17 the 21:30 forecast slot hit 31.0c
+          # — 0.17c short of triggering it — so it stopped being theoretical.
+          #
+          # Correct forward economics: to put 1 kWh back in the battery you must
+          # buy 1/rte kWh at the replacement price and wear one more cycle of
+          # friction. Only then is `margin` genuine profit rather than a
+          # cushion against an already-underwater trade.
+          #   sell_price >= replacement/rte + friction + margin
+          #
+          # Note friction appears here AND in effective_sell_break_even: these
+          # are two INDEPENDENT tests that must each hold (sunk-cost view vs
+          # forward-replacement view), not additive terms, so it is not
+          # double-counted.
+          #
+          # Task 486 Phase B (cutover): the replacement price for the SELL gate is
+          # the sell-relative refill point (earliest slot <= min(0.30, sell*rte -
+          # spread - friction)), from brain4_expected_replacement_price_shadow.
+          # sensor.brain4_expected_replacement_price is deliberately unchanged:
+          # ARB_BUY reads it, and the sell-relative price falls back to the
+          # current import price whenever feed-in is low, which would block
+          # ARB_BUY all day. Fallback if the sell-relative price is unavailable:
+          # the incumbent replacement price.
+          state: >
+            {% set sell_price = states('sensor.amber_feed_in_price') | float(0) %}
+            {% set req = states('sensor.brain4_required_profitable_sell_price') | float(999) %}
+            {% set margin = states('input_number.brain4_replacement_margin') | float(0.05) %}
+            {% set replacement = states('sensor.brain4_expected_replacement_price_shadow')
+                                 | float(states('sensor.brain4_expected_replacement_price') | float(999)) %}
+            {% set rte = states('input_number.brain4_round_trip_efficiency') | float(0.88) %}
+            {% set friction = states('input_number.brain4_battery_friction_aud_per_kwh') | float(0) %}
+            {% set profitable = sell_price >= req %}
+            {# rte <= 0 would be a bad config; fail safe by blocking the sell. #}
+            {% set replacement_true_cost = ((replacement / rte) + friction) if rte > 0 else 999 %}
+            {% set can_replace = sell_price >= (replacement_true_cost + margin) %}
+            {{ profitable and can_replace }}
+          attributes:
+            sell_price: "{{ states('sensor.amber_feed_in_price') | float(0) }}"
+            required: "{{ states('sensor.brain4_required_profitable_sell_price') | float(0) }}"
+            expected_replacement: >
+              {{ states('sensor.brain4_expected_replacement_price_shadow')
+                 | float(states('sensor.brain4_expected_replacement_price') | float(0)) }}
+            replacement_source: >
+              {{ 'sell_relative' if states('sensor.brain4_expected_replacement_price_shadow') | float(none) is not none
+                 else 'incumbent_fallback' }}
+            margin: "{{ states('input_number.brain4_replacement_margin') | float(0.05) }}"
+            replacement_true_cost: >
+              {% set replacement = states('sensor.brain4_expected_replacement_price_shadow')
+                                   | float(states('sensor.brain4_expected_replacement_price') | float(999)) %}
+              {% set rte = states('input_number.brain4_round_trip_efficiency') | float(0.88) %}
+              {% set friction = states('input_number.brain4_battery_friction_aud_per_kwh') | float(0) %}
+              {{ (((replacement / rte) + friction) | round(4)) if rte > 0 else 999 }}
+            sell_price_needed: >
+              {# The full bar a sale must clear: replacement round-trip cost
+                 plus friction plus the required profit margin. #}
+              {% set replacement = states('sensor.brain4_expected_replacement_price_shadow')
+                                   | float(states('sensor.brain4_expected_replacement_price') | float(999)) %}
+              {% set rte = states('input_number.brain4_round_trip_efficiency') | float(0.88) %}
+              {% set friction = states('input_number.brain4_battery_friction_aud_per_kwh') | float(0) %}
+              {% set margin = states('input_number.brain4_replacement_margin') | float(0.05) %}
+              {{ ((((replacement / rte) + friction) + margin) | round(4)) if rte > 0 else 999 }}
+
+  # â”€â”€â”€ COST BASIS MAINTENANCE AUTOMATION â”€â”€â”€
+  # Ported from the (now retired) v2 automation
+  # `automation.solar_brain_v2_1_maintain_battery_cost_basis`. Same logic,
+  # same FoxESS source sensors, same 5-min cadence â€” but writes to the new
+  # brain4_* helpers.
+  #
+  # On HA start or large drift (>12 kWh) it ANCHORS: snaps stored_cost_total
+  # to (current_battery_kwh * default_basis) and resets costed_energy_kwh.
+  # Otherwise applies the steady-state delta of:
+  #   added_cost   = (grid-share of charge_delta) * import_price
+  #                + (solar-share of charge_delta) * export_price
+  #   removed_cost = discharge_delta * current_basis
+  automation:
+    - id: brain4_maintain_battery_cost_basis
+      alias: "Brain4 - maintain battery cost basis"
+      description: >
+        Persisted rolling cost basis for Brain4's sell-decision logic, using
+        FoxESS cumulative charge/discharge totals. Mirrors the (retired) v2
+        automation but writes to brain4_* helpers.
+      triggers:
+        - trigger: homeassistant
+          event: start
+        - trigger: time_pattern
+          minutes: "/5"
+        # Patch 2026-07-15 (fox-counter-fix): deltas are SoC-driven now, so
+        # trigger on the SoC sensor instead of the biased lifetime counters.
+        - trigger: state
+          entity_id: sensor.fox_battery_soc
+      conditions: []
+      actions:
+        # ─── SoC VALIDITY GUARD (patch 2026-07-17c) ───
+        # MUST stay the first action. An unavailable SoC arrives here as 0.0 via
+        # `| float(0)`, and 0.0 is indistinguishable from a genuinely flat
+        # battery. That did two bad things at once, from one root cause:
+        #   1. it zeroed the ledger (costed_energy := current_battery_kwh := 0),
+        #      destroying real cost history; and
+        #   2. it SATISFIED anchor_valid's `current_battery_kwh <= 0.5` branch,
+        #      so cost_basis_valid stayed ON while cost_basis_per_kwh returned 0
+        #      -- "the energy in my battery was free" -- collapsing the
+        #      cost-basis sell bar from 15.1c to 6c.
+        # Both sell gates that key off cost basis therefore failed OPEN on the
+        # same trigger: correlated failure, not defence in depth. Only
+        # data_fresh and the replacement gate were left holding it.
+        # Observed live 2026-07-17 12:56-15:43 (2h47m) during the RS485 outage.
+        #
+        # Freeze instead: touch nothing, mark the basis invalid (all three sell
+        # branches require cost_valid), and let it self-heal -- when SoC returns,
+        # needs_anchor re-fires on the drift/last_soc conditions below.
+        # Mirrors MIN_VALID_SOC_KWH in config/scripts/brain4_ledger.py.
+        - if:
+            - condition: template
+              value_template: >
+                {{ states('sensor.fox_battery_soc') in
+                   ['unknown', 'unavailable', 'none', ''] }}
+          then:
+            - action: input_boolean.turn_off
+              target:
+                entity_id: input_boolean.brain4_cost_basis_valid
+            - stop: "SoC unavailable — cost basis frozen and marked invalid"
+        - variables:
+            capacity_kwh: "{{ states('sensor.fox_bms_kwh_remaining') | float(40.32) }}"
+            battery_soc: "{{ states('sensor.fox_battery_soc') | float(0) }}"
+            current_battery_kwh: "{{ [0, ((capacity_kwh | float(40.32)) * (battery_soc | float(0)) / 100)] | max }}"
+            charge_total: "{{ states('sensor.fox_battery_charge_total') | float(0) }}"
+            discharge_total: "{{ states('sensor.fox_battery_discharge_total') | float(0) }}"
+            last_charge_total: "{{ states('input_number.brain4_last_battery_charge_total_kwh') | float(0) }}"
+            last_discharge_total: "{{ states('input_number.brain4_last_battery_discharge_total_kwh') | float(0) }}"
+            stored_cost_total: "{{ states('input_number.brain4_stored_cost_total') | float(0) }}"
+            costed_energy_kwh: "{{ states('input_number.brain4_costed_energy_kwh') | float(0) }}"
+            import_price: "{{ [states('sensor.amber_general_price') | float(0), 0] | max }}"
+            export_price: "{{ [states('sensor.amber_feed_in_price') | float(0), 0] | max }}"
+            avg_import_price: "{{ states('sensor.electricity_price_avg_7_days') | float(0) }}"
+            avg_import_price_window: >
+              {% set v = states('sensor.brain4_import_price_avg') %}
+              {{ (v | float(0)) if v not in ['unknown','unavailable','none',''] else 0 }}
+            default_basis: >
+              {# Soften re-anchor bias: when both recent and 7-day import averages
+                 are available, seed from the cheaper of the two instead of always
+                 inheriting the hotter recent window.
+                 Patch 2026-07-14 (fork-fix): additionally cap the anchor at
+                 brain4_anchor_basis_cap. Import averages price the battery as if
+                 it were grid-filled, but it is predominantly solar-filled at
+                 3-8c marginal cost; uncapped anchors inflated the sell bar to
+                 ~21.75c and blocked essentially all exports. #}
+              {% set anchor_cap = states('input_number.brain4_anchor_basis_cap') | float(0.08) %}
+              {% set recent_basis = avg_import_price_window | float(0) %}
+              {% set avg7_basis = avg_import_price | float(0) %}
+              {% set spot_basis = import_price | float(0) %}
+              {% set buy_limit_basis = states('input_number.brain4_buy_limit') | float(0.20) %}
+              {% if recent_basis > 0 and avg7_basis > 0 %}
+                {{ [[recent_basis, avg7_basis] | min, anchor_cap] | min }}
+              {% elif recent_basis > 0 %}
+                {{ [recent_basis, anchor_cap] | min }}
+              {% elif avg7_basis > 0 %}
+                {{ [avg7_basis, anchor_cap] | min }}
+              {% elif spot_basis > 0 %}
+                {{ [spot_basis, anchor_cap] | min }}
+              {% else %}
+                {{ [buy_limit_basis, anchor_cap] | min }}
+              {% endif %}
+            charge_kw: "{{ [states('sensor.fox_battery_charge') | float(0), 0] | max }}"
+            discharge_kw: "{{ [states('sensor.fox_battery_discharge') | float(0), 0] | max }}"
+            grid_import_kw: "{{ [states('sensor.grid_import_power_kw') | float(0), 0] | max }}"
+            # Patch 2026-07-15 (fox-counter-fix): energy deltas now come from
+            # SoC x capacity, not the FoxESS lifetime registers. The registers
+            # overcount discharge by ~4.3 kWh/day (inverter self-consumption
+            # metered as battery discharge), which drained costed_energy_kwh
+            # against reality and forced import-priced re-anchors every few
+            # days. SoC-derived deltas reconcile to the battery by
+            # construction. The counter variables above are retained for
+            # diagnostics only.
+            last_soc_kwh: "{{ states('input_number.brain4_last_soc_kwh') | float(0) }}"
+            soc_delta_raw: "{{ (current_battery_kwh | float(0)) - (last_soc_kwh | float(0)) }}"
+            max_delta_kwh: "{{ states('input_number.brain4_max_charge_delta_kwh') | float(5.0) }}"
+            charge_delta: >
+              {% set d = soc_delta_raw | float(0) %}
+              {{ d if 0 < d <= (max_delta_kwh | float(5.0)) else 0 }}
+            discharge_delta: >
+              {% set d = -(soc_delta_raw | float(0)) %}
+              {{ d if 0 < d <= (max_delta_kwh | float(5.0)) else 0 }}
+            current_basis: >
+              {{ ((stored_cost_total | float(0)) / (costed_energy_kwh | float(0)))
+                 if (costed_energy_kwh | float(0)) > 0 else (default_basis | float(0)) }}
+            grid_charge_share: >
+              {{ ([1, ((grid_import_kw | float(0)) / (charge_kw | float(0)))] | min)
+                 if (charge_kw | float(0)) > 0 else 0 }}
+            grid_charge_kwh: "{{ (charge_delta | float(0)) * (grid_charge_share | float(0)) }}"
+            solar_charge_kwh: "{{ [0, (charge_delta | float(0)) - (grid_charge_kwh | float(0))] | max }}"
+            added_cost: >
+              {{ ((grid_charge_kwh | float(0)) * (import_price | float(0))) +
+                 ((solar_charge_kwh | float(0)) * (export_price | float(0))) }}
+            removed_cost: "{{ (discharge_delta | float(0)) * (current_basis | float(0)) }}"
+            next_cost_total: "{{ [0, (stored_cost_total | float(0)) + (added_cost | float(0)) - (removed_cost | float(0))] | max }}"
+            next_costed_energy: "{{ [0, (costed_energy_kwh | float(0)) + (charge_delta | float(0)) - (discharge_delta | float(0))] | max }}"
+            drift_kwh: "{{ ((current_battery_kwh | float(0)) - (costed_energy_kwh | float(0))) | abs }}"
+            needs_anchor: >
+              {{ trigger.platform == 'homeassistant'
+                 or is_state('input_boolean.brain4_cost_basis_reanchor_request', 'on')
+                 or not is_state('input_boolean.brain4_cost_basis_valid', 'on')
+                 or ((costed_energy_kwh | float(0)) <= 0 and (current_battery_kwh | float(0)) > 0.5)
+                 or ((last_soc_kwh | float(0)) <= 0 and (current_battery_kwh | float(0)) > 0.5)
+                 or (drift_kwh | float(0)) > 12 }}
+            anchor_cost_total: "{{ [0, (current_battery_kwh | float(0)) * (default_basis | float(0))] | max }}"
+            # Patch 2026-07-17c: `current_battery_kwh <= 0.5` was the branch that
+            # let a dead SoC sensor look like a valid anchor -- a battery reading
+            # empty because its sensor died is precisely when the anchor is NOT
+            # valid. The guard at the top of this automation now stops us before
+            # here in that case; this re-states the requirement so the invariant
+            # survives someone removing or reordering that guard.
+            soc_known: >
+              {{ states('sensor.fox_battery_soc') not in
+                 ['unknown', 'unavailable', 'none', ''] }}
+            anchor_valid: >
+              {{ soc_known
+                 and ((current_battery_kwh | float(0)) <= 0.5
+                      or (default_basis | float(0)) > 0) }}
+        - choose:
+            - conditions:
+                - condition: template
+                  value_template: "{{ needs_anchor }}"
+              sequence:
+                - action: input_number.set_value
+                  target:
+                    entity_id: input_number.brain4_stored_cost_total
+                  data:
+                    value: "{{ anchor_cost_total | round(3) }}"
+                - action: input_number.set_value
+                  target:
+                    entity_id: input_number.brain4_costed_energy_kwh
+                  data:
+                    value: "{{ current_battery_kwh | round(3) }}"
+                - action: input_number.set_value
+                  target:
+                    entity_id: input_number.brain4_last_battery_charge_total_kwh
+                  data:
+                    value: "{{ charge_total | round(3) }}"
+                - action: input_number.set_value
+                  target:
+                    entity_id: input_number.brain4_last_battery_discharge_total_kwh
+                  data:
+                    value: "{{ discharge_total | round(3) }}"
+                - action: input_number.set_value
+                  target:
+                    entity_id: input_number.brain4_last_soc_kwh
+                  data:
+                    value: "{{ current_battery_kwh | round(3) }}"
+                - choose:
+                    - conditions:
+                        - condition: template
+                          value_template: "{{ anchor_valid }}"
+                      sequence:
+                        - action: input_boolean.turn_on
+                          target:
+                            entity_id: input_boolean.brain4_cost_basis_valid
+                  default:
+                    - action: input_boolean.turn_off
+                      target:
+                        entity_id: input_boolean.brain4_cost_basis_valid
+                # Clear the operator re-anchor flag after applying the anchor.
+                - action: input_boolean.turn_off
+                  target:
+                    entity_id: input_boolean.brain4_cost_basis_reanchor_request
+                - action: input_datetime.set_datetime
+                  target:
+                    entity_id: input_datetime.brain4_last_cost_basis_update
+                  data:
+                    datetime: "{{ now().strftime('%Y-%m-%d %H:%M:%S') }}"
+          default:
+            - action: input_number.set_value
+              target:
+                entity_id: input_number.brain4_stored_cost_total
+              data:
+                value: "{{ next_cost_total | round(3) }}"
+            - action: input_number.set_value
+              target:
+                entity_id: input_number.brain4_costed_energy_kwh
+              data:
+                value: "{{ next_costed_energy | round(3) }}"
+            - action: input_number.set_value
+              target:
+                entity_id: input_number.brain4_last_battery_charge_total_kwh
+              data:
+                value: "{{ charge_total | round(3) }}"
+            - action: input_number.set_value
+              target:
+                entity_id: input_number.brain4_last_battery_discharge_total_kwh
+              data:
+                value: "{{ discharge_total | round(3) }}"
+            - action: input_number.set_value
+              target:
+                entity_id: input_number.brain4_last_soc_kwh
+              data:
+                value: "{{ current_battery_kwh | round(3) }}"
+            - action: input_boolean.turn_on
+              target:
+                entity_id: input_boolean.brain4_cost_basis_valid
+            - action: input_datetime.set_datetime
+              target:
+                entity_id: input_datetime.brain4_last_cost_basis_update
+              data:
+                datetime: "{{ now().strftime('%Y-%m-%d %H:%M:%S') }}"
+      mode: single
+      initial_state: true

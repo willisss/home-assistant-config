@@ -1,0 +1,92 @@
+# /config git = history + offsite backup of hand-maintained config.
+# HA's own backups cover full restore (DBs, .storage, add-on data).
+
+# ── Secrets & credentials (never commit) ─────────────────────
+**/secrets.yaml
+secrets.yaml*
+.secrets/
+ssl/
+*.pem
+*.key
+*.crt
+.token
+tesla-key/
+protect_cookies.txt
+*cookies*.txt
+.cloud/
+
+# ── HA runtime state ─────────────────────────────────────────
+home-assistant.log*
+home-assistant_v2.db*
+*.db
+*.db-shm
+*.db-wal
+*.log
+*.log.*
+.ha_run.lock
+*.lock
+.HA_VERSION
+.storage/*
+# dashboards are worth tracking (no credentials in them)
+!.storage/lovelace*
+deps/
+tts/
+image/
+.cache/
+__pycache__/
+*.pyc
+*.pyo
+
+# ── Generated data / dumps ───────────────────────────────────
+protect_*.json
+ha_states.json
+ha_core_info.json
+mqtt_dump.txt
+brain4_*.json
+brain4_logs/
+solcast_solar/
+exports/
+*.tmp
+_tmp_*
+.probe*.py
+
+# ── Add-on data (secrets + big state; HA backups cover it) ───
+addons_config/
+zigbee2mqtt/
+www/community/
+
+# ── Ad-hoc backups (git history replaces these) ──────────────
+backups/
+backups_*/
+*backup*/
+_pre_*/
+pre_*/
+_archive_*
+*.bak
+*.bak*
+*.ai_*
+*.pre_*
+*.codex*
+*.live_backup
+*.orig
+*.tar
+*.tar.gz
+
+# ── Editor / OS / shell noise ────────────────────────────────
+.vscode/
+.history/
+*.swp
+*.swo
+.DS_Store
+Thumbs.db
+.bashrc
+.git-archive*/
+
+# ── Files with hard-coded credentials (fix before un-ignoring) ─
+esphome/archive/
+esphome/.esphome/
+scripts/aud.py
+scripts/aud2.py
+scripts/day.py
+scripts/dz.py
+scripts/rh.py

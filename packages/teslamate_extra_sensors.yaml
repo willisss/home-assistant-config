@@ -1,0 +1,140 @@
+teslamate_extra_sensors:
+  # ────────────────────────────────────────────────────────────────────
+  # TESLAMATE — EXTRA RAW MQTT TOPICS (2026-07-28)
+  #
+  # TeslaMate's built-in HA discovery only auto-creates ~26 entities out of
+  # ~64 topics it actually publishes on `teslamate/teslamate/cars/1/*`
+  # (confirmed live via `mosquitto_sub -t 'teslamate/teslamate/cars/1/#'`,
+  # not from stale notes — one prior note claiming "no healthy topic exists"
+  # was wrong, it just wasn't in the auto-discovered set).
+  #
+  # These are hand-authored `mqtt:` platform sensors for topics worth having
+  # that discovery skips. All payloads are plain scalars (not JSON) — no
+  # value_template needed except the "nil" cleanup on active_route_destination.
+  #
+  # Deliberately NOT wired: the raw `active_route` JSON blob (shape varies —
+  # {"error":...} when idle, presumably richer when set — active_route_destination
+  # alone is the useful, stable piece); door-by-door/window/sentry/odometer/
+  # trim/color/wheel metadata (no Brain4 relevance, see the design doc for the
+  # full un-mined list if wanted later).
+  #
+  # Consistent with the existing 26 discovery-created eva_teslamate_* entities,
+  # these are raw passthroughs with NO availability/freshness gating baked in —
+  # per the established RETAINED-MQTT TRAP lesson (see ev_charge_guard.yaml),
+  # any consumer that makes a DECISION off one of these must gate on
+  # binary_sensor.teslamate_running itself, same as ev_soc_fused etc. already do.
+  # ────────────────────────────────────────────────────────────────────
+
+  mqtt:
+    sensor:
+      - name: "Eva (TeslaMate) Charge Energy Added"
+        unique_id: teslamate_eva_charge_energy_added
+        state_topic: "teslamate/teslamate/cars/1/charge_energy_added"
+        unit_of_measurement: "kWh"
+        device_class: energy
+        state_class: measurement
+        icon: mdi:battery-charging-high
+
+      - name: "Eva (TeslaMate) Since"
+        unique_id: teslamate_eva_since
+        state_topic: "teslamate/teslamate/cars/1/since"
+        device_class: timestamp
+        icon: mdi:clock-outline
+
+      - name: "Eva (TeslaMate) TPMS Pressure FL"
+        unique_id: teslamate_eva_tpms_pressure_fl
+        state_topic: "teslamate/teslamate/cars/1/tpms_pressure_fl"
+        unit_of_measurement: "bar"
+        device_class: pressure
+        state_class: measurement
+
+      - name: "Eva (TeslaMate) TPMS Pressure FR"
+        unique_id: teslamate_eva_tpms_pressure_fr
+        state_topic: "teslamate/teslamate/cars/1/tpms_pressure_fr"
+        unit_of_measurement: "bar"
+        device_class: pressure
+        state_class: measurement
+
+      - name: "Eva (TeslaMate) TPMS Pressure RL"
+        unique_id: teslamate_eva_tpms_pressure_rl
+        state_topic: "teslamate/teslamate/cars/1/tpms_pressure_rl"
+        unit_of_measurement: "bar"
+        device_class: pressure
+        state_class: measurement
+
+      - name: "Eva (TeslaMate) TPMS Pressure RR"
+        unique_id: teslamate_eva_tpms_pressure_rr
+        state_topic: "teslamate/teslamate/cars/1/tpms_pressure_rr"
+        unit_of_measurement: "bar"
+        device_class: pressure
+        state_class: measurement
+
+      - name: "Eva (TeslaMate) Outside Temp"
+        unique_id: teslamate_eva_outside_temp
+        state_topic: "teslamate/teslamate/cars/1/outside_temp"
+        unit_of_measurement: "°C"
+        device_class: temperature
+        state_class: measurement
+
+      - name: "Eva (TeslaMate) Rated Battery Range"
+        unique_id: teslamate_eva_rated_battery_range_km
+        state_topic: "teslamate/teslamate/cars/1/rated_battery_range_km"
+        unit_of_measurement: "km"
+        device_class: distance
+        state_class: measurement
+
+      - name: "Eva (TeslaMate) Ideal Battery Range"
+        unique_id: teslamate_eva_ideal_battery_range_km
+        state_topic: "teslamate/teslamate/cars/1/ideal_battery_range_km"
+        unit_of_measurement: "km"
+        device_class: distance
+        state_class: measurement
+
+      - name: "Eva (TeslaMate) Active Route Destination"
+        unique_id: teslamate_eva_active_route_destination
+        state_topic: "teslamate/teslamate/cars/1/active_route_destination"
+        value_template: "{{ 'none' if value == 'nil' else value }}"
+        icon: mdi:map-marker-path
+
+    binary_sensor:
+      - name: "Eva (TeslaMate) Healthy"
+        unique_id: teslamate_eva_healthy
+        state_topic: "teslamate/teslamate/cars/1/healthy"
+        payload_on: "true"
+        payload_off: "false"
+        icon: mdi:heart-pulse
+
+      - name: "Eva (TeslaMate) Charge Port Door Open"
+        unique_id: teslamate_eva_charge_port_door_open
+        state_topic: "teslamate/teslamate/cars/1/charge_port_door_open"
+        payload_on: "true"
+        payload_off: "false"
+        device_class: door
+
+      - name: "Eva (TeslaMate) TPMS Soft Warning FL"
+        unique_id: teslamate_eva_tpms_soft_warning_fl
+        state_topic: "teslamate/teslamate/cars/1/tpms_soft_warning_fl"
+        payload_on: "true"
+        payload_off: "false"
+        device_class: problem
+
+      - name: "Eva (TeslaMate) TPMS Soft Warning FR"
+        unique_id: teslamate_eva_tpms_soft_warning_fr
+        state_topic: "teslamate/teslamate/cars/1/tpms_soft_warning_fr"
+        payload_on: "true"
+        payload_off: "false"
+        device_class: problem
+
+      - name: "Eva (TeslaMate) TPMS Soft Warning RL"
+        unique_id: teslamate_eva_tpms_soft_warning_rl
+        state_topic: "teslamate/teslamate/cars/1/tpms_soft_warning_rl"
+        payload_on: "true"
+        payload_off: "false"
+        device_class: problem
+
+      - name: "Eva (TeslaMate) TPMS Soft Warning RR"
+        unique_id: teslamate_eva_tpms_soft_warning_rr
+        state_topic: "teslamate/teslamate/cars/1/tpms_soft_warning_rr"
+        payload_on: "true"
+        payload_off: "false"
+        device_class: problem

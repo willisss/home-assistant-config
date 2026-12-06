@@ -1,0 +1,706 @@
+{
+  "version": 1,
+  "minor_version": 1,
+  "key": "lovelace.home_security",
+  "data": {
+    "config": {
+      "views": [
+        {
+          "type": "sections",
+          "title": "Security",
+          "path": "security",
+          "icon": "mdi:shield-home",
+          "max_columns": 4,
+          "sections": [
+            {
+              "type": "grid",
+              "column_span": 1,
+              "cards": [
+                {
+                  "type": "heading",
+                  "heading": "Status",
+                  "icon": "mdi:shield-home"
+                },
+                {
+                  "type": "markdown",
+                  "content": "{% set alarm = states('alarm_control_panel.alarmo') %}{% set outputs = ['switch.driveway_strobelight','switch.driveway_siren','switch.driveway_floodlight','siren.siren_home_alarm_alarm','siren.smart_hub_siren'] %}{% set active = outputs | reject('is_state','off') | list %}{% set critical = ['binary_sensor.front_porch_entry_critical_person_occupancy','binary_sensor.driveway_entry_critical_person_occupancy','binary_sensor.deck_entry_critical_person_occupancy','binary_sensor.deck_stairs_entry_critical_person_occupancy','binary_sensor.laundry_entry_critical_person_occupancy','binary_sensor.back_gate_entry_critical_person_occupancy','binary_sensor.side_window_entry_critical_person_occupancy'] %}{% set critical_on = critical | select('is_state','on') | list %}**Alarm:** {{ alarm | replace('_',' ') | title }}  \n**Outputs active:** {{ active | count }}  \n**Entry critical active:** {{ critical_on | count }}  \n**Last reason:** {{ states('input_text.protect_last_alarm_reason') }}",
+                  "grid_options": {
+                    "columns": 12,
+                    "rows": 4
+                  }
+                },
+                {
+                  "type": "tile",
+                  "entity": "alarm_control_panel.alarmo",
+                  "name": "Alarmo",
+                  "state_color": true,
+                  "grid_options": {
+                    "columns": 12,
+                    "rows": 2
+                  }
+                },
+                {
+                  "type": "grid",
+                  "columns": 2,
+                  "square": false,
+                  "cards": [
+                    {
+                      "type": "tile",
+                      "entity": "lock.aqara_smart_lock_a100",
+                      "name": "Front Door",
+                      "state_color": true
+                    },
+                    {
+                      "type": "tile",
+                      "entity": "lock.aqara_smart_lock_u100",
+                      "name": "Back Door",
+                      "state_color": true
+                    },
+                    {
+                      "type": "tile",
+                      "entity": "cover.door_garage_roller_switch",
+                      "name": "Garage",
+                      "state_color": true
+                    },
+                    {
+                      "type": "tile",
+                      "entity": "binary_sensor.sensor_door_backyard_gate_contact",
+                      "name": "Back Gate",
+                      "state_color": true
+                    }
+                  ]
+                },
+                {
+                  "type": "entities",
+                  "title": "Alarm State",
+                  "entities": [
+                    "input_select.alarm_escalation_level",
+                    "input_text.last_alarm_trigger",
+                    "input_text.protect_last_alarm_reason"
+                  ]
+                }
+              ]
+            },
+            {
+              "type": "grid",
+              "column_span": 1,
+              "cards": [
+                {
+                  "type": "heading",
+                  "heading": "Outputs",
+                  "icon": "mdi:alarm-light-outline"
+                },
+                {
+                  "type": "grid",
+                  "columns": 2,
+                  "square": false,
+                  "cards": [
+                    {
+                      "type": "tile",
+                      "entity": "switch.driveway_strobelight",
+                      "name": "Driveway Strobe",
+                      "state_color": true
+                    },
+                    {
+                      "type": "tile",
+                      "entity": "switch.driveway_siren",
+                      "name": "Driveway Siren",
+                      "state_color": true
+                    },
+                    {
+                      "type": "tile",
+                      "entity": "siren.siren_home_alarm_alarm",
+                      "name": "Home Siren",
+                      "state_color": true
+                    },
+                    {
+                      "type": "tile",
+                      "entity": "siren.smart_hub_siren",
+                      "name": "Hub Siren",
+                      "state_color": true
+                    },
+                    {
+                      "type": "tile",
+                      "entity": "switch.driveway_floodlight",
+                      "name": "Floodlight",
+                      "state_color": true
+                    }
+                  ]
+                },
+                {
+                  "type": "grid",
+                  "title": "Tests",
+                  "columns": 2,
+                  "square": false,
+                  "cards": [
+                    {
+                      "type": "button",
+                      "entity": "script.security_test_driveway_strobe",
+                      "name": "Strobe 5s",
+                      "icon": "mdi:alarm-light-outline",
+                      "tap_action": {
+                        "action": "call-service",
+                        "service": "script.turn_on",
+                        "target": {
+                          "entity_id": "script.security_test_driveway_strobe"
+                        }
+                      }
+                    },
+                    {
+                      "type": "button",
+                      "entity": "script.security_test_driveway_siren",
+                      "name": "Driveway 2s",
+                      "icon": "mdi:alarm-bell",
+                      "tap_action": {
+                        "action": "call-service",
+                        "service": "script.turn_on",
+                        "target": {
+                          "entity_id": "script.security_test_driveway_siren"
+                        }
+                      }
+                    },
+                    {
+                      "type": "button",
+                      "entity": "script.security_test_home_siren",
+                      "name": "Home 2s",
+                      "icon": "mdi:bullhorn-outline",
+                      "tap_action": {
+                        "action": "call-service",
+                        "service": "script.turn_on",
+                        "target": {
+                          "entity_id": "script.security_test_home_siren"
+                        }
+                      }
+                    },
+                    {
+                      "type": "button",
+                      "entity": "script.security_test_smart_hub_siren",
+                      "name": "Hub 2s",
+                      "icon": "mdi:speaker-wireless",
+                      "tap_action": {
+                        "action": "call-service",
+                        "service": "script.turn_on",
+                        "target": {
+                          "entity_id": "script.security_test_smart_hub_siren"
+                        }
+                      }
+                    },
+                    {
+                      "type": "button",
+                      "entity": "script.security_all_outputs_off",
+                      "name": "All Off",
+                      "icon": "mdi:alarm-light-off-outline",
+                      "tap_action": {
+                        "action": "call-service",
+                        "service": "script.turn_on",
+                        "target": {
+                          "entity_id": "script.security_all_outputs_off"
+                        }
+                      }
+                    }
+                  ]
+                },
+                {
+                  "type": "entities",
+                  "title": "Siren Device State",
+                  "entities": [
+                    "binary_sensor.siren_home_alarm_battery_low",
+                    "sensor.siren_home_alarm_battpercentage",
+                    "select.siren_home_alarm_melody",
+                    "select.siren_home_alarm_volume",
+                    "number.siren_home_alarm_duration"
+                  ]
+                }
+              ]
+            },
+            {
+              "type": "grid",
+              "column_span": 1,
+              "cards": [
+                {
+                  "type": "heading",
+                  "heading": "Entry Critical",
+                  "icon": "mdi:home-alert"
+                },
+                {
+                  "type": "grid",
+                  "columns": 2,
+                  "square": false,
+                  "cards": [
+                    {
+                      "type": "tile",
+                      "entity": "binary_sensor.front_porch_entry_critical_person_occupancy",
+                      "name": "Front Porch",
+                      "state_color": true
+                    },
+                    {
+                      "type": "tile",
+                      "entity": "binary_sensor.driveway_entry_critical_person_occupancy",
+                      "name": "Driveway",
+                      "state_color": true
+                    },
+                    {
+                      "type": "tile",
+                      "entity": "binary_sensor.deck_entry_critical_person_occupancy",
+                      "name": "Deck",
+                      "state_color": true
+                    },
+                    {
+                      "type": "tile",
+                      "entity": "binary_sensor.deck_stairs_entry_critical_person_occupancy",
+                      "name": "Deck Stairs",
+                      "state_color": true
+                    },
+                    {
+                      "type": "tile",
+                      "entity": "binary_sensor.laundry_entry_critical_person_occupancy",
+                      "name": "Laundry",
+                      "state_color": true
+                    },
+                    {
+                      "type": "tile",
+                      "entity": "binary_sensor.back_gate_entry_critical_person_occupancy",
+                      "name": "Back Gate",
+                      "state_color": true
+                    },
+                    {
+                      "type": "tile",
+                      "entity": "binary_sensor.side_window_entry_critical_person_occupancy",
+                      "name": "Side Window",
+                      "state_color": true
+                    }
+                  ]
+                },
+                {
+                  "type": "heading",
+                  "heading": "Inner Perimeter",
+                  "icon": "mdi:home-map-marker"
+                },
+                {
+                  "type": "grid",
+                  "columns": 2,
+                  "square": false,
+                  "cards": [
+                    {
+                      "type": "tile",
+                      "entity": "binary_sensor.front_path_inner_perimeter_person_occupancy",
+                      "name": "Front Path",
+                      "state_color": true
+                    },
+                    {
+                      "type": "tile",
+                      "entity": "binary_sensor.front_yard_inner_perimeter_person_occupancy",
+                      "name": "Front Yard",
+                      "state_color": true
+                    },
+                    {
+                      "type": "tile",
+                      "entity": "binary_sensor.driveway_inner_perimeter_person_occupancy",
+                      "name": "Driveway",
+                      "state_color": true
+                    },
+                    {
+                      "type": "tile",
+                      "entity": "binary_sensor.back_yard_inner_perimeter_person_occupancy",
+                      "name": "Back Yard",
+                      "state_color": true
+                    },
+                    {
+                      "type": "tile",
+                      "entity": "binary_sensor.cornford_yard_inner_perimeter_person_occupancy",
+                      "name": "Cornford",
+                      "state_color": true
+                    },
+                    {
+                      "type": "tile",
+                      "entity": "binary_sensor.trampoline_inner_perimeter_person_occupancy",
+                      "name": "Trampoline",
+                      "state_color": true
+                    },
+                    {
+                      "type": "tile",
+                      "entity": "binary_sensor.bins_inner_perimeter_person_occupancy",
+                      "name": "Bins",
+                      "state_color": true
+                    },
+                    {
+                      "type": "tile",
+                      "entity": "binary_sensor.magnolia_lawn_inner_perimeter_person_occupancy",
+                      "name": "Magnolia",
+                      "state_color": true
+                    }
+                  ]
+                }
+              ]
+            },
+            {
+              "type": "grid",
+              "column_span": 1,
+              "cards": [
+                {
+                  "type": "heading",
+                  "heading": "Cameras",
+                  "icon": "mdi:cctv"
+                },
+                {
+                  "type": "grid",
+                  "columns": 2,
+                  "square": false,
+                  "cards": [
+                    {
+                      "type": "tile",
+                      "entity": "binary_sensor.front_door_person_occupancy",
+                      "name": "Front Door",
+                      "state_color": true
+                    },
+                    {
+                      "type": "tile",
+                      "entity": "binary_sensor.front_driveway_person_occupancy",
+                      "name": "Driveway",
+                      "state_color": true
+                    },
+                    {
+                      "type": "tile",
+                      "entity": "binary_sensor.deck_cam_person_occupancy",
+                      "name": "Deck",
+                      "state_color": true
+                    },
+                    {
+                      "type": "tile",
+                      "entity": "binary_sensor.deck_stairs_cam_person_occupancy",
+                      "name": "Deck Stairs",
+                      "state_color": true
+                    },
+                    {
+                      "type": "tile",
+                      "entity": "binary_sensor.backyard_cam_person_occupancy",
+                      "name": "Backyard",
+                      "state_color": true
+                    },
+                    {
+                      "type": "tile",
+                      "entity": "binary_sensor.cornford_side_person_occupancy",
+                      "name": "Cornford Side",
+                      "state_color": true
+                    }
+                  ]
+                },
+                {
+                  "type": "grid",
+                  "title": "Warning Zones",
+                  "columns": 2,
+                  "square": false,
+                  "cards": [
+                    {
+                      "type": "tile",
+                      "entity": "binary_sensor.front_yard_perimeter_warning_person_occupancy",
+                      "name": "Front Yard",
+                      "state_color": true
+                    },
+                    {
+                      "type": "tile",
+                      "entity": "binary_sensor.driveway_perimeter_warning_person_occupancy",
+                      "name": "Driveway",
+                      "state_color": true
+                    }
+                  ]
+                },
+                {
+                  "type": "entities",
+                  "title": "Automation Health",
+                  "entities": [
+                    "automation.night_trigger_alarmo_on_sustained_person_10s",
+                    "automation.night_auto_de_escalate_when_no_person_15s",
+                    "automation.alarmo_triggered_escalate_lights_2s_siren_10s_siren",
+                    "automation.alarmo_trigger_cleared_shuts_outputs_down",
+                    "automation.frigate_critical_alert_zones",
+                    "automation.master_bedroom_blind"
+                  ]
+                },
+                {
+                  "type": "entities",
+                  "title": "Protect",
+                  "entities": [
+                    "sensor.protect_crossing_line_map",
+                    "sensor.protect_crossing_line_map_by_mac",
+                    "input_datetime.protect_last_event_time",
+                    "input_text.protect_last_event_id"
+                  ]
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "type": "sections",
+          "title": "Dogs",
+          "path": "dogs",
+          "icon": "mdi:dog",
+          "max_columns": 4,
+          "sections": [
+            {
+              "type": "grid",
+              "cards": [
+                {
+                  "type": "heading",
+                  "heading": "Dog count per camera",
+                  "icon": "mdi:dog",
+                  "heading_style": "title"
+                },
+                {
+                  "type": "grid",
+                  "columns": 4,
+                  "square": false,
+                  "cards": [
+                    {
+                      "type": "tile",
+                      "entity": "sensor.backyard_dog_count",
+                      "name": "Backyard",
+                      "icon": "mdi:dog",
+                      "color": "brown",
+                      "vertical": true,
+                      "tap_action": {
+                        "action": "more-info"
+                      }
+                    },
+                    {
+                      "type": "tile",
+                      "entity": "sensor.cornford_side_dog_count",
+                      "name": "Cornford Side",
+                      "icon": "mdi:dog",
+                      "color": "brown",
+                      "vertical": true,
+                      "tap_action": {
+                        "action": "more-info"
+                      }
+                    },
+                    {
+                      "type": "tile",
+                      "entity": "sensor.deck_dog_count",
+                      "name": "Deck",
+                      "icon": "mdi:dog",
+                      "color": "brown",
+                      "vertical": true,
+                      "tap_action": {
+                        "action": "more-info"
+                      }
+                    },
+                    {
+                      "type": "tile",
+                      "entity": "sensor.deck_stairs_dog_count",
+                      "name": "Deck Stairs",
+                      "icon": "mdi:dog",
+                      "color": "brown",
+                      "vertical": true,
+                      "tap_action": {
+                        "action": "more-info"
+                      }
+                    },
+                    {
+                      "type": "tile",
+                      "entity": "sensor.front_door_dog_count",
+                      "name": "Front Door",
+                      "icon": "mdi:dog",
+                      "color": "brown",
+                      "vertical": true,
+                      "tap_action": {
+                        "action": "more-info"
+                      }
+                    },
+                    {
+                      "type": "tile",
+                      "entity": "sensor.front_driveway_dog_count",
+                      "name": "Front Driveway",
+                      "icon": "mdi:dog",
+                      "color": "brown",
+                      "vertical": true,
+                      "tap_action": {
+                        "action": "more-info"
+                      }
+                    },
+                    {
+                      "type": "tile",
+                      "entity": "sensor.garage_dog_count",
+                      "name": "Garage",
+                      "icon": "mdi:dog",
+                      "color": "brown",
+                      "vertical": true,
+                      "tap_action": {
+                        "action": "more-info"
+                      }
+                    }
+                  ]
+                }
+              ]
+            },
+            {
+              "type": "grid",
+              "cards": [
+                {
+                  "type": "heading",
+                  "heading": "Dog presence (live)",
+                  "icon": "mdi:dog-side",
+                  "heading_style": "title"
+                },
+                {
+                  "type": "grid",
+                  "columns": 4,
+                  "square": false,
+                  "cards": [
+                    {
+                      "type": "tile",
+                      "entity": "binary_sensor.backyard_dog_occupancy",
+                      "name": "Backyard",
+                      "icon": "mdi:dog-side",
+                      "color": "orange",
+                      "vertical": true
+                    },
+                    {
+                      "type": "tile",
+                      "entity": "binary_sensor.cornford_side_dog_occupancy",
+                      "name": "Cornford Side",
+                      "icon": "mdi:dog-side",
+                      "color": "orange",
+                      "vertical": true
+                    },
+                    {
+                      "type": "tile",
+                      "entity": "binary_sensor.deck_dog_occupancy",
+                      "name": "Deck",
+                      "icon": "mdi:dog-side",
+                      "color": "orange",
+                      "vertical": true
+                    },
+                    {
+                      "type": "tile",
+                      "entity": "binary_sensor.deck_stairs_dog_occupancy",
+                      "name": "Deck Stairs",
+                      "icon": "mdi:dog-side",
+                      "color": "orange",
+                      "vertical": true
+                    },
+                    {
+                      "type": "tile",
+                      "entity": "binary_sensor.front_door_dog_occupancy",
+                      "name": "Front Door",
+                      "icon": "mdi:dog-side",
+                      "color": "orange",
+                      "vertical": true
+                    },
+                    {
+                      "type": "tile",
+                      "entity": "binary_sensor.front_driveway_dog_occupancy",
+                      "name": "Front Driveway",
+                      "icon": "mdi:dog-side",
+                      "color": "orange",
+                      "vertical": true
+                    },
+                    {
+                      "type": "tile",
+                      "entity": "binary_sensor.garage_dog_occupancy",
+                      "name": "Garage",
+                      "icon": "mdi:dog-side",
+                      "color": "orange",
+                      "vertical": true
+                    }
+                  ]
+                }
+              ]
+            },
+            {
+              "type": "grid",
+              "cards": [
+                {
+                  "type": "heading",
+                  "heading": "Last trajectory direction (shared with person tracking)",
+                  "icon": "mdi:compass",
+                  "heading_style": "title"
+                },
+                {
+                  "type": "grid",
+                  "columns": 3,
+                  "square": false,
+                  "cards": [
+                    {
+                      "type": "tile",
+                      "entity": "sensor.frigate_direction_backyard",
+                      "name": "Backyard",
+                      "icon": "mdi:compass",
+                      "color": "teal",
+                      "vertical": true
+                    },
+                    {
+                      "type": "tile",
+                      "entity": "sensor.frigate_direction_cornford_side",
+                      "name": "Cornford Side",
+                      "icon": "mdi:compass",
+                      "color": "teal",
+                      "vertical": true
+                    },
+                    {
+                      "type": "tile",
+                      "entity": "sensor.frigate_direction_deck",
+                      "name": "Deck",
+                      "icon": "mdi:compass",
+                      "color": "teal",
+                      "vertical": true
+                    },
+                    {
+                      "type": "tile",
+                      "entity": "sensor.frigate_direction_deck_stairs",
+                      "name": "Deck Stairs",
+                      "icon": "mdi:compass",
+                      "color": "teal",
+                      "vertical": true
+                    },
+                    {
+                      "type": "tile",
+                      "entity": "sensor.frigate_direction_front_door",
+                      "name": "Front Door",
+                      "icon": "mdi:compass",
+                      "color": "teal",
+                      "vertical": true
+                    },
+                    {
+                      "type": "tile",
+                      "entity": "sensor.frigate_direction_front_driveway",
+                      "name": "Front Driveway",
+                      "icon": "mdi:compass",
+                      "color": "teal",
+                      "vertical": true
+                    }
+                  ]
+                }
+              ]
+            },
+            {
+              "type": "grid",
+              "cards": [
+                {
+                  "type": "heading",
+                  "heading": "Recent dog events",
+                  "icon": "mdi:history",
+                  "heading_style": "title"
+                },
+                {
+                  "type": "logbook",
+                  "title": "Dog occupancy log (24h)",
+                  "hours_to_show": 24,
+                  "entities": [
+                    "binary_sensor.backyard_dog_occupancy",
+                    "binary_sensor.cornford_side_dog_occupancy",
+                    "binary_sensor.deck_dog_occupancy",
+                    "binary_sensor.deck_stairs_dog_occupancy",
+                    "binary_sensor.front_door_dog_occupancy",
+                    "binary_sensor.front_driveway_dog_occupancy",
+                    "binary_sensor.garage_dog_occupancy"
+                  ]
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    }
+  }
+}

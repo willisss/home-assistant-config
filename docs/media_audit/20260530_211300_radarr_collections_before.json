@@ -1,0 +1,1524 @@
+[
+  {
+    "title": "Wicked Collection",
+    "sortTitle": "wicked collection",
+    "tmdbId": 968080,
+    "images": [
+      {
+        "coverType": "poster",
+        "remoteUrl": "https://image.tmdb.org/t/p/original/b9xo966oVIrFtpevhLQ9XILcXTh.jpg"
+      },
+      {
+        "coverType": "fanart",
+        "remoteUrl": "https://image.tmdb.org/t/p/original/oXIhFH4m4ONWScQx6TrbUdPzMv9.jpg"
+      }
+    ],
+    "overview": "Based on the worldwide phenomenon Broadway musical, Wicked tells the story of Elphaba, the future Wicked Witch of the West and her relationship with Glinda, the Good Witch.",
+    "monitored": false,
+    "rootFolderPath": "/share/Media/Movies",
+    "qualityProfileId": 1,
+    "searchOnAdd": false,
+    "minimumAvailability": "released",
+    "movies": [
+      {
+        "tmdbId": 967941,
+        "imdbId": "tt19847976",
+        "title": "Wicked: For Good",
+        "cleanTitle": "wickedforgood",
+        "sortTitle": "wicked for good",
+        "status": "released",
+        "overview": "As an angry mob rises against the Wicked Witch, Glinda and Elphaba will need to come together one final time. With their singular friendship now the fulcrum of their futures, they will need to truly see each other, with honesty and empathy, if they are to change themselves, and all of Oz, for good.",
+        "runtime": 137,
+        "images": [
+          {
+            "coverType": "poster",
+            "remoteUrl": "https://image.tmdb.org/t/p/original/si9tolnefLSUKaqQEGz1bWArOaL.jpg"
+          },
+          {
+            "coverType": "fanart",
+            "remoteUrl": "https://image.tmdb.org/t/p/original/cGbPBHKSFO7hSIjxkb3KOaGdOep.jpg"
+          }
+        ],
+        "year": 2025,
+        "ratings": {
+          "imdb": {
+            "votes": 66816,
+            "value": 6.6,
+            "type": "user"
+          },
+          "tmdb": {
+            "votes": 994,
+            "value": 6.63,
+            "type": "user"
+          },
+          "metacritic": {
+            "votes": 0,
+            "value": 58,
+            "type": "user"
+          },
+          "rottenTomatoes": {
+            "votes": 0,
+            "value": 66,
+            "type": "user"
+          },
+          "trakt": {
+            "votes": 4944,
+            "value": 6.93143,
+            "type": "user"
+          }
+        },
+        "genres": [
+          "Fantasy",
+          "Adventure",
+          "Romance"
+        ],
+        "folder": "Wicked - For Good (2025)",
+        "isExisting": true,
+        "isExcluded": false
+      },
+      {
+        "tmdbId": 402431,
+        "imdbId": "tt1262426",
+        "title": "Wicked",
+        "cleanTitle": "wicked",
+        "sortTitle": "wicked",
+        "status": "released",
+        "overview": "In the land of Oz, ostracized and misunderstood green-skinned Elphaba is forced to share a room with the popular aristocrat Glinda at Shiz University, and the two's unlikely friendship is tested as they begin to fulfill their respective destinies as Glinda the Good and the Wicked Witch of the West.",
+        "runtime": 162,
+        "images": [
+          {
+            "coverType": "poster",
+            "remoteUrl": "https://image.tmdb.org/t/p/original/xDGbZ0JJ3mYaGKy4Nzd9Kph6M9L.jpg"
+          },
+          {
+            "coverType": "fanart",
+            "remoteUrl": "https://image.tmdb.org/t/p/original/uVlUu174iiKhsUGqnOSy46eIIMU.jpg"
+          }
+        ],
+        "year": 2024,
+        "ratings": {
+          "imdb": {
+            "votes": 238424,
+            "value": 7.3,
+            "type": "user"
+          },
+          "tmdb": {
+            "votes": 3030,
+            "value": 6.909,
+            "type": "user"
+          },
+          "metacritic": {
+            "votes": 0,
+            "value": 73,
+            "type": "user"
+          },
+          "rottenTomatoes": {
+            "votes": 0,
+            "value": 88,
+            "type": "user"
+          },
+          "trakt": {
+            "votes": 13166,
+            "value": 7.45739,
+            "type": "user"
+          }
+        },
+        "genres": [
+          "Drama",
+          "Romance",
+          "Fantasy"
+        ],
+        "folder": "Wicked (2024)",
+        "isExisting": true,
+        "isExcluded": false
+      }
+    ],
+    "missingMovies": 0,
+    "tags": [],
+    "id": 1
+  },
+  {
+    "title": "Toy Story Collection",
+    "sortTitle": "toy story collection",
+    "tmdbId": 10194,
+    "images": [
+      {
+        "coverType": "poster",
+        "remoteUrl": "https://image.tmdb.org/t/p/original/rki5qLuwb0xnnE9seehxO9TlLhW.jpg"
+      },
+      {
+        "coverType": "fanart",
+        "remoteUrl": "https://image.tmdb.org/t/p/original/hApclyB9NEZEQujAVajzi5iWE4a.jpg"
+      }
+    ],
+    "overview": "Toy Story is a CGI animated media franchise created by Pixar and distributed by Walt Disney Pictures. The franchise is based on the anthropomorphic concept that all toys, unknown to humans, are secretly alive, and the films focus on a diverse group of toys that feature a classic cowboy named Sheriff Woody and a modern spaceman named Buzz Lightyear. The group unexpectedly embark on adventures that challenge and change them.  The collection currently includes Toy Story 1-5.",
+    "monitored": false,
+    "rootFolderPath": "/share/Media/Movies",
+    "qualityProfileId": 1,
+    "searchOnAdd": true,
+    "minimumAvailability": "released",
+    "movies": [
+      {
+        "tmdbId": 1084244,
+        "imdbId": "tt29355505",
+        "title": "Toy Story 5",
+        "cleanTitle": "toystory5",
+        "sortTitle": "toy story 5",
+        "status": "announced",
+        "overview": "When Bonnie receives a Lilypad tablet as a gift and becomes obsessed, Buzz, Woody, Jessie and the rest of the gang's jobs become exponentially harder when they have to go head to head with the all-new threat to playtime.",
+        "runtime": 0,
+        "images": [
+          {
+            "coverType": "poster",
+            "remoteUrl": "https://image.tmdb.org/t/p/original/dWIAOC9EKFehGs3CYvDQih3hxaG.jpg"
+          },
+          {
+            "coverType": "fanart",
+            "remoteUrl": "https://image.tmdb.org/t/p/original/coyHrYHD2xHhDoYD6o4uwoJ2o7b.jpg"
+          }
+        ],
+        "year": 2026,
+        "ratings": {
+          "tmdb": {
+            "votes": 0,
+            "value": 0,
+            "type": "user"
+          }
+        },
+        "genres": [
+          "Animation",
+          "Family",
+          "Comedy",
+          "Adventure"
+        ],
+        "folder": "Toy Story 5 (2026)",
+        "isExisting": true,
+        "isExcluded": false
+      },
+      {
+        "tmdbId": 862,
+        "imdbId": "tt0114709",
+        "title": "Toy Story",
+        "cleanTitle": "toystory",
+        "sortTitle": "toy story",
+        "status": "released",
+        "overview": "Led by Woody, Andy's toys live happily in his room until Andy's birthday brings Buzz Lightyear onto the scene. Afraid of losing his place in Andy's heart, Woody plots against Buzz. But when circumstances separate Buzz and Woody from their owner, the duo eventually learns to put aside their differences.",
+        "runtime": 81,
+        "images": [
+          {
+            "coverType": "poster",
+            "remoteUrl": "https://image.tmdb.org/t/p/original/uXDfjJbdP4ijW5hWSBrPrlKpxab.jpg"
+          },
+          {
+            "coverType": "fanart",
+            "remoteUrl": "https://image.tmdb.org/t/p/original/3Rfvhy1Nl6sSGJwyjb0QiZzZYlB.jpg"
+          }
+        ],
+        "year": 1995,
+        "ratings": {
+          "imdb": {
+            "votes": 1174637,
+            "value": 8.3,
+            "type": "user"
+          },
+          "tmdb": {
+            "votes": 19847,
+            "value": 7.973,
+            "type": "user"
+          },
+          "metacritic": {
+            "votes": 0,
+            "value": 96,
+            "type": "user"
+          },
+          "rottenTomatoes": {
+            "votes": 0,
+            "value": 100,
+            "type": "user"
+          },
+          "trakt": {
+            "votes": 36396,
+            "value": 8.26827,
+            "type": "user"
+          }
+        },
+        "genres": [
+          "Family",
+          "Comedy",
+          "Animation",
+          "Adventure"
+        ],
+        "folder": "Toy Story (1995)",
+        "isExisting": false,
+        "isExcluded": false
+      },
+      {
+        "tmdbId": 863,
+        "imdbId": "tt0120363",
+        "title": "Toy Story 2",
+        "cleanTitle": "toystory2",
+        "sortTitle": "toy story 2",
+        "status": "released",
+        "overview": "Andy heads off to Cowboy Camp, leaving his toys to their own devices. Things shift into high gear when an obsessive toy collector named Al McWhiggen, owner of Al's Toy Barn kidnaps Woody. Andy's toys mount a daring rescue mission, Buzz Lightyear meets his match and Woody has to decide where he and his heart truly belong.",
+        "runtime": 92,
+        "images": [
+          {
+            "coverType": "poster",
+            "remoteUrl": "https://image.tmdb.org/t/p/original/4rbcp3ng8n1MKHjpeqW0L7Fnpzz.jpg"
+          },
+          {
+            "coverType": "fanart",
+            "remoteUrl": "https://image.tmdb.org/t/p/original/7iUDfakacY1HpajP1DtHrCuDB95.jpg"
+          }
+        ],
+        "year": 1999,
+        "ratings": {
+          "imdb": {
+            "votes": 669754,
+            "value": 7.9,
+            "type": "user"
+          },
+          "tmdb": {
+            "votes": 14847,
+            "value": 7.605,
+            "type": "user"
+          },
+          "metacritic": {
+            "votes": 0,
+            "value": 88,
+            "type": "user"
+          },
+          "rottenTomatoes": {
+            "votes": 0,
+            "value": 100,
+            "type": "user"
+          },
+          "trakt": {
+            "votes": 29014,
+            "value": 7.85093,
+            "type": "user"
+          }
+        },
+        "genres": [
+          "Animation",
+          "Comedy",
+          "Family"
+        ],
+        "folder": "Toy Story 2 (1999)",
+        "isExisting": false,
+        "isExcluded": false
+      },
+      {
+        "tmdbId": 10193,
+        "imdbId": "tt0435761",
+        "title": "Toy Story 3",
+        "cleanTitle": "toystory3",
+        "sortTitle": "toy story 3",
+        "status": "released",
+        "overview": "Woody, Buzz, and the rest of Andy's toys haven't been played with in years. With Andy about to go to college, the gang find themselves accidentally left at a nefarious day care center. The toys must band together to escape and return home to Andy.",
+        "runtime": 102,
+        "images": [
+          {
+            "coverType": "poster",
+            "remoteUrl": "https://image.tmdb.org/t/p/original/AbbXspMOwdvwWZgVN0nabZq03Ec.jpg"
+          },
+          {
+            "coverType": "fanart",
+            "remoteUrl": "https://image.tmdb.org/t/p/original/uAfhsySkr1UzQg1zdg3dZQRz9Fd.jpg"
+          }
+        ],
+        "year": 2010,
+        "ratings": {
+          "imdb": {
+            "votes": 969591,
+            "value": 8.3,
+            "type": "user"
+          },
+          "tmdb": {
+            "votes": 15686,
+            "value": 7.804,
+            "type": "user"
+          },
+          "metacritic": {
+            "votes": 0,
+            "value": 92,
+            "type": "user"
+          },
+          "rottenTomatoes": {
+            "votes": 0,
+            "value": 98,
+            "type": "user"
+          },
+          "trakt": {
+            "votes": 32252,
+            "value": 8.0631,
+            "type": "user"
+          }
+        },
+        "genres": [
+          "Animation",
+          "Family",
+          "Comedy"
+        ],
+        "folder": "Toy Story 3 (2010)",
+        "isExisting": false,
+        "isExcluded": false
+      },
+      {
+        "tmdbId": 301528,
+        "imdbId": "tt1979376",
+        "title": "Toy Story 4",
+        "cleanTitle": "toystory4",
+        "sortTitle": "toy story 4",
+        "status": "released",
+        "overview": "Woody has always been confident about his place in the world, devoted to taking care of his kid—whether that's Andy or Bonnie. But after Bonnie creates a reluctant new toy called \"Forky\", a road trip adventure alongside old and new friends challenges everything Woody believes about loyalty, purpose, and what it truly means to be a toy.",
+        "runtime": 100,
+        "images": [
+          {
+            "coverType": "poster",
+            "remoteUrl": "https://image.tmdb.org/t/p/original/w9kR8qbmQ01HwnvK4alvnQ2ca0L.jpg"
+          },
+          {
+            "coverType": "fanart",
+            "remoteUrl": "https://image.tmdb.org/t/p/original/q62bpQ67qaXY0u6b2wFEnQYIbPd.jpg"
+          }
+        ],
+        "year": 2019,
+        "ratings": {
+          "imdb": {
+            "votes": 314475,
+            "value": 7.6,
+            "type": "user"
+          },
+          "tmdb": {
+            "votes": 10488,
+            "value": 7.5,
+            "type": "user"
+          },
+          "metacritic": {
+            "votes": 0,
+            "value": 84,
+            "type": "user"
+          },
+          "rottenTomatoes": {
+            "votes": 0,
+            "value": 96,
+            "type": "user"
+          },
+          "trakt": {
+            "votes": 20021,
+            "value": 7.59328,
+            "type": "user"
+          }
+        },
+        "genres": [
+          "Family",
+          "Comedy",
+          "Animation",
+          "Adventure"
+        ],
+        "folder": "Toy Story 4 (2019)",
+        "isExisting": false,
+        "isExcluded": false
+      }
+    ],
+    "missingMovies": 4,
+    "tags": [],
+    "id": 2
+  },
+  {
+    "title": "The Housemaid Collection",
+    "sortTitle": "housemaid collection",
+    "tmdbId": 1611146,
+    "images": [
+      {
+        "coverType": "poster",
+        "remoteUrl": "https://image.tmdb.org/t/p/original/nzfd4GSmANTyJVVryteFU3Xjuje.jpg"
+      },
+      {
+        "coverType": "fanart",
+        "remoteUrl": "https://image.tmdb.org/t/p/original/lu7VARBXX1B5XjwYh3KhcV7WlGW.jpg"
+      }
+    ],
+    "overview": "A series of mystery-thriller films based on the bestselling novels by Freida McFadden.",
+    "monitored": false,
+    "rootFolderPath": "/share/Media/Movies",
+    "qualityProfileId": 1,
+    "searchOnAdd": true,
+    "minimumAvailability": "released",
+    "movies": [
+      {
+        "tmdbId": 1368166,
+        "imdbId": "tt27543632",
+        "title": "The Housemaid",
+        "cleanTitle": "thehousemaid",
+        "sortTitle": "housemaid",
+        "status": "released",
+        "overview": "Trying to escape her past, Millie Calloway accepts a job as a live-in housemaid for the wealthy Nina and Andrew Winchester. But what begins as a dream job quickly unravels into something far more dangerous—a sexy, seductive game of secrets, scandal, and power.",
+        "runtime": 131,
+        "images": [
+          {
+            "coverType": "poster",
+            "remoteUrl": "https://image.tmdb.org/t/p/original/cWsBscZzwu5brg9YjNkGewRUvJX.jpg"
+          },
+          {
+            "coverType": "fanart",
+            "remoteUrl": "https://image.tmdb.org/t/p/original/zTnAnYIn0Iv3cn0ZHlzLhou3ybm.jpg"
+          }
+        ],
+        "year": 2025,
+        "ratings": {
+          "imdb": {
+            "votes": 151831,
+            "value": 6.7,
+            "type": "user"
+          },
+          "tmdb": {
+            "votes": 2206,
+            "value": 7.265,
+            "type": "user"
+          },
+          "metacritic": {
+            "votes": 0,
+            "value": 65,
+            "type": "user"
+          },
+          "rottenTomatoes": {
+            "votes": 0,
+            "value": 73,
+            "type": "user"
+          },
+          "trakt": {
+            "votes": 11155,
+            "value": 7.22994,
+            "type": "user"
+          }
+        },
+        "genres": [
+          "Mystery",
+          "Thriller"
+        ],
+        "folder": "The Housemaid (2025)",
+        "isExisting": true,
+        "isExcluded": false
+      },
+      {
+        "tmdbId": 1611116,
+        "imdbId": "tt39310806",
+        "title": "The Housemaid's Secret",
+        "cleanTitle": "thehousemaidssecret",
+        "sortTitle": "housemaids secret",
+        "status": "announced",
+        "overview": "Millie Calloway takes a job keeping house for a woman she's never allowed to see — only to discover the truth behind the locked door that threatens to expose secrets far darker than her own.",
+        "runtime": 0,
+        "images": [
+          {
+            "coverType": "poster",
+            "remoteUrl": "https://image.tmdb.org/t/p/original/wN9UPRZ5jbL9n3wIkZSrVov1dC2.jpg"
+          }
+        ],
+        "year": 2027,
+        "ratings": {
+          "tmdb": {
+            "votes": 0,
+            "value": 0,
+            "type": "user"
+          }
+        },
+        "genres": [
+          "Mystery",
+          "Thriller"
+        ],
+        "folder": "The Housemaid's Secret (2027)",
+        "isExisting": false,
+        "isExcluded": false
+      }
+    ],
+    "missingMovies": 1,
+    "tags": [],
+    "id": 3
+  },
+  {
+    "title": "Zootopia Collection",
+    "sortTitle": "zootopia collection",
+    "tmdbId": 1084247,
+    "images": [
+      {
+        "coverType": "poster",
+        "remoteUrl": "https://image.tmdb.org/t/p/original/9Cm0kU0TAcJ6MoWYKWOl2LzN70I.jpg"
+      },
+      {
+        "coverType": "fanart",
+        "remoteUrl": "https://image.tmdb.org/t/p/original/1WDssJDYInLA4Avg45lgy3WM6Ly.jpg"
+      }
+    ],
+    "overview": "Zootopia is a bustling modern metropolis inhabited solely by anthropomorphic mammals. Predators and prey have long agreed to live together in peace and equality.  Ambitious rabbit Judy Hopps becomes the city’s first bunny police officer and crosses paths with sly fox Nick Wilde. From initial distrust grows a deep friendship and partnership.  Together, the unlikely duo solves challenging cases, navigates Zootopia’s diverse districts—from icy Tundratown to the humid Rainforest District—and fights prejudice. They prove that no matter how big or small, predator or prey, anyone can achieve their dreams in Zootopia.  Each film tells a standalone adventure, united by the evolving bond between Judy and Nick and the question of how a society functions when ancient instincts meet modern values.",
+    "monitored": false,
+    "rootFolderPath": "/share/Media/Movies",
+    "qualityProfileId": 1,
+    "searchOnAdd": true,
+    "minimumAvailability": "released",
+    "movies": [
+      {
+        "tmdbId": 1084242,
+        "imdbId": "tt26443597",
+        "title": "Zootopia 2",
+        "cleanTitle": "zootopia2",
+        "sortTitle": "zootopia 2",
+        "status": "released",
+        "overview": "After cracking the biggest case in Zootopia's history, rookie cops Judy Hopps and Nick Wilde find themselves on the twisting trail of a great mystery when Gary De'Snake arrives and turns the animal metropolis upside down. To crack the case, Judy and Nick must go undercover to unexpected new parts of town, where their growing partnership is tested like never before.",
+        "runtime": 108,
+        "images": [
+          {
+            "coverType": "poster",
+            "remoteUrl": "https://image.tmdb.org/t/p/original/oJ7g2CifqpStmoYQyaLQgEU32qO.jpg"
+          },
+          {
+            "coverType": "fanart",
+            "remoteUrl": "https://image.tmdb.org/t/p/original/lgotja3xMoJZbynwHfcQcJAEMWH.jpg"
+          }
+        ],
+        "year": 2025,
+        "ratings": {
+          "imdb": {
+            "votes": 135170,
+            "value": 7.3,
+            "type": "user"
+          },
+          "tmdb": {
+            "votes": 2809,
+            "value": 7.638,
+            "type": "user"
+          },
+          "metacritic": {
+            "votes": 0,
+            "value": 73,
+            "type": "user"
+          },
+          "rottenTomatoes": {
+            "votes": 0,
+            "value": 91,
+            "type": "user"
+          },
+          "trakt": {
+            "votes": 10156,
+            "value": 7.79677,
+            "type": "user"
+          }
+        },
+        "genres": [
+          "Adventure",
+          "Animation",
+          "Comedy",
+          "Family",
+          "Mystery"
+        ],
+        "folder": "Zootopia 2 (2025)",
+        "isExisting": true,
+        "isExcluded": false
+      },
+      {
+        "tmdbId": 269149,
+        "imdbId": "tt2948356",
+        "title": "Zootopia",
+        "cleanTitle": "zootopia",
+        "sortTitle": "zootopia",
+        "status": "released",
+        "overview": "Determined to prove herself, Officer Judy Hopps, the first bunny on Zootopia's police force, jumps at the chance to crack her first case - even if it means partnering with scam-artist fox Nick Wilde to solve the mystery.",
+        "runtime": 109,
+        "images": [
+          {
+            "coverType": "poster",
+            "remoteUrl": "https://image.tmdb.org/t/p/original/hlK0e0wAQ3VLuJcsfIYPvb4JVud.jpg"
+          },
+          {
+            "coverType": "fanart",
+            "remoteUrl": "https://image.tmdb.org/t/p/original/9tOkjBEiiGcaClgJFtwocStZvIT.jpg"
+          }
+        ],
+        "year": 2016,
+        "ratings": {
+          "imdb": {
+            "votes": 633944,
+            "value": 8,
+            "type": "user"
+          },
+          "tmdb": {
+            "votes": 17971,
+            "value": 7.759,
+            "type": "user"
+          },
+          "metacritic": {
+            "votes": 0,
+            "value": 78,
+            "type": "user"
+          },
+          "rottenTomatoes": {
+            "votes": 0,
+            "value": 98,
+            "type": "user"
+          },
+          "trakt": {
+            "votes": 52530,
+            "value": 7.98174,
+            "type": "user"
+          }
+        },
+        "genres": [
+          "Animation",
+          "Adventure",
+          "Family",
+          "Comedy"
+        ],
+        "folder": "Zootopia (2016)",
+        "isExisting": false,
+        "isExcluded": false
+      },
+      {
+        "tmdbId": 1591771,
+        "imdbId": "tt40386037",
+        "title": "Zootopia 3",
+        "cleanTitle": "zootopia3",
+        "sortTitle": "zootopia 3",
+        "status": "announced",
+        "overview": "The third installment in the franchise. Plot TBA.",
+        "runtime": 0,
+        "images": [
+          {
+            "coverType": "poster",
+            "remoteUrl": "https://image.tmdb.org/t/p/original/gramV8L8bzYnd3jHFmf8QKOMW86.jpg"
+          },
+          {
+            "coverType": "fanart",
+            "remoteUrl": "https://image.tmdb.org/t/p/original/pwqdccilWJLcQBxX5PNTACP41iK.jpg"
+          }
+        ],
+        "year": 0,
+        "ratings": {
+          "tmdb": {
+            "votes": 0,
+            "value": 0,
+            "type": "user"
+          }
+        },
+        "genres": [
+          "Animation",
+          "Adventure",
+          "Family",
+          "Comedy"
+        ],
+        "folder": "Zootopia 3 ()",
+        "isExisting": false,
+        "isExcluded": false
+      }
+    ],
+    "missingMovies": 2,
+    "tags": [],
+    "id": 4
+  },
+  {
+    "title": "Mortal Kombat (Reboot) Collection",
+    "sortTitle": "mortal kombat reboot collection",
+    "tmdbId": 931431,
+    "images": [
+      {
+        "coverType": "poster",
+        "remoteUrl": "https://image.tmdb.org/t/p/original/fzMBv3Bu8sWdsCQJbtF0XhY4Q2X.jpg"
+      },
+      {
+        "coverType": "fanart",
+        "remoteUrl": "https://image.tmdb.org/t/p/original/mI8xgtdaKDwnfaZ6CahOaYKdfSU.jpg"
+      }
+    ],
+    "overview": "A series of action fantasy films based on the popular fighting games of the same name.",
+    "monitored": false,
+    "rootFolderPath": "/media/t5/movies",
+    "qualityProfileId": 1,
+    "searchOnAdd": true,
+    "minimumAvailability": "released",
+    "movies": [
+      {
+        "tmdbId": 931285,
+        "imdbId": "tt17490712",
+        "title": "Mortal Kombat II",
+        "cleanTitle": "mortalkombatii",
+        "sortTitle": "mortal kombat ii",
+        "status": "inCinemas",
+        "overview": "The fan favorite champions—now joined by Johnny Cage himself—are pitted against one another in the ultimate, no-holds barred, gory battle to defeat the dark rule of Shao Kahn that threatens the very existence of the Earthrealm and its defenders.",
+        "runtime": 116,
+        "images": [
+          {
+            "coverType": "poster",
+            "remoteUrl": "https://image.tmdb.org/t/p/original/lIsMeDbwntNXSUVHmWMMRXEZOVc.jpg"
+          },
+          {
+            "coverType": "fanart",
+            "remoteUrl": "https://image.tmdb.org/t/p/original/4EAAwpylq313qrDqpCxulUrXBNF.jpg"
+          }
+        ],
+        "year": 2026,
+        "ratings": {
+          "imdb": {
+            "votes": 31681,
+            "value": 6.7,
+            "type": "user"
+          },
+          "tmdb": {
+            "votes": 327,
+            "value": 6.8,
+            "type": "user"
+          },
+          "rottenTomatoes": {
+            "votes": 0,
+            "value": 64,
+            "type": "user"
+          },
+          "trakt": {
+            "votes": 2092,
+            "value": 7.0325,
+            "type": "user"
+          }
+        },
+        "genres": [
+          "Action",
+          "Fantasy",
+          "Adventure"
+        ],
+        "folder": "Mortal Kombat II (2026)",
+        "isExisting": true,
+        "isExcluded": false
+      },
+      {
+        "tmdbId": 460465,
+        "imdbId": "tt0293429",
+        "title": "Mortal Kombat",
+        "cleanTitle": "mortalkombat",
+        "sortTitle": "mortal kombat",
+        "status": "released",
+        "overview": "Washed-up MMA fighter Cole Young, unaware of his heritage, and hunted by Emperor Shang Tsung's best warrior, Sub-Zero, seeks out and trains with Earth's greatest champions as he prepares to stand against the enemies of Outworld in a high stakes battle for the universe.",
+        "runtime": 110,
+        "images": [
+          {
+            "coverType": "poster",
+            "remoteUrl": "https://image.tmdb.org/t/p/original/ybrX94xQm8lXYpZAPRmwD9iIbWP.jpg"
+          },
+          {
+            "coverType": "fanart",
+            "remoteUrl": "https://image.tmdb.org/t/p/original/6ELCZlTA5lGUops70hKdB83WJxH.jpg"
+          }
+        ],
+        "year": 2021,
+        "ratings": {
+          "imdb": {
+            "votes": 212296,
+            "value": 6.1,
+            "type": "user"
+          },
+          "tmdb": {
+            "votes": 6651,
+            "value": 7.032,
+            "type": "user"
+          },
+          "metacritic": {
+            "votes": 0,
+            "value": 44,
+            "type": "user"
+          },
+          "rottenTomatoes": {
+            "votes": 0,
+            "value": 55,
+            "type": "user"
+          },
+          "trakt": {
+            "votes": 12441,
+            "value": 6.32867,
+            "type": "user"
+          }
+        },
+        "genres": [
+          "Action",
+          "Fantasy",
+          "Adventure"
+        ],
+        "folder": "Mortal Kombat (2021)",
+        "isExisting": true,
+        "isExcluded": false
+      },
+      {
+        "tmdbId": 1561021,
+        "imdbId": "tt38649690",
+        "title": "Mortal Kombat III",
+        "cleanTitle": "mortalkombatiii",
+        "sortTitle": "mortal kombat iii",
+        "status": "announced",
+        "overview": "The third installment in the Mortal Kombat franchise. Plot TBA.",
+        "runtime": 0,
+        "images": [
+          {
+            "coverType": "poster",
+            "remoteUrl": "https://image.tmdb.org/t/p/original/io6qmXk8C5h1mCA25CDca7MhHw1.jpg"
+          }
+        ],
+        "year": 0,
+        "ratings": {
+          "tmdb": {
+            "votes": 0,
+            "value": 0,
+            "type": "user"
+          }
+        },
+        "genres": [
+          "Action",
+          "Fantasy",
+          "Adventure"
+        ],
+        "folder": "Mortal Kombat III ()",
+        "isExisting": false,
+        "isExcluded": false
+      }
+    ],
+    "missingMovies": 1,
+    "tags": [],
+    "id": 5
+  },
+  {
+    "title": "Maleficent Collection",
+    "sortTitle": "maleficent collection",
+    "tmdbId": 531331,
+    "images": [
+      {
+        "coverType": "poster",
+        "remoteUrl": "https://image.tmdb.org/t/p/original/bRwN9bU1KTggwyXO8BjZa1FRvKt.jpg"
+      },
+      {
+        "coverType": "fanart",
+        "remoteUrl": "https://image.tmdb.org/t/p/original/lTwaU142KVz4wFPjuGq0OKVjl7P.jpg"
+      }
+    ],
+    "overview": "Disney film series based on the iconic villain from 'Sleeping Beauty', a fierce beautiful woman named Maleficent.",
+    "monitored": false,
+    "rootFolderPath": "/media/t5/movies",
+    "qualityProfileId": 1,
+    "searchOnAdd": true,
+    "minimumAvailability": "released",
+    "movies": [
+      {
+        "tmdbId": 102651,
+        "imdbId": "tt1587310",
+        "title": "Maleficent",
+        "cleanTitle": "maleficent",
+        "sortTitle": "maleficent",
+        "status": "released",
+        "overview": "A beautiful, pure-hearted young woman, Maleficent has an idyllic life growing up in a peaceable forest kingdom, until one day when an invading army threatens the harmony of the land. She rises to be the land's fiercest protector, but she ultimately suffers a ruthless betrayal – an act that begins to turn her heart into stone. Bent on revenge, Maleficent faces an epic battle with the invading King's successor and, as a result, places a curse upon his newborn infant Aurora. As the child grows, Maleficent realizes that Aurora holds the key to peace in the kingdom – and to Maleficent's true happiness as well.",
+        "runtime": 97,
+        "images": [
+          {
+            "coverType": "poster",
+            "remoteUrl": "https://image.tmdb.org/t/p/original/bDG3yei6AJlEAK3A5wN7RwFXQ7V.jpg"
+          },
+          {
+            "coverType": "fanart",
+            "remoteUrl": "https://image.tmdb.org/t/p/original/bNiiUCQUD7ij5Ybh2GoWSZwqAb1.jpg"
+          }
+        ],
+        "year": 2014,
+        "ratings": {
+          "imdb": {
+            "votes": 424590,
+            "value": 6.9,
+            "type": "user"
+          },
+          "tmdb": {
+            "votes": 13718,
+            "value": 7.088,
+            "type": "user"
+          },
+          "metacritic": {
+            "votes": 0,
+            "value": 56,
+            "type": "user"
+          },
+          "rottenTomatoes": {
+            "votes": 0,
+            "value": 54,
+            "type": "user"
+          },
+          "trakt": {
+            "votes": 13933,
+            "value": 7.16328,
+            "type": "user"
+          }
+        },
+        "genres": [
+          "Fantasy",
+          "Adventure",
+          "Action",
+          "Family",
+          "Romance"
+        ],
+        "folder": "Maleficent (2014)",
+        "isExisting": true,
+        "isExcluded": false
+      },
+      {
+        "tmdbId": 420809,
+        "imdbId": "tt4777008",
+        "title": "Maleficent: Mistress of Evil",
+        "cleanTitle": "maleficentmistressevil",
+        "sortTitle": "maleficent mistress of evil",
+        "status": "released",
+        "overview": "Maleficent and her goddaughter Aurora begin to question the complex family ties that bind them as they are pulled in different directions by impending nuptials, unexpected allies, and dark new forces at play.",
+        "runtime": 119,
+        "images": [
+          {
+            "coverType": "poster",
+            "remoteUrl": "https://image.tmdb.org/t/p/original/vloNTScJ3w7jwNwtNGoG8DbTThv.jpg"
+          },
+          {
+            "coverType": "fanart",
+            "remoteUrl": "https://image.tmdb.org/t/p/original/skvI4rYFrKXS73BJxWGH54Omlvv.jpg"
+          }
+        ],
+        "year": 2019,
+        "ratings": {
+          "imdb": {
+            "votes": 132311,
+            "value": 6.6,
+            "type": "user"
+          },
+          "tmdb": {
+            "votes": 6476,
+            "value": 7.295,
+            "type": "user"
+          },
+          "metacritic": {
+            "votes": 0,
+            "value": 43,
+            "type": "user"
+          },
+          "rottenTomatoes": {
+            "votes": 0,
+            "value": 40,
+            "type": "user"
+          },
+          "trakt": {
+            "votes": 10431,
+            "value": 7.12913,
+            "type": "user"
+          }
+        },
+        "genres": [
+          "Family",
+          "Fantasy",
+          "Adventure"
+        ],
+        "folder": "Maleficent - Mistress of Evil (2019)",
+        "isExisting": false,
+        "isExcluded": false
+      }
+    ],
+    "missingMovies": 1,
+    "tags": [],
+    "id": 6
+  },
+  {
+    "title": "Avatar Collection",
+    "sortTitle": "avatar collection",
+    "tmdbId": 87096,
+    "images": [
+      {
+        "coverType": "poster",
+        "remoteUrl": "https://image.tmdb.org/t/p/original/3C5brXxnBxfkeKWwA1Fh4xvy4wr.jpg"
+      },
+      {
+        "coverType": "fanart",
+        "remoteUrl": "https://image.tmdb.org/t/p/original/gxnvX9kF7RRUQYvB52dMLPgeJkt.jpg"
+      }
+    ],
+    "overview": "The Avatar Collection tells the story of the world of Pandora, inhabited by the indigenous humanoids, the Na'vi. The main protagonist, Jake Sully, is sent to Pandora as an avatar—a hybrid of human and Na'vi. During his mission, Jake discovers the beauty and complexity of the Na'vi world and forms a deep connection with the planet's inhabitants. The collection focuses on the conflict between humans and the Na'vi and the struggle to save the world of Pandora.",
+    "monitored": false,
+    "rootFolderPath": "/media/t5/movies",
+    "qualityProfileId": 1,
+    "searchOnAdd": true,
+    "minimumAvailability": "released",
+    "movies": [
+      {
+        "tmdbId": 83533,
+        "imdbId": "tt1757678",
+        "title": "Avatar: Fire and Ash",
+        "cleanTitle": "avatarfireash",
+        "sortTitle": "avatar fire and ash",
+        "status": "released",
+        "overview": "In the wake of the devastating war against the RDA and the loss of their eldest son, Jake Sully and Neytiri face a new threat on Pandora: the Ash People, a violent and power-hungry Na'vi tribe led by the ruthless Varang. Jake's family must fight for their survival and the future of Pandora in a conflict that pushes them to their emotional and physical limits.",
+        "runtime": 198,
+        "images": [
+          {
+            "coverType": "poster",
+            "remoteUrl": "https://image.tmdb.org/t/p/original/aabwWZWx6z1aYP4PX2ADvbDKktd.jpg"
+          },
+          {
+            "coverType": "fanart",
+            "remoteUrl": "https://image.tmdb.org/t/p/original/iN41Ccw4DctL8npfmYg1j5Tr1eb.jpg"
+          }
+        ],
+        "year": 2025,
+        "ratings": {
+          "imdb": {
+            "votes": 168714,
+            "value": 7.3,
+            "type": "user"
+          },
+          "tmdb": {
+            "votes": 3229,
+            "value": 7.515,
+            "type": "user"
+          },
+          "metacritic": {
+            "votes": 0,
+            "value": 61,
+            "type": "user"
+          },
+          "rottenTomatoes": {
+            "votes": 0,
+            "value": 66,
+            "type": "user"
+          },
+          "trakt": {
+            "votes": 10638,
+            "value": 7.54757,
+            "type": "user"
+          }
+        },
+        "genres": [
+          "Science Fiction",
+          "Adventure",
+          "Fantasy"
+        ],
+        "folder": "Avatar - Fire and Ash (2025)",
+        "isExisting": true,
+        "isExcluded": false
+      },
+      {
+        "tmdbId": 19995,
+        "imdbId": "tt0499549",
+        "title": "Avatar",
+        "cleanTitle": "avatar",
+        "sortTitle": "avatar",
+        "status": "released",
+        "overview": "In the 22nd century, a paraplegic Marine is dispatched to the moon Pandora on a unique mission, but becomes torn between following orders and protecting an alien civilization.",
+        "runtime": 162,
+        "images": [
+          {
+            "coverType": "poster",
+            "remoteUrl": "https://image.tmdb.org/t/p/original/gKY6q7SjCkAU6FqvqWybDYgUKIF.jpg"
+          },
+          {
+            "coverType": "fanart",
+            "remoteUrl": "https://image.tmdb.org/t/p/original/vL5LR6WdxWPjLPFRLe133jXWsh5.jpg"
+          }
+        ],
+        "year": 2009,
+        "ratings": {
+          "imdb": {
+            "votes": 1498360,
+            "value": 7.9,
+            "type": "user"
+          },
+          "tmdb": {
+            "votes": 33944,
+            "value": 7.604,
+            "type": "user"
+          },
+          "metacritic": {
+            "votes": 0,
+            "value": 83,
+            "type": "user"
+          },
+          "rottenTomatoes": {
+            "votes": 0,
+            "value": 81,
+            "type": "user"
+          },
+          "trakt": {
+            "votes": 60967,
+            "value": 7.81482,
+            "type": "user"
+          }
+        },
+        "genres": [
+          "Science Fiction",
+          "Action",
+          "Adventure"
+        ],
+        "folder": "Avatar (2009)",
+        "isExisting": false,
+        "isExcluded": false
+      },
+      {
+        "tmdbId": 76600,
+        "imdbId": "tt1630029",
+        "title": "Avatar: The Way of Water",
+        "cleanTitle": "avatarwaywater",
+        "sortTitle": "avatar the way of water",
+        "status": "released",
+        "overview": "Set more than a decade after the events of the first film, learn the story of the Sully family (Jake, Neytiri, and their kids), the trouble that follows them, the lengths they go to keep each other safe, the battles they fight to stay alive, and the tragedies they endure.",
+        "runtime": 192,
+        "images": [
+          {
+            "coverType": "poster",
+            "remoteUrl": "https://image.tmdb.org/t/p/original/t6HIqrRAclMCA60NsSmeqe9RmNV.jpg"
+          },
+          {
+            "coverType": "fanart",
+            "remoteUrl": "https://image.tmdb.org/t/p/original/kJsPVzdyBrYHLomuNv5SJDXUQ2f.jpg"
+          }
+        ],
+        "year": 2022,
+        "ratings": {
+          "imdb": {
+            "votes": 618288,
+            "value": 7.5,
+            "type": "user"
+          },
+          "tmdb": {
+            "votes": 14095,
+            "value": 7.6,
+            "type": "user"
+          },
+          "metacritic": {
+            "votes": 0,
+            "value": 67,
+            "type": "user"
+          },
+          "rottenTomatoes": {
+            "votes": 0,
+            "value": 76,
+            "type": "user"
+          },
+          "trakt": {
+            "votes": 28228,
+            "value": 7.55126,
+            "type": "user"
+          }
+        },
+        "genres": [
+          "Action",
+          "Adventure",
+          "Science Fiction"
+        ],
+        "folder": "Avatar - The Way of Water (2022)",
+        "isExisting": false,
+        "isExcluded": false
+      },
+      {
+        "tmdbId": 216527,
+        "imdbId": "tt3095356",
+        "title": "Avatar 4",
+        "cleanTitle": "avatar4",
+        "sortTitle": "avatar 4",
+        "status": "announced",
+        "overview": "The fourth installment of the franchise. Plot TBA.",
+        "runtime": 0,
+        "images": [
+          {
+            "coverType": "poster",
+            "remoteUrl": "https://image.tmdb.org/t/p/original/qzMYKnT4MG1d0gnhwytr4cKhUvS.jpg"
+          }
+        ],
+        "year": 2029,
+        "ratings": {
+          "tmdb": {
+            "votes": 0,
+            "value": 0,
+            "type": "user"
+          }
+        },
+        "genres": [
+          "Science Fiction",
+          "Adventure",
+          "Action"
+        ],
+        "folder": "Avatar 4 (2029)",
+        "isExisting": false,
+        "isExcluded": false
+      },
+      {
+        "tmdbId": 393209,
+        "imdbId": "tt5637536",
+        "title": "Avatar 5",
+        "cleanTitle": "avatar5",
+        "sortTitle": "avatar 5",
+        "status": "announced",
+        "overview": "The fifth installment of the franchise. Plot TBA.",
+        "runtime": 0,
+        "images": [
+          {
+            "coverType": "poster",
+            "remoteUrl": "https://image.tmdb.org/t/p/original/rtmmvqkIC5zDMEd638Es2woxbz8.jpg"
+          }
+        ],
+        "year": 2031,
+        "ratings": {
+          "tmdb": {
+            "votes": 0,
+            "value": 0,
+            "type": "user"
+          }
+        },
+        "genres": [
+          "Adventure",
+          "Science Fiction",
+          "Action"
+        ],
+        "folder": "Avatar 5 (2031)",
+        "isExisting": false,
+        "isExcluded": false
+      }
+    ],
+    "missingMovies": 4,
+    "tags": [],
+    "id": 7
+  },
+  {
+    "title": "Star Wars spin off collection",
+    "sortTitle": "star wars spin off collection",
+    "tmdbId": 1703735,
+    "images": [],
+    "overview": "A collection of the Star Wars spinoff",
+    "monitored": false,
+    "rootFolderPath": "/media/t5/movies",
+    "qualityProfileId": 1,
+    "searchOnAdd": true,
+    "minimumAvailability": "released",
+    "movies": [
+      {
+        "tmdbId": 1228710,
+        "imdbId": "tt30825738",
+        "title": "The Mandalorian and Grogu",
+        "cleanTitle": "themandaloriangrogu",
+        "sortTitle": "mandalorian and grogu",
+        "status": "inCinemas",
+        "overview": "The evil Empire has fallen, and Imperial warlords remain scattered throughout the galaxy. As the fledgling New Republic works to protect everything the Rebellion fought for, they have enlisted the help of legendary Mandalorian bounty hunter Din Djarin and his young apprentice Grogu.",
+        "runtime": 132,
+        "images": [
+          {
+            "coverType": "poster",
+            "remoteUrl": "https://image.tmdb.org/t/p/original/5Vi8dSauVwH1HOsiZceDMbRr1Ca.jpg"
+          },
+          {
+            "coverType": "fanart",
+            "remoteUrl": "https://image.tmdb.org/t/p/original/4VrLojD6Gl1HQkcDHAoHQjSDPh9.jpg"
+          }
+        ],
+        "year": 2026,
+        "ratings": {
+          "imdb": {
+            "votes": 28767,
+            "value": 7.1,
+            "type": "user"
+          },
+          "tmdb": {
+            "votes": 305,
+            "value": 6.8,
+            "type": "user"
+          },
+          "metacritic": {
+            "votes": 0,
+            "value": 55,
+            "type": "user"
+          },
+          "rottenTomatoes": {
+            "votes": 0,
+            "value": 60,
+            "type": "user"
+          },
+          "trakt": {
+            "votes": 1534,
+            "value": 7.33051,
+            "type": "user"
+          }
+        },
+        "genres": [
+          "Action",
+          "Adventure",
+          "Science Fiction"
+        ],
+        "folder": "The Mandalorian and Grogu (2026)",
+        "isExisting": true,
+        "isExcluded": false
+      },
+      {
+        "tmdbId": 12180,
+        "imdbId": "tt1185834",
+        "title": "Star Wars: The Clone Wars",
+        "cleanTitle": "starwarsclonewars",
+        "sortTitle": "star wars the clone wars",
+        "status": "released",
+        "overview": "As the Clone Wars sweep through the galaxy, Anakin Skywalker and his new Padawan learner Ahsoka Tano plunge into a dangerous mission to rescue the kidnapped son of crime lord Jabba the Hutt.",
+        "runtime": 98,
+        "images": [
+          {
+            "coverType": "poster",
+            "remoteUrl": "https://image.tmdb.org/t/p/original/iJQfixW818LUdSXlCDL3JZm0S0g.jpg"
+          },
+          {
+            "coverType": "fanart",
+            "remoteUrl": "https://image.tmdb.org/t/p/original/eVA4ztLIuPEsokkgQ3NRt9rTRVh.jpg"
+          }
+        ],
+        "year": 2008,
+        "ratings": {
+          "imdb": {
+            "votes": 82417,
+            "value": 6,
+            "type": "user"
+          },
+          "tmdb": {
+            "votes": 2211,
+            "value": 6.2,
+            "type": "user"
+          },
+          "metacritic": {
+            "votes": 0,
+            "value": 35,
+            "type": "user"
+          },
+          "rottenTomatoes": {
+            "votes": 0,
+            "value": 18,
+            "type": "user"
+          },
+          "trakt": {
+            "votes": 4517,
+            "value": 6.45141,
+            "type": "user"
+          }
+        },
+        "genres": [
+          "Animation",
+          "Action",
+          "Science Fiction",
+          "Adventure"
+        ],
+        "folder": "Star Wars - The Clone Wars (2008)",
+        "isExisting": false,
+        "isExcluded": false
+      },
+      {
+        "tmdbId": 330459,
+        "imdbId": "tt3748528",
+        "title": "Rogue One: A Star Wars Story",
+        "cleanTitle": "rogueonestarwarsstory",
+        "sortTitle": "rogue one a star wars story",
+        "status": "released",
+        "overview": "A rogue band of resistance fighters unite for a mission to steal the Death Star plans and bring a new hope to the galaxy.",
+        "runtime": 133,
+        "images": [
+          {
+            "coverType": "poster",
+            "remoteUrl": "https://image.tmdb.org/t/p/original/i0yw1mFbB7sNGHCs7EXZPzFkdA1.jpg"
+          },
+          {
+            "coverType": "fanart",
+            "remoteUrl": "https://image.tmdb.org/t/p/original/6t8ES1d12OzWyCGxBeDYLHoaDrT.jpg"
+          }
+        ],
+        "year": 2016,
+        "ratings": {
+          "imdb": {
+            "votes": 756385,
+            "value": 7.8,
+            "type": "user"
+          },
+          "tmdb": {
+            "votes": 16386,
+            "value": 7.506,
+            "type": "user"
+          },
+          "metacritic": {
+            "votes": 0,
+            "value": 65,
+            "type": "user"
+          },
+          "rottenTomatoes": {
+            "votes": 0,
+            "value": 84,
+            "type": "user"
+          },
+          "trakt": {
+            "votes": 41379,
+            "value": 7.90382,
+            "type": "user"
+          }
+        },
+        "genres": [
+          "Action",
+          "Adventure",
+          "Science Fiction"
+        ],
+        "folder": "Rogue One - A Star Wars Story (2016)",
+        "isExisting": false,
+        "isExcluded": false
+      },
+      {
+        "tmdbId": 348350,
+        "imdbId": "tt3778644",
+        "title": "Solo: A Star Wars Story",
+        "cleanTitle": "solostarwarsstory",
+        "sortTitle": "solo a star wars story",
+        "status": "released",
+        "overview": "Through a series of daring escapades deep within a dark and dangerous criminal underworld, Han Solo meets his mighty future copilot Chewbacca and encounters the notorious gambler Lando Calrissian.",
+        "runtime": 135,
+        "images": [
+          {
+            "coverType": "poster",
+            "remoteUrl": "https://image.tmdb.org/t/p/original/4oD6VEccFkorEBTEDXtpLAaz0Rl.jpg"
+          },
+          {
+            "coverType": "fanart",
+            "remoteUrl": "https://image.tmdb.org/t/p/original/7LZ0K4FsALrt7OeNIGOVLNuKQRU.jpg"
+          }
+        ],
+        "year": 2018,
+        "ratings": {
+          "imdb": {
+            "votes": 409278,
+            "value": 6.9,
+            "type": "user"
+          },
+          "tmdb": {
+            "votes": 9243,
+            "value": 6.558,
+            "type": "user"
+          },
+          "metacritic": {
+            "votes": 0,
+            "value": 62,
+            "type": "user"
+          },
+          "rottenTomatoes": {
+            "votes": 0,
+            "value": 69,
+            "type": "user"
+          },
+          "trakt": {
+            "votes": 25246,
+            "value": 7.00646,
+            "type": "user"
+          }
+        },
+        "genres": [
+          "Science Fiction",
+          "Adventure",
+          "Action"
+        ],
+        "folder": "Solo - A Star Wars Story (2018)",
+        "isExisting": false,
+        "isExcluded": false
+      }
+    ],
+    "missingMovies": 3,
+    "tags": [],
+    "id": 8
+  }
+]

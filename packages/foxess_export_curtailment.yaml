@@ -1,0 +1,124 @@
+foxess_export_curtailment:
+  # ────────────────────────────────────────────────────────────────────
+  # FoxESS export curtailment on negative Amber feed-in price (2026-07-16)
+  #
+  # When the feed-in price is negative, exporting (spillage) means PAYING to
+  # dump power. This guard instead CURTAILS: it clamps the inverter's export
+  # power limit to 0, so with the battery full the inverter throttles PV to
+  # match house load rather than exporting at a loss. Restores full export
+  # when the price recovers.
+  #
+  # Uses the foxess_modbus integration entity number.fox_export_power_limit
+  # (0-99999 W) — NOT a raw modbus.write_register to a guessed address, which
+  # is why the earlier amber_foxess_export_guard attempt never worked. The
+  # write path was verified live on this inverter 2026-07-16 (command 800 W ->
+  # read-back sensor.fox_export_power_limit = 800).
+  #
+  # Orthogonal to Brain4: the export limit caps grid feed-in regardless of
+  # work mode, and at negative price Brain4 never force-discharges/sells, so
+  # there is no conflict. Fail-safe: any doubt (guard disabled, price sensor
+  # stale) restores full export — it never leaves export stuck clamped.
+  # ────────────────────────────────────────────────────────────────────
+
+  input_boolean:
+    foxess_export_curtail_enabled:
+      name: "FoxESS Export Curtailment Enabled"
+      icon: mdi:transmission-tower-off
+
+  input_number:
+    foxess_curtail_price_threshold:
+      name: "FoxESS Curtail Price Threshold"
+      min: -1
+      max: 0.5
+      step: 0.001
+      initial: 0.0
+      unit_of_measurement: "$/kWh"
+      mode: box
+      icon: mdi:cash-minus
+    foxess_curtail_hysteresis:
+      name: "FoxESS Curtail Hysteresis Band"
+      min: 0
+      max: 0.05
+      step: 0.001
+      initial: 0.005
+      unit_of_measurement: "$/kWh"
+      mode: box
+    foxess_export_limit_normal_w:
+      name: "FoxESS Export Limit Normal (W)"
+      min: 0
+      max: 99999
+      step: 100
+      initial: 30000
+      unit_of_measurement: "W"
+      mode: box
+
+  template:
+    - binary_sensor:
+        - name: "FoxESS Export Curtail Active"
+          unique_id: foxess_export_curtail_active
+          device_class: running
+          icon: mdi:transmission-tower-off
+          state: >
+            {{ (states('number.fox_export_power_limit') | float(30000)) < 100 }}
+          attributes:
+            feed_in_price: "{{ states('sensor.amber_feed_in_price') }}"
+            threshold: "{{ states('input_number.foxess_curtail_price_threshold') }}"
+            hysteresis: "{{ states('input_number.foxess_curtail_hysteresis') }}"
+            enabled: "{{ states('input_boolean.foxess_export_curtail_enabled') }}"
+            export_limit_w: "{{ states('number.fox_export_power_limit') }}"
+            export_limit_readback_w: "{{ states('sensor.fox_export_power_limit') }}"
+
+  automation:
+    - id: foxess_export_curtailment_apply
+      alias: "FoxESS - export curtailment on negative price"
+      description: >
+        Clamp fox_export_power_limit to 0 when the Amber feed-in price is
+        negative (below threshold - hysteresis), restore to normal when it
+        recovers (above threshold + hysteresis). Fail-safe restores export
+        whenever the guard is disabled or the price sensor is unavailable.
+      mode: single
+      max_exceeded: silent
+      triggers:
+        - trigger: state
+          entity_id: sensor.amber_feed_in_price
+        - trigger: state
+          entity_id: input_boolean.foxess_export_curtail_enabled
+        - trigger: time_pattern
+          minutes: "/5"
+        - trigger: homeassistant
+          event: start
+      conditions: []
+      actions:
+        - variables:
+            enabled: "{{ is_state('input_boolean.foxess_export_curtail_enabled', 'on') }}"
+            price_raw: "{{ states('sensor.amber_feed_in_price') }}"
+            price_ok: "{{ price_raw not in ['unknown', 'unavailable', 'none', 'None', ''] }}"
+            price: "{{ price_raw | float(999) }}"
+            threshold: "{{ states('input_number.foxess_curtail_price_threshold') | float(0) }}"
+            band: "{{ states('input_number.foxess_curtail_hysteresis') | float(0.005) }}"
+            normal_w: "{{ states('input_number.foxess_export_limit_normal_w') | int(30000) }}"
+            current_limit: "{{ states('number.fox_export_power_limit') | int(30000) }}"
+            currently_curtailed: "{{ (states('number.fox_export_power_limit') | float(30000)) < 100 }}"
+            desired: >
+              {% if not enabled or not price_ok %}
+                {{ normal_w }}
+              {% elif currently_curtailed %}
+                {# stay curtailed until the price recovers above threshold+band #}
+                {{ 0 if price < (threshold + band) else normal_w }}
+              {% else %}
+                {# begin curtailing only once price drops below threshold-band #}
+                {{ 0 if price <= (threshold - band) else normal_w }}
+              {% endif %}
+        - condition: template
+          value_template: "{{ (desired | int) != (current_limit | int) }}"
+        - action: number.set_value
+          target:
+            entity_id: number.fox_export_power_limit
+          data:
+            value: "{{ desired | int }}"
+        - action: system_log.write
+          data:
+            level: info
+            message: >
+              FoxESS export curtailment: limit {{ current_limit }} -> {{ desired }} W
+              (feed-in {{ price | round(3) }}, enabled {{ enabled }})

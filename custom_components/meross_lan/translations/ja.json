@@ -1,0 +1,482 @@
+{
+    "entity": {
+        "climate": {
+            "mts_climate": {
+                "state_attributes": {
+                    "preset_mode": {
+                        "state": {
+                            "off": "オフ",
+                            "custom": "マニュアル",
+                            "comfort": "快適（熱）",
+                            "sleep": "スリープ（クール）",
+                            "away": "アウェイ（エコノミー）",
+                            "auto": "自動",
+                            "heating": "暖房",
+                            "cooling": "冷却",
+                            "schedule_heating": "暖房のスケジュール設定",
+                            "schedule_cooling": "冷却スケジュール",
+                            "timer_cycle": "サイクルタイマー",
+                            "timer_countdown_on": "カウントダウンオン",
+                            "timer_countdown_off": "カウントダウン オフ"
+                        }
+                    }
+                }
+            }
+        },
+        "sensor": {
+            "smoke_alarm_status": {
+                "state": {
+                    "error_temperature": "エラー: 温度センサー",
+                    "error_smoke": "エラー: 煙センサー",
+                    "error_battery": "エラー: バッテリー",
+                    "alarm_test": "アラーム: テスト",
+                    "alarm_temperature_high": "アラーム: 高温",
+                    "alarm_smoke": "アラーム: 煙",
+                    "ok": "問題ありません"
+                }
+            },
+            "overheat_warning": {
+                "state": {
+                    "1": "過熱",
+                    "0": "良い",
+                    "2": "切断された"
+                },
+                "name": "過熱保護"
+            },
+            "frost_warning": {
+                "state": {
+                    "0": "良い",
+                    "1": "Freezing",
+                    "2": "切断された"
+                },
+                "name": "霜害防止"
+            },
+            "mts300_status": {
+                "state": {
+                    "0": "アイドル",
+                    "1": "低",
+                    "2": "中",
+                    "3": "高"
+                }
+            },
+            "mts300_hdstatus": {
+                "state": {
+                    "1": "除湿",
+                    "2": "加湿",
+                    "0": "アイドル"
+                }
+            },
+            "consumption": {
+                "name": "Consumption"
+            },
+            "energy_estimate": {
+                "name": "Estimated daily consumption"
+            },
+            "mconsume": {
+                "name": "Monthly consumption"
+            },
+            "overheat_currenttemp": {
+                "name": "External temperature"
+            }
+        },
+        "number": {
+            "calibration_humidity": {
+                "name": "Calibration (humidity)"
+            },
+            "calibration_temperature": {
+                "name": "Calibration (temperature)"
+            },
+            "temperature_comfort": {
+                "name": "Preset comfort"
+            },
+            "temperature_sleep": {
+                "name": "Preset sleep"
+            },
+            "temperature_away": {
+                "name": "Preset away"
+            },
+            "deadzone": {
+                "name": "Differential temperature"
+            },
+            "frost": {
+                "name": "霜害防止"
+            },
+            "overheat": {
+                "name": "過熱保護"
+            },
+            "appliance_hub_mts100_config-pid_grade": {
+                "name": "PID: Grade"
+            },
+            "appliance_hub_mts100_config-pid_p": {
+                "name": "PID: Proportional"
+            },
+            "appliance_hub_mts100_config-pid_i": {
+                "name": "PID: Integral"
+            },
+            "appliance_hub_mts100_config-pid_d": {
+                "name": "PID: Derivative"
+            }
+        },
+        "switch": {
+            "frost_switch": {
+                "name": "霜害防止"
+            },
+            "overheat_switch": {
+                "name": "過熱保護"
+            },
+            "config_overtemp_enable": {
+                "name": "Overheat alert"
+            }
+        },
+        "select": {
+            "appliance_config_devicecfg-unitcfg_tempunit": {
+                "name": "Display: temperature unit"
+            },
+            "appliance_config_devicecfg-timecfg_am": {
+                "name": "Display: time format",
+                "state": {
+                    "12_hours": "12 hours",
+                    "24_hours": "24 hours"
+                }
+            },
+            "appliance_config_devicecfg-unitcfg_unittype": {
+                "name": "Display: unit system",
+                "state": {
+                    "us_customary": "US customary",
+                    "metric": "Metric"
+                }
+            },
+            "appliance_hub_mts100_config-pid_grade": {
+                "name": "PID: Preset",
+                "state": {
+                    "0": "Default",
+                    "1": "Low",
+                    "2": "Mild",
+                    "3": "Middle",
+                    "4": "Strong"
+                }
+            },
+            "appliance_system_ledmode-mode": {
+                "name": "Led mode",
+                "state": {
+                    "off": "Off",
+                    "power": "Power",
+                    "night": "Night"
+                }
+            },
+            "config_overtemp_type": {
+                "name": "Overheat alert action",
+                "state": {
+                    "alert": "Alert only",
+                    "turn_off": "Alert and turn off"
+                }
+            }
+        }
+    },
+    "common": {
+        "ok": "良い",
+        "disconnected": "切断された",
+        "low": "低",
+        "medium": "中",
+        "high": "高",
+        "idle": "アイドル",
+        "frost": "霜害防止",
+        "overheat": "過熱保護",
+        "alarm": "Alarm"
+    },
+    "config": {
+        "flow_title": "{name}",
+        "abort": {
+            "already_configured": "エントリはすでに構成されています",
+            "no_devices_found": "ネットワーク上でデバイスが見つかりませんでした。",
+            "single_instance_allowed": "すでに構成済みです。 構成は一つだけ可能です。"
+        },
+        "error": {
+            "already_configured_device": "可能なデバイスは1つだけ",
+            "cannot_connect": "接続できません",
+            "cloud_profile_mismatch": "クラウドプロファイルが構成と一致しません",
+            "invalid_auth": "認証エラー",
+            "invalid_key": "キーエラー: select 'Cloud retrieve' to get from Meross",
+            "invalid_nullkey": "キーエラー: select 'Hack mode' to allow empty key",
+            "broker_address_invalid": "MQTT broker address not recognized",
+            "broker_connection_error": "MQTT broker connection error"
+        },
+        "step": {
+            "user": {
+                "title": "オプションを選択してください",
+                "menu_options": {
+                    "profile": "Meross クラウド プロファイルを登録する",
+                    "device": "デバイスを手動で構成する"
+                }
+            },
+            "hub": {
+                "title": "Meross LAN MQTT Hub",
+                "description": "Meross LAN のグローバル設定",
+                "data": {
+                    "key": "デバイスキー",
+                    "error": "エラーメッセージ"
+                }
+            },
+            "device": {
+                "description": "Meross デバイスのセットアップ\nタイップ: {device_type}\nUUID: {device_id}",
+                "data": {
+                    "host": "デバイスのホストアドレス",
+                    "key": "デバイスキー",
+                    "error": "エラーメッセージ"
+                }
+            },
+            "keyerror": {
+                "title": "デバイスキーエラー",
+                "description": "指定されたキーが間違っています。オプションを選択",
+                "menu_options": {
+                    "profile": "Merossクラウドから取得",
+                    "device": "リトライ"
+                }
+            },
+            "profile": {
+                "title": "Meross クラウドプロファイル",
+                "description": "Meross アカウントに登録して接続する",
+                "data": {
+                    "email": "メロスログイン",
+                    "password": "メロスパスワード",
+                    "save_password": "パスワードを保存する",
+                    "allow_mqtt_publish": "クラウド MQTT パブリッシュを許可する",
+                    "check_firmware_updates": "ファームウェアのアップデートを確認する",
+                    "error": "エラーメッセージ",
+                    "cloud_region": "アカウントの地域",
+                    "mfa_code": "認証コード",
+                    "rl_window_size": "Rate limit window size"
+                },
+                "data_description": {
+                    "allow_mqtt_publish": "Disable to only listen for incoming messages",
+                    "check_firmware_updates": "Issue a periodical query to the Meross cloud api to retrieve the updated fw versions list",
+                    "rl_window_size": "Length of the rate limiting observation window (High values allow higher bursts but increase the time to recover)"
+                }
+            },
+            "finalize": {
+                "title": "デバイス設定",
+                "description": "タイップ: {device_type}\nUUID: {device_id}"
+            },
+            "bind": {
+                "title": "WiFi\/MQTTの再設定（ローカルバインディング）",
+                "description": "デバイスを別のMQTTブローカーに接続（バインド）します\nCurrent Wi-Fi: {ssid}\n現在のブローカー：{server}",
+                "data": {
+                    "ssid": "Wi-Fi SSID",
+                    "password": "パスワード",
+                    "server": "新しいMQTTブローカーのアドレス",
+                    "check": "再設定前にMQTTブローカーとの互換性を確認する",
+                    "key": "デバイスキー",
+                    "userid": "ユーザーID",
+                    "error": "エラーメッセージ"
+                },
+                "data_description": {
+                    "server": "ホスト(:port)'形式でアドレスを入力するか",
+                    "key": "Enter the Key used to sign protocol messages (empty keeps current value)",
+                    "userid": "Enter the User Id (empty keeps current value)"
+                }
+            }
+        }
+    },
+    "options": {
+        "step": {
+            "diagnostics": {
+                "data": {
+                    "create_diagnostic_entities": "診断エンティティの作成",
+                    "trace_timeout": "デバグトレース時間 [秒]",
+                    "error": "エラーメッセージ",
+                    "logging_level": "ログレベル",
+                    "trace": "診断トレースの開始",
+                    "obfuscate": "ログ内の機密データを難読化する"
+                },
+                "title": "診断",
+                "description": "このデバイス\/プロファイルのロギングレベルを設定し、オプションで設定された期間の診断トレースを開始します"
+            },
+            "hub": {
+                "title": "Meross LAN MQTT Hub",
+                "description": "Meross LAN のグローバル設定",
+                "data": {
+                    "key": "デバイスキー",
+                    "error": "エラーメッセージ",
+                    "allow_mqtt_publish": "ローカルMQTT公開を許可"
+                }
+            },
+            "device": {
+                "title": "デバイス設定",
+                "description": "タイップ: {device_type}\nUUID: {device_id}\nホストアドレス: {host}",
+                "data": {
+                    "host": "デバイスのホストアドレス",
+                    "key": "デバイスキー",
+                    "protocol": "接続プロトコル",
+                    "polling_period": "ポーリング間隔(秒)",
+                    "timezone": "デバイスのタイムゾーン",
+                    "trace_timeout": "デバグトレース時間 [秒]",
+                    "error": "エラーメッセージ",
+                    "disable_multiple": "パッキングを無効化"
+                }
+            },
+            "keyerror": {
+                "title": "デバイスキーエラー",
+                "description": "指定されたキーが間違っています。オプションを選択",
+                "menu_options": {
+                    "profile": "Merossクラウドから取得",
+                    "device": "リトライ"
+                }
+            },
+            "profile": {
+                "title": "Meross クラウドプロファイル",
+                "description": "Meross {email} アカウントに登録して接続する\n{placeholder}",
+                "data": {
+                    "email": "メロスログイン",
+                    "password": "メロスパスワード",
+                    "save_password": "パスワードを保存する",
+                    "allow_mqtt_publish": "クラウド MQTT パブリッシュを許可する",
+                    "check_firmware_updates": "ファームウェアのアップデートを確認する",
+                    "error": "エラーメッセージ",
+                    "mfa_code": "認証コード",
+                    "rl_window_size": "Rate limit window size"
+                },
+                "data_description": {
+                    "allow_mqtt_publish": "Disable to only listen for incoming messages",
+                    "check_firmware_updates": "Issue a periodical query to the Meross cloud api to retrieve the updated fw versions list",
+                    "rl_window_size": "Length of the rate limiting observation window (High values allow higher bursts but increase the time to recover)"
+                }
+            },
+            "menu": {
+                "title": "オプションを選択",
+                "menu_options": {
+                    "hub": "設定",
+                    "device": "設定",
+                    "profile": "設定",
+                    "diagnostics": "診断",
+                    "bind": "WiFi\/MQTTの再設定（ローカルバインディング）",
+                    "unbind": "ハードウェア・リセット"
+                }
+            },
+            "bind": {
+                "title": "WiFi\/MQTTの再設定（ローカルバインディング）",
+                "description": "デバイスを別のMQTTブローカーに接続（バインド）します\nCurrent Wi-Fi: {ssid}\n現在のブローカー：{server}",
+                "data": {
+                    "check": "再設定前にMQTTブローカーとの互換性を確認する",
+                    "key": "デバイスキー",
+                    "userid": "ユーザーID",
+                    "error": "エラーメッセージ",
+                    "ssid": "Wi-Fi SSID",
+                    "password": "パスワード",
+                    "server": "新しいMQTTブローカーのアドレス"
+                },
+                "data_description": {
+                    "userid": "Enter the User Id (empty keeps current value)",
+                    "key": "Enter the Key used to sign protocol messages (empty keeps current value)",
+                    "server": "ホスト(:port)'形式でアドレスを入力するか"
+                }
+            },
+            "unbind": {
+                "title": "ハードウェア・リセット",
+                "description": "警告！これは、現在のMQTTブローカー（Merossクラウドまたはローカルのいずれか）からデバイスをアンバインドし、工場出荷時のデフォルトにリセットする特別なコマンドを発行します。\n その後、デバイスを使用するには再度設定する必要があります。",
+                "data": {
+                    "post_action": "バインドを解いた後",
+                    "error": "エラーメッセージ"
+                }
+            }
+        },
+        "error": {
+            "already_configured_device": "可能なデバイスは1つだけ",
+            "cannot_connect": "接続できません",
+            "cloud_profile_mismatch": "クラウドプロファイルが構成と一致しません",
+            "device_id_mismatch": "デバイス UUID の不一致: デバイスが同じではありません",
+            "invalid_auth": "認証エラー",
+            "invalid_key": "キーエラー: select 'Cloud retrieve' to get from Meross",
+            "invalid_nullkey": "キーエラー: select 'Hack mode' to allow empty key",
+            "habroker_not_connected": "HomeAssistant MQTTブローカーが接続されていない",
+            "broker_address_invalid": "MQTT broker address not recognized",
+            "broker_connection_error": "MQTT broker connection error"
+        }
+    },
+    "issues": {
+        "cloud_token_expired": {
+            "title": "{email} のクラウド トークンの有効期限が切れました",
+            "fix_flow": {
+                "step": {
+                    "profile": {
+                        "title": "Meross クラウドプロファイル",
+                        "description": "Meross {email} アカウントに登録して接続する\n{placeholder}",
+                        "data": {
+                            "email": "メロスログイン",
+                            "password": "メロスパスワード",
+                            "save_password": "パスワードを保存する",
+                            "allow_mqtt_publish": "クラウド MQTT パブリッシュを許可する",
+                            "check_firmware_updates": "ファームウェアのアップデートを確認する",
+                            "error": "エラーメッセージ"
+                        }
+                    }
+                }
+            }
+        },
+        "device_identity_mismatch": {
+            "title": "デバイス[{device_name}]の間違った ID を受信しました",
+            "fix_flow": {
+                "step": {
+                    "device": {
+                        "title": "デバイス設定",
+                        "description": "タイップ: {device_type}\nUUID: {device_id}\nホストアドレス: {host}",
+                        "data": {
+                            "host": "デバイスのホストアドレス",
+                            "key": "デバイスキー",
+                            "protocol": "接続プロトコル",
+                            "polling_period": "ポーリング間隔(秒)",
+                            "timezone": "デバイスのタイムゾーン",
+                            "trace_timeout": "デバグトレース時間 [秒]",
+                            "error": "エラーメッセージ",
+                            "disable_multiple": "パッキングを無効化"
+                        }
+                    }
+                }
+            }
+        },
+        "device_timezone": {
+            "title": "{device_name}のタイムゾーンが設定されていないか、HomeAssistantのデフォルトと異なります",
+            "fix_flow": {
+                "step": {
+                    "confirm": {
+                        "title": "{device_name}のタイムゾーンが設定されていないか、HomeAssistantのデフォルトと異なります"
+                    }
+                },
+                "abort": {
+                    "repair_failed": "修復を完了できませんでした: {error}"
+                }
+            }
+        },
+        "hub_subdevice_removed": {
+            "title": "{device_name}はハブから登録解除されました",
+            "fix_flow": {
+                "abort": {
+                    "subdevice_still_registered": "サブデバイスはまだ登録されています"
+                },
+                "step": {
+                    "confirm": {
+                        "title": "デバイスとエンティティの登録を削除",
+                        "description": "デバイスが応答していないため、構成から削除されます",
+                        "data": {
+                            "delete": "（サブ）デバイス構成を完全に削除する"
+                        }
+                    }
+                }
+            }
+        }
+    },
+    "selector": {
+        "unbind_post_action": {
+            "options": {
+                "disable": "設定エントリーを無効にする",
+                "delete": "コンフィギュレーション・エントリーを永久に削除する"
+            }
+        },
+        "cloud_region": {
+            "options": {
+                "ap": "アジア\/太平洋",
+                "eu": "ヨーロッパ",
+                "us": "アメリカ"
+            }
+        }
+    }
+}

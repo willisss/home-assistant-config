@@ -1,0 +1,141 @@
+# /config/packages/zigbee_watchdog.yaml
+# -----------------------------------------------------------------------------
+# Zigbee2MQTT watchdog
+# -----------------------------------------------------------------------------
+# Purpose:
+#   On 2026-06-07 03:57 UTC the network-attached Zigbee coordinator at
+#   192.168.1.10:7638 became unreachable (EHOSTUNREACH). The Zigbee2MQTT addon
+#   tried 9 reconnects in 26 seconds, the supervisor tripped the rapid-restart
+#   threshold, and z2m stayed stopped until manually started ~90 minutes later.
+#   That window left ~120 zigbee entities unavailable (lights, dimmers, presence
+#   radars, door sensors, blinds, buttons).
+#
+# What this package does:
+#   1. command_line binary_sensor pings the coordinator host every 30 s
+#      (binary_sensor.zigbee_coordinator_reachable). 'on' when reachable.
+#   2. template binary_sensor that is "on" when the z2m bridge is considered
+#      down (off OR unavailable) -- closes the unavailable gap.
+#      (binary_sensor.zigbee2mqtt_bridge_down)
+#   3. Automation 'Zigbee2MQTT - watchdog auto-restart' watches that template
+#      binary_sensor for 2 minutes. If the coordinator host is reachable, it
+#      calls hassio.addon_restart on slug 45df7312_zigbee2mqtt and bumps the
+#      audit trail. If the host is unreachable it does NOT restart (the
+#      addon would just loop again) and instead fires a persistent notification.
+#   4. input_datetime.zigbee_watchdog_last_action records the last action
+#      timestamp; input_text.zigbee_watchdog_last_action_kind records the kind.
+#
+# Safety rails:
+#   * Trigger requires the bridge-down state to persist for 2 minutes (avoids
+#     false positives during HA restarts / brief MQTT hiccups).
+#   * Mode 'single' so concurrent triggers don't pile up.
+#   * Reachability uses ping -c 1 -W 2 (1 packet, 2 s timeout); the
+#     binary_sensor scans every 30 s.
+# -----------------------------------------------------------------------------
+
+zigbee_watchdog:
+  command_line:
+    - binary_sensor:
+        name: zigbee_coordinator_reachable
+        unique_id: zigbee_coordinator_reachable
+        # Returns 'ok' when ping succeeds, 'fail' otherwise. Always exits 0
+        # so HA always reads a value (the binary sensor would otherwise go
+        # unavailable on non-zero exit).
+        command: >-
+          ping -c 1 -W 2 192.168.1.10 >/dev/null 2>&1 && echo ok || echo fail
+        payload_on: ok
+        payload_off: fail
+        scan_interval: 30
+        device_class: connectivity
+
+  template:
+    - binary_sensor:
+        - name: "Zigbee2MQTT Bridge Down"
+          unique_id: zigbee2mqtt_bridge_down
+          device_class: problem
+          # 'on' (problem) when the bridge is NOT connected.
+          # connection_state can be: on / off / unavailable / unknown.
+          state: >-
+            {{ states('binary_sensor.zigbee2mqtt_bridge_connection_state')
+               not in ['on'] }}
+          delay_on:
+            minutes: 2
+          delay_off:
+            seconds: 30
+
+  input_datetime:
+    zigbee_watchdog_last_action:
+      name: "Zigbee Watchdog - Last Action"
+      has_date: true
+      has_time: true
+
+  input_text:
+    zigbee_watchdog_last_action_kind:
+      name: "Zigbee Watchdog - Last Action Kind"
+      max: 60
+      initial: ""
+
+  automation:
+    - id: zigbee_watchdog_auto_restart
+      alias: "Zigbee2MQTT - watchdog auto-restart"
+      description: >-
+        When binary_sensor.zigbee2mqtt_bridge_down has been on (problem) for
+        2 minutes, restart the addon if the coordinator host is reachable; if
+        not, raise a persistent notification instead of looping.
+      mode: single
+      triggers:
+        - platform: state
+          entity_id: binary_sensor.zigbee2mqtt_bridge_down
+          to: "on"
+          for:
+            minutes: 2
+      conditions: []
+      actions:
+        - choose:
+            # ----- Coordinator host reachable: restart the addon -------------
+            - conditions:
+                - condition: state
+                  entity_id: binary_sensor.zigbee_coordinator_reachable
+                  state: "on"
+              sequence:
+                - action: input_text.set_value
+                  target:
+                    entity_id: input_text.zigbee_watchdog_last_action_kind
+                  data:
+                    value: "addon_restart (coordinator reachable)"
+                - action: input_datetime.set_datetime
+                  target:
+                    entity_id: input_datetime.zigbee_watchdog_last_action
+                  data:
+                    timestamp: "{{ as_timestamp(now()) }}"
+                - action: persistent_notification.create
+                  data:
+                    title: "Zigbee2MQTT watchdog"
+                    message: >-
+                      Bridge down >2 min, coordinator (192.168.1.10) reachable.
+                      Restarting addon 45df7312_zigbee2mqtt at
+                      {{ now().strftime('%Y-%m-%d %H:%M:%S') }}.
+                    notification_id: zigbee_watchdog_restart
+                - action: hassio.addon_restart
+                  data:
+                    addon: 45df7312_zigbee2mqtt
+            # ----- Coordinator host unreachable: notify, do NOT restart ------
+          default:
+            - action: input_text.set_value
+              target:
+                entity_id: input_text.zigbee_watchdog_last_action_kind
+              data:
+                value: "notify (coordinator unreachable)"
+            - action: input_datetime.set_datetime
+              target:
+                entity_id: input_datetime.zigbee_watchdog_last_action
+              data:
+                timestamp: "{{ as_timestamp(now()) }}"
+            - action: persistent_notification.create
+              data:
+                title: "Zigbee2MQTT watchdog - upstream down"
+                message: >-
+                  Bridge down >2 min AND coordinator host (192.168.1.10) is
+                  NOT pingable. Not restarting the addon (would just loop).
+                  Investigate the coordinator host (power, network, ser2net).
+                notification_id: zigbee_watchdog_unreachable
+

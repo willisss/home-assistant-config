@@ -1,0 +1,599 @@
+from abc import abstractmethod
+import asyncio
+import os
+from time import localtime, strftime
+from typing import TYPE_CHECKING, final
+
+from homeassistant.components import persistent_notification as pn
+from homeassistant.helpers.issue_registry import IssueSeverity
+
+from .. import const as mlc
+from ..const import (
+    CONF_CREATE_DIAGNOSTIC_ENTITIES,
+    CONF_KEY,
+    CONF_OBFUSCATE,
+    DOMAIN,
+)
+from ..merossclient import logging
+from ..merossclient.client import Transport
+from ..merossclient.obfuscate import (
+    OBFUSCATE_ANY,
+    OBFUSCATE_DICT,
+    OBFUSCATE_HOST_MAP,
+    OBFUSCATE_KEY_MAP,
+    OBFUSCATE_KEYS,
+    OBFUSCATE_SERVER_MAP,
+    OBFUSCATE_USERID_MAP,
+    OBFUSCATE_UUID_MAP,
+    ObfuscateMap,
+)
+from ..merossclient.protocol.message import json_dumps
+
+if TYPE_CHECKING:
+    import io
+    from typing import (
+        Any,
+        Callable,
+        ClassVar,
+        Coroutine,
+        Final,
+        Iterable,
+        Mapping,
+        TypedDict,
+        Unpack,
+    )
+
+    from homeassistant.config_entries import ConfigEntry
+    from homeassistant.core import CALLBACK_TYPE, HomeAssistant
+    from homeassistant.helpers.device_registry import DeviceInfo
+    from homeassistant.helpers.entity_platform import EntityPlatform
+
+    from ..merossclient import HostAddress
+    from ..merossclient.client import Direction
+    from ..merossclient.logging import LoggerArgs
+    from ..merossclient.protocol.message import MerossMessage
+    from ..merossclient.protocol.types import MerossPayloadType
+    from .component_api import ComponentApi
+    from .entity import Entity
+
+OBFUSCATE_KEYS |= {
+    # ConfigEntries keys
+    mlc.CONF_DEVICE_ID: OBFUSCATE_UUID_MAP,
+    mlc.CONF_HOST: OBFUSCATE_HOST_MAP,
+    # mlc.CONF_KEY: OBFUSCATE_KEY_MAP,
+    mlc.CONF_CLOUD_KEY: OBFUSCATE_KEY_MAP,
+    mlc.CONF_PASSWORD: OBFUSCATE_ANY,
+    #
+    # MerossProfile keys
+    "appId": ObfuscateMap({}),
+}
+
+
+class ConfigEntryManager(logging.Loggable):
+    """
+    This class manages the relationships with an actual ConfigEntry and its managed
+    device(s) and entities. A typical Meross device inherits from this but also
+    A MerossCloudProfile and the 'MQTTHub'.
+    """
+
+    if TYPE_CHECKING:
+
+        class DeviceEntryIdType(TypedDict):
+            identifiers: set[tuple[str, str]]
+
+        ROOT_LOGGER: Final[logging._Logger]
+
+        id: Final[str]  # type: ignore[override]
+        parent: Final[ComponentApi]  # type: ignore[override]
+        config_entry: Final[ConfigEntry]
+        config: mlc.ManagerConfigType
+        key: str
+        obfuscate: bool
+        platforms: dict[str, EntityPlatform]
+        entities: Final[dict[object, Entity]]
+        entities_iterable: Final[Iterable[Entity]]  # RENAME to entities once migrated
+        added_entities: dict[str, list[Entity]] | None
+        """Entities added lately when ConfigEntry has already been loaded.
+        This will be used to lazily forward them to the right platform.
+        This is needed because 'dynamic' entities are mostly created in sync code
+        while platform setup need to be correctly serialized."""
+        logger: logging._Logger
+        is_connected: Final[
+            bool
+        ]  # BEWARE: this property could mixin with AbstractClient in Device
+        """Indicates if the manager is 'online' i.e. active (connected to device/cloud)."""
+        _trace_file: io.TextIOWrapper | None
+        _trace_future: asyncio.Future | None
+        _trace_data: list | None
+
+        class Args(logging.Loggable.Args):
+            pass
+
+    ROOT_LOGGER = logging.getLogger(__name__[:-16])
+    """Root meross_lan logger"""
+
+    IssueSeverity = IssueSeverity
+
+    _INIT_is_connected: bool = True
+
+    __slots__ = (
+        "config_entry",
+        "config",
+        "key",
+        "obfuscate",
+        "platforms",
+        "entities",
+        "entities_iterable",
+        "added_entities",
+        "logger",
+        "is_connected",
+        "_trace_file",
+        "_trace_future",
+        "_trace_data",
+    )
+
+    def __init__(
+        self,
+        id: str,
+        parent: "ComponentApi",
+        config_entry: "ConfigEntry | None" = None,
+        /,
+        **kwargs: "Unpack[Args]",
+    ):
+        self.config_entry = config_entry  # type: ignore
+        try:
+            self.config = config = config_entry.data  # type: ignore
+            self.key = config.get(CONF_KEY) or ""
+            self.obfuscate = config.get(CONF_OBFUSCATE, True)
+        except AttributeError:
+            # this is the ComponentApi: ConfigEntry not configured..
+            assert id == mlc.CONF_PROFILE_ID_LOCAL
+            self.config = {}  # type: ignore[assignment]
+            self.key = mlc.PARAM_DEFAULT_KEY
+            self.obfuscate = True
+        self.platforms = {}
+        self.entities = {}
+        self.entities_iterable = self.entities.values()
+        self.added_entities = None
+        self.is_connected = self._INIT_is_connected
+        self._trace_file = None
+        self._trace_future = None
+        self._trace_data = None
+        super().__init__(id, parent, **kwargs)
+
+    async def async_shutdown(self):
+        """
+        Cleanup code called when the config entry is unloaded.
+        Beware, when a derived class owns some direct member pointers to entities,
+        be sure to invalidate them after calling the super() implementation.
+        This is especially true for Device(s) classes which need to stop
+        their async polling before invalidating the member pointers (which are
+        usually referred to inside the polling /parsing code)
+        """
+        for entity in self.entities_iterable:
+            await entity.async_shutdown()
+        self.entities.clear()
+        await super().async_shutdown()
+        if self.is_tracing:
+            self.trace_close()
+
+    # interface: Loggable
+    def configure_logger(self, /):
+        """
+        Configure a 'logger' and a 'logtag' based off current config for every ConfigEntry.
+        We'll need this updated when CONF_OBFUSCATE changes since
+        the name might depend on it. We're then using this call during
+        __init__ for the first setup and subsequently when ConfigEntry changes
+        """
+        self.logtag = self.get_logger_name()
+        self.logger = logger = logging.getLogger(
+            f"{self.ROOT_LOGGER.name}.{self.logtag}"
+        )
+        try:
+            logger.setLevel(self.config.get(mlc.CONF_LOGGING_LEVEL, logging.NOTSET))
+        except Exception as exception:
+            # do not use self Loggable interface since we might be not set yet
+            self.ROOT_LOGGER.warning(
+                "error (%s) setting log level: likely a corrupted configuration entry",
+                str(exception),
+            )
+        self.getEffectiveLevel = logger.getEffectiveLevel
+        self.isEnabledFor = logger.isEnabledFor
+
+    def log(self, level: int, msg: str, *args, **kwargs: "Unpack[LoggerArgs]"):
+        if self.isEnabledFor(level):
+            kwargs["obfuscate"] = self.obfuscate
+            self.logger._log(level, msg, args, **kwargs)
+
+        if self.is_tracing:
+            self.trace_log(
+                level,
+                msg
+                % (args + logging.extract_obfuscated_kwargs(self.obfuscate, kwargs)),
+            )
+
+    # interface: self
+    @property
+    def create_diagnostic_entities(self):
+        # TODO: implement straigth attribute caching
+        return self.config.get(CONF_CREATE_DIAGNOSTIC_ENTITIES)
+
+    @property
+    def display_name(self) -> str:
+        return self.config_entry.title if self.config_entry else self.logtag
+
+    def get_device_entry_info(self, index_value, /) -> "DeviceInfo | None":
+        """
+        Return the DeviceRegistry entry for a given channel (if any).
+        By default this returns self.device_entry but derived classes
+        (like Hub) could override this to return different entries
+        for different channels.
+        """
+        return None
+
+    async def async_setup_entry(
+        self, hass: "HomeAssistant", config_entry: "ConfigEntry", /
+    ):
+        config_entry.runtime_data = self
+        api = self.parent
+        # open the (eventual) trace before adding the entities
+        # so we could catch logs in this phase too. See
+        # OptionsFlow.async_step_diagnostics for the mechanic.
+        try:
+            await self.async_trace_open(
+                api.managers_transient_state[config_entry.entry_id].pop(mlc.CONF_TRACE)
+            )
+        except KeyError:
+            # no CONF_TRACE key and/or no config_entry.entry_id...no tracing configured
+            pass
+
+        await hass.config_entries.async_forward_entry_setups(
+            config_entry, set(entity.PLATFORM for entity in self.entities_iterable)
+        )
+        self.added_entities = {}
+        # create diagnostics after platform loading since Diagnostic entities are always
+        # dynamically registering themselves
+        if self.config.get(CONF_CREATE_DIAGNOSTIC_ENTITIES):
+            await self.async_create_diagnostic_entities()
+
+    async def async_unload_entry(
+        self, hass: "HomeAssistant", config_entry: "ConfigEntry", /
+    ):
+        if not await hass.config_entries.async_unload_platforms(
+            config_entry, self.platforms
+        ):
+            return False
+        try:
+            await self.async_shutdown()
+            self.platforms.clear()
+            self.added_entities = None
+            return True
+        except Exception as exception:
+            self.log_exception(self.WARNING, exception, "async_unload_entry")
+            return False
+
+    def schedule_reload(self, delay: float = 0, /):
+        """
+        Schedule the reload in a delayed task (using 'call_later').
+        config_entries.async_schedule_reload is now 'eager' and
+        it might execute synchronously leading to unintended semantics.
+        """
+        self.schedule_callback(
+            delay,
+            self.parent.config_entries.async_schedule_reload,
+            self.config_entry.entry_id,
+        )
+
+    async def async_create_diagnostic_entities(self, /):
+        """Dynamically create some diagnostic entities depending on configuration"""
+        pass
+
+    async def async_destroy_diagnostic_entities(self, /):
+        """Explicit cleanup diagnostic entities. They will be removed from the entity registry as well."""
+        ent_reg = self.parent.entity_registry
+        for entity in tuple(
+            _entity for _entity in self.entities_iterable if _entity.is_diagnostic
+        ):
+            if entity.hass_connected:
+                await entity.async_remove()
+            ent_reg.async_remove(entity.entity_id)
+            await entity.async_shutdown()
+            del self.entities[entity.id]
+
+    def add_entity[_T: "Entity"](self, entity: _T):  # type: ignore
+        if not self.added_entities:
+            self.added_entities = {entity.PLATFORM: [entity]}
+            self.schedule_callback(0, self._async_check_add_entities)
+        else:
+            try:
+                self.added_entities[entity.PLATFORM].append(entity)
+            except KeyError:
+                self.added_entities[entity.PLATFORM] = [entity]
+
+    async def _async_check_add_entities(self, /):
+        assert self.added_entities
+        for platform, entities in self.added_entities.items():
+            try:
+                await self.platforms[platform].async_add_entities(entities)
+            except KeyError:
+                await self.parent.config_entries.async_forward_entry_setups(
+                    self.config_entry, (platform,)
+                )
+        self.added_entities.clear()
+
+    def create_issue(
+        self,
+        issue_key: str,
+        issue_subkey: str = "",
+        *,
+        data: dict[str, str | int | float | None] | None = None,
+        severity: IssueSeverity = IssueSeverity.CRITICAL,
+        translation_placeholders: dict[str, str] | None = None,
+    ):
+        issue_id = f"{issue_key}.{self.id}.{issue_subkey}"
+        ir = self.parent.issue_registry
+        if ir.async_get_issue(mlc.DOMAIN, issue_id):
+            return
+        kwargs = (
+            {"config_entry_id": self.config_entry.entry_id}
+            if mlc.HA_VERSION >= (2026, 11)
+            else {}
+        )
+        self.parent.issue_registry.async_get_or_create(
+            mlc.DOMAIN,
+            issue_id,
+            data=data,
+            is_fixable=True,
+            is_persistent=False,
+            severity=severity,
+            translation_key=issue_key,
+            translation_placeholders=translation_placeholders,
+            **kwargs,
+        )
+
+    def remove_issue(self, issue_key: str, issue_subkey: str = "", /):
+        self.parent.issue_registry.async_delete(
+            mlc.DOMAIN, f"{issue_key}.{self.id}.{issue_subkey}"
+        )
+
+    def create_notification(
+        self,
+        message: str,
+        title: str = "meross_lan",
+        notification_id: str = "notification",
+    ):
+        """Generate (or updates) a persistent notification."""
+        pn.async_create(
+            self.parent.hass,
+            message,
+            title,
+            f"{DOMAIN}.{self.config_entry.entry_id}.{notification_id}",
+        )
+
+    @abstractmethod
+    def get_logger_name(self) -> str:
+        raise NotImplementedError()
+
+    @final
+    def loggable_config(self, /):
+        """Return a 'loggable' version of the entry config (for diagnostic/logging purposes)"""
+        return OBFUSCATE_DICT(self.config) if self.obfuscate else dict(self.config)
+
+    def loggable_diagnostic_state(self, /):
+        """Return a 'loggable' version of the entry state (for diagnostic/logging purposes)"""
+        return {}
+
+    @final
+    def loggable_broker(self, broker: "HostAddress | str", /):
+        """Conditionally obfuscate the connection_id (which is a broker address host:port) to send to logging/tracing"""
+        return OBFUSCATE_SERVER_MAP(str(broker)) if self.obfuscate else str(broker)
+
+    @final
+    def loggable_device_id(self, device_id: str, /):
+        """Conditionally obfuscate the device_id to send to logging/tracing"""
+        return OBFUSCATE_UUID_MAP(device_id) if self.obfuscate else device_id
+
+    @final
+    def loggable_profile_id(self, profile_id: str | int, /):
+        """Conditionally obfuscate the profile_id (which is the Meross account userId) to send to logging/tracing"""
+        return OBFUSCATE_USERID_MAP(profile_id) if self.obfuscate else profile_id
+
+    @property
+    def is_tracing(self):
+        return self._trace_file or self._trace_data
+
+    async def async_trace_open(self, p_trace_data: dict | None = None, /):
+        """
+        This method could be called either when activating 'tracing' in OptionsFlow so
+        that it opens the (tab separated) file or when 'download diagnostic' is unable
+        to produce an output 'in sync' (async_get_diagnostics). A Device object could
+        fail to produce an immediate result and so fallback to a kind of hybrid tracing
+        with both a file and a json struct (_trace_data) being built in memory.
+        """
+        try:
+            self.log(self.DEBUG, "Tracing start")
+            epoch = self.time()
+            hass = self.parent.hass
+
+            def _trace_open():
+                tracedir = hass.config.path(
+                    "custom_components", DOMAIN, mlc.CONF_TRACE_DIRECTORY
+                )
+                os.makedirs(tracedir, exist_ok=True)
+                return open(
+                    os.path.join(
+                        tracedir,
+                        f"{strftime('%Y-%m-%d_%H-%M-%S', localtime(epoch))}_{self.logtag}.csv",
+                    ),
+                    mode="w",
+                    encoding="utf8",
+                )
+
+            self._trace_file = _t = await hass.async_add_executor_job(_trace_open)
+
+            self.schedule_callback(
+                self.config.get(mlc.CONF_TRACE_TIMEOUT)
+                or mlc.CONF_TRACE_TIMEOUT_DEFAULT,
+                self.trace_close,
+            )
+
+            if p_trace_data is not None:
+                # p_trace_data is a fragile indication we're being called to
+                # output a 'debug trace' and not a 'diagnostic'. We'll
+                # then add here the same data that are usually output
+                # to the diagnostics platform.
+                _t.write("\t".join(mlc.CONF_TRACE_COLUMNS) + "\r\n")
+                self.trace(
+                    epoch,
+                    {
+                        "version": mlc.CONF_TRACE_VERSION,
+                        "config": self.loggable_config(),
+                        "state": p_trace_data,
+                    },
+                    "",
+                    "HEADER",
+                    Transport.AUTO,
+                    "",
+                )
+
+            self._trace_opened(epoch)
+            self.create_notification(
+                f"Device: {self.display_name}\nFile: {_t.name}",  # type: ignore
+                "meross_lan tracing started",
+                "tracing",
+            )
+
+        except Exception as exception:
+            self.trace_close(exception, "creating file")
+
+    def _trace_opened(self, epoch: float, /):
+        """
+        Virtual placeholder called when a new trace is opened.
+        Allows derived EntityManagers to log some preamble in the trace.
+        """
+        pass
+
+    def trace_close(
+        self, exception: Exception | None = None, error_context: str | None = None
+    ):
+        notify_message = "Data not available"
+        if self._trace_file:
+            try:
+                notify_message = f"Data available in {self._trace_file.name}"
+                self._trace_file.close()
+            except Exception as e:
+                if not exception:
+                    exception = e
+                    error_context = "closing file"
+            self._trace_file = None
+            self.log(self.DEBUG, "Tracing end")
+
+        # safely check/cancel any pending timer in case trace_close is
+        # being called outside the normal timeout.
+        self.cancel_callback(self.trace_close)
+        if self._trace_future:
+            self._trace_future.set_result(self._trace_data)
+            self._trace_future = None
+        self._trace_data = None
+        if exception:
+            self.log_exception(
+                self.WARNING, exception, "tracing operation (%s)", error_context
+            )
+            notify_title = "Tracing error"
+            notify_message = f"{exception} in {error_context}\n{notify_message}"
+        else:
+            notify_title = "Tracing terminated"
+        self.create_notification(
+            f"Device: {self.display_name}\n{notify_message}", notify_title, "tracing"
+        )
+
+    def trace(
+        self,
+        epoch: float,
+        payload: "MerossPayloadType",
+        namespace: str,
+        method: str,
+        transport: Transport,
+        rxtx: str,
+        /,
+    ):
+        try:
+            data = OBFUSCATE_DICT(payload) if self.obfuscate else payload
+            columns = [
+                strftime("%Y/%m/%d - %H:%M:%S", localtime(epoch)),
+                rxtx,
+                transport,
+                method,
+                namespace,
+                data,
+            ]
+            if self._trace_data:
+                self._trace_data.append(columns)
+            if self._trace_file:
+                columns[5] = json_dumps(data)
+                self._trace_file.write("\t".join(columns) + "\r\n")
+                columns[5] = data  # restore the (eventual) _trace_data ref
+                if self._trace_file.tell() > mlc.CONF_TRACE_MAXSIZE:
+                    self.trace_close()
+
+        except Exception as exception:
+            self.trace_close(exception, "appending data")
+
+    def trace_msg(
+        self,
+        epoch: float,
+        msg: "MerossMessage",
+        transport: Transport,
+        dir: "Direction",
+        /,
+    ):
+        try:
+            data = OBFUSCATE_DICT(msg.payload) if self.obfuscate else msg.payload
+            columns = [
+                strftime("%Y/%m/%d - %H:%M:%S", localtime(epoch)),
+                dir,
+                transport,
+                msg.method,
+                msg.namespace,
+                data,
+            ]
+            if self._trace_data:
+                self._trace_data.append(columns)
+            if self._trace_file:
+                columns[5] = json_dumps(data)
+                self._trace_file.write("\t".join(columns) + "\r\n")
+                columns[5] = data  # restore the (eventual) _trace_data ref
+                if self._trace_file.tell() > mlc.CONF_TRACE_MAXSIZE:
+                    self.trace_close()
+
+        except Exception as exception:
+            self.trace_close(exception, "appending data")
+
+    def trace_log(self, level: int, msg: str, /):
+        try:
+            columns = [
+                strftime("%Y/%m/%d - %H:%M:%S", localtime(self.time())),
+                "",  # rxtx
+                Transport.AUTO,  # protocol
+                "LOG",  # method
+                mlc.CONF_LOGGING_LEVEL_OPTIONS.get(level)
+                or logging.getLevelName(level),  # namespace
+                msg,  # data
+            ]
+            if self._trace_data:
+                self._trace_data.append(columns)
+            if self._trace_file:
+                self._trace_file.write("\t".join(columns) + "\r\n")
+                if self._trace_file.tell() > mlc.CONF_TRACE_MAXSIZE:
+                    self.trace_close()
+
+        except Exception as exception:
+            self.trace_close(exception, "appending log")
+
+    async def async_get_diagnostics(self, /) -> "mlc.TracingHeaderType":
+        # used to return diagnostic data for this ConfigEntry (see diagnostics.py)
+        return {
+            "version": mlc.CONF_TRACE_VERSION,
+            "config": self.loggable_config(),
+            "state": self.loggable_diagnostic_state(),
+        }

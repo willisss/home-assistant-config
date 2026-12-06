@@ -1,0 +1,60 @@
+# /config/packages/alarmo_trigger_notification.yaml
+# One critical notification per Alarmo alarm, with the originating activity.
+# Night camera alarms send their own more-specific notification before manually
+# triggering Alarmo, so this automation deliberately excludes that marked path.
+# Recipients: Rich (notify.mobile_app_iphone17pro) and Amy
+# (notify.mobile_app_amyiphone, verified under Azure Boards Task 416).
+
+alarmo_trigger_notification:
+  automation:
+    - id: alarmo_trigger_source_notification
+      alias: "Alarmo - Critical notification with trigger source"
+      description: >-
+        Reports the Alarmo sensor(s) responsible for a direct alarm trigger. The
+        Night camera automation reports its own sustained person detection to
+        avoid a duplicate notification.
+      mode: single
+      triggers:
+        - platform: state
+          entity_id: alarm_control_panel.alarmo
+          to: triggered
+      conditions:
+        - condition: state
+          entity_id: input_boolean.alarmo_night_camera_trigger
+          state: "off"
+      variables:
+        alarm_activity: >-
+          {% set sources = state_attr('alarm_control_panel.alarmo', 'open_sensors') or {} %}
+          {% set ns = namespace(items=[]) %}
+          {% for entity_id in sources.keys() %}
+            {% set name = state_attr(entity_id, 'friendly_name') | default(entity_id, true) %}
+            {% if entity_id.endswith('_person_occupancy') %}
+              {% set ns.items = ns.items + ['Person detected: ' ~ name] %}
+            {% elif entity_id.endswith('_contact') %}
+              {% set ns.items = ns.items + ['Contact opened: ' ~ name] %}
+            {% else %}
+              {% set ns.items = ns.items + ['Sensor activated: ' ~ name] %}
+            {% endif %}
+          {% endfor %}
+          {{ ns.items | join('; ') if ns.items else 'Alarm triggered manually or by an external system' }}
+      actions:
+        - action: notify.mobile_app_iphone17pro
+          data:
+            title: Alarm — Triggered
+            message: "{{ alarm_activity }}."
+            data:
+              push:
+                sound:
+                  name: default
+                  critical: 1
+                  volume: 1
+        - action: notify.mobile_app_amyiphone
+          data:
+            title: Alarm — Triggered
+            message: "{{ alarm_activity }}."
+            data:
+              push:
+                sound:
+                  name: default
+                  critical: 1
+                  volume: 1

@@ -1,0 +1,7 @@
+How to work in this repo:  /config/AGENTS.md
+Open items:                /config/TODO.md
+Brain4 docs:               /config/docs/START_HERE.md, /config/docs/brain_v4/
+Old session logs:          /config/docs/session_logs/ (archive; use commit messages now)
+Git:                       /config is the repo (main), pushed to a private GitHub repo.
+
+Updated 2026-12-06.

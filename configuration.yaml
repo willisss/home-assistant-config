@@ -1,0 +1,513 @@
+# Loads default set of integrations. Do not remove.
+default_config:
+
+# Serves /.well-known/appspecific/com.tesla.3p.public-key.pem for Tesla Fleet partner registration
+tesla_serve_key:
+
+# ------------------------------------------------------------
+# Logger - demote known noisy components to reduce log churn
+# Added 2026-06-06 per HA audit plan (sections 3.1, 3.2, 3.4)
+# ------------------------------------------------------------
+logger:
+  default: info
+  logs:
+    pymammotion.aliyun.cloud_gateway: warning
+    homeassistant.components.playstation_network.coordinator: warning
+    homeassistant.components.websocket_api.http.connection: error
+    # Tesla Fleet commands are safety-relevant. The broad homeassistant:
+    # override below also applies to child loggers, so restore warnings/errors
+    # for the integration and its API library without enabling polling DEBUG.
+    homeassistant.components.tesla_fleet: warning
+    tesla-fleet-api: warning
+    # AL v1.30.1 + HA 2026.6.1 thread-loop bug: SyncWorker fires
+    # state_changed_event_listener in the wrong asyncio loop, causing
+    # ~9 'Error doing job: Task was destroyed' events/hr from bare
+    # [homeassistant] logger. No upstream fix yet (audit 2026-06-07).
+    # 100% of bare 'homeassistant' ERRORs over 2h sample were AL-related
+    # (18/18); demoting to critical kills that known noise. This parent
+    # override also affects homeassistant.* child loggers; safety-relevant
+    # integrations that need diagnostics must be overridden above.
+    homeassistant: critical
+
+
+homeassistant:
+  time_zone: Australia/Brisbane
+  packages: !include_dir_merge_named packages
+
+frontend:
+  themes: !include_dir_merge_named themes
+  extra_module_url:
+    # - /hacsfiles/custom-sidebar/custom-sidebar-yaml.js
+    # - /hacsfiles/lovelace-card-mod/card-mod.js
+
+lovelace:
+  dashboards:
+    dashboard-deckflow:
+      mode: yaml
+      title: Deck Flow
+      icon: mdi:walk
+      show_in_sidebar: true
+      filename: dashboards/deckflow.yaml
+
+automation: !include automations.yaml
+script: !include scripts.yaml
+scene: !include scenes.yaml
+
+
+# Your template sensors live here
+template: !include templates.yaml
+
+# ------------------------------------------------------------
+# FoxESS Modbus
+# ------------------------------------------------------------
+modbus:
+  - name: foxess
+    type: tcp
+    host: 192.168.1.200
+    port: 502
+    delay: 2
+    message_wait_milliseconds: 100
+
+    sensors:
+      - name: fox_pv1_voltage_raw
+        address: 31000
+        input_type: holding
+        data_type: int16
+        slave: 247
+        scan_interval: 10
+
+      - name: fox_pv1_current_raw
+        address: 31001
+        input_type: holding
+        data_type: int16
+        slave: 247
+        scan_interval: 10
+
+      - name: fox_pv1_power_raw
+        address: 31002
+        input_type: holding
+        data_type: int16
+        slave: 247
+        scan_interval: 10
+
+      - name: fox_pv2_voltage_raw
+        address: 31003
+        input_type: holding
+        data_type: int16
+        slave: 247
+        scan_interval: 10
+
+      - name: fox_pv2_current_raw
+        address: 31004
+        input_type: holding
+        data_type: int16
+        slave: 247
+        scan_interval: 10
+
+      - name: fox_pv2_power_raw
+        address: 31005
+        input_type: holding
+        data_type: int16
+        slave: 247
+        scan_interval: 10
+
+input_boolean:
+  force_sell_cooldown:
+    name: Force Sell Cooldown
+    icon: mdi:coolant-temperature
+  alarmo_night_mode_latched:
+    name: Alarmo Night Mode Latched
+    icon: mdi:shield-moon
+  alarmo_night_camera_trigger:
+    name: Alarmo Night Camera Trigger
+    icon: mdi:cctv
+    # Deliberately does not survive a restart. A restart must never cause a
+    # previously-triggered alarm to re-arm itself.
+    initial: false
+
+input_number:
+  fox_export_limit:
+    name: FoxESS Export Limit
+    min: 0
+    max: 9900
+    step: 100
+    unit_of_measurement: W
+    mode: box
+
+  battery_friction_aud_per_kwh:
+    name: Battery Friction (AUD/kWh)
+    min: 0
+    max: 1
+    step: 0.001
+    unit_of_measurement: AUD/kWh
+    mode: box
+
+  battery_system_cost_aud:
+    name: Battery System Cost (AUD)
+    min: 0
+    max: 50000
+    step: 100
+    unit_of_measurement: AUD
+    mode: box
+
+  battery_roi_cumulative_aud:
+    name: Battery ROI Cumulative (AUD)
+    min: 0
+    max: 50000
+    step: 1
+    unit_of_measurement: AUD
+    mode: box
+
+
+
+
+
+
+input_text:
+  fox_last_manager_version:
+    name: Fox Last Manager Version
+    max: 32
+  fox_last_master_version:
+    name: Fox Last Master Version
+    max: 32
+  fox_last_slave_version:
+    name: Fox Last Slave Version
+    max: 32
+  protect_last_camera_id:
+    name: Protect Last Camera ID
+  protect_last_camera_uuid:
+    name: Protect Last Camera UUID
+  protect_last_zone_id:
+    name: Protect Last Zone ID
+  protect_last_alarm_reason:
+    name: Protect Last Alarm Reason
+
+  protect_last_line_event:
+    name: Protect Last Line Event
+    max: 255
+  protect_last_line_event_deck:
+    name: Protect Last Line Event (Deck)
+    max: 255
+  protect_last_line_event_laundry_door:
+    name: Protect Last Line Event (Laundry Door)
+    max: 255
+  protect_last_line_event_driveway:
+    name: Protect Last Line Event (Driveway)
+    max: 255
+  protect_last_line_event_front_door:
+    name: Protect Last Line Event (Front Door)
+    max: 255
+  protect_last_line_event_garage:
+    name: Protect Last Line Event (Garage)
+    max: 255
+  protect_last_line_event_backyard:
+    name: Protect Last Line Event (Backyard)
+    max: 255
+  protect_last_line_event_cornford_side:
+    name: Protect Last Line Event (Cornford Side)
+    max: 255
+
+  protect_last_line_eid_deck:
+    name: Protect Last Line EID (Deck)
+    max: 255
+  protect_last_line_eid_laundry_door:
+    name: Protect Last Line EID (Laundry Door)
+    max: 255
+  protect_last_line_eid_driveway:
+    name: Protect Last Line EID (Driveway)
+    max: 255
+  protect_last_line_eid_front_door:
+    name: Protect Last Line EID (Front Door)
+    max: 255
+  protect_last_line_eid_garage:
+    name: Protect Last Line EID (Garage)
+    max: 255
+  protect_last_line_eid_backyard:
+    name: Protect Last Line EID (Backyard)
+    max: 255
+  protect_last_line_eid_cornford_side:
+    name: Protect Last Line EID (Cornford Side)
+    max: 255
+
+input_datetime:
+  protect_last_line_time:
+    name: Protect Last Line Time
+    has_date: true
+    has_time: true
+  protect_last_line_time_deck:
+    name: Protect Last Line Time (Deck)
+    has_date: true
+    has_time: true
+  protect_last_line_time_laundry_door:
+    name: Protect Last Line Time (Laundry Door)
+    has_date: true
+    has_time: true
+  protect_last_line_time_driveway:
+    name: Protect Last Line Time (Driveway)
+    has_date: true
+    has_time: true
+  protect_last_line_time_front_door:
+    name: Protect Last Line Time (Front Door)
+    has_date: true
+    has_time: true
+  protect_last_line_time_garage:
+    name: Protect Last Line Time (Garage)
+    has_date: true
+    has_time: true
+  protect_last_line_time_backyard:
+    name: Protect Last Line Time (Backyard)
+    has_date: true
+    has_time: true
+  protect_last_line_time_cornford_side:
+    name: Protect Last Line Time (Cornford Side)
+    has_date: true
+    has_time: true
+
+input_select:
+  alarm_escalation_level:
+    name: Alarm Escalation Level
+    options: [idle, perimeter, interior, critical]
+    initial: idle
+
+  alarm_simulator_perimiter_state:
+    name: Simulated Perimeter Alarm State
+    options: [off, low, high]
+    initial: off
+
+  alarm_simulator_interior_state:
+    name: Simulated Interior Alarm State
+    options: [off, low, high]
+    initial: off
+
+  alarm_simulator_critical_state:
+    name: Simulated Critical Alarm State
+    options: [off, low, high]
+    initial: off
+
+recorder:
+  db_url: !secret recorder_db_url
+  commit_interval: 5
+  purge_keep_days: 30
+  exclude:
+    entities:
+      - sensor.protect_bootstrap
+    # High-cardinality non-Brain4 sensors (audit 2026-06-06):
+    #   router_*_utilization: ~187k rows/7d, no consumers
+    #   fox_pv*_raw: 4 sensors, ~80k rows/7d, debug-only modbus reads
+    entity_globs:
+      - sensor.router_*_utilization
+      - sensor.fox_pv*_raw
+  # NOTE: do NOT add a top-level `include:` block here. Recorder treats
+  # include+exclude as an allowlist (include first, then exclude), which
+  # silently drops every non-listed entity. Brain4 entities (sensor.brain4_*,
+  # input_*.brain4_*, counter.brain4_*, custom events brain4_decision_log /
+  # brain4_forecast_snapshot) are recorded by default; an explicit include
+  # is unnecessary and was causing data loss for all non-brain4 entities.
+  # Removed 2026-06-08 - see commit 6f23a7a (2026-06-04) for what we undid.
+
+smartir:
+  update_branch: rc
+
+# ------------------------------------------------------------
+# SQL sensors (unchanged)
+# ------------------------------------------------------------
+sql:
+  - name: "Electricity Price Avg 7 Days"
+    db_url: !secret recorder_db_url
+    query: >
+      SELECT ROUND(AVG(CAST(states.state AS DECIMAL(10,4))), 4) AS avg_price
+      FROM states
+      JOIN states_meta ON states.metadata_id = states_meta.metadata_id
+      WHERE states_meta.entity_id = 'sensor.electricity_price_now'
+        AND states.state REGEXP '^[0-9.]+$'
+        AND states.last_updated_ts >= UNIX_TIMESTAMP(NOW() - INTERVAL 7 DAY);
+    column: "avg_price"
+    unit_of_measurement: "AUD/kWh"
+
+  - name: "Electricity Price Avg Same Hour 7 Days"
+    db_url: !secret recorder_db_url
+    query: >
+      SELECT ROUND(AVG(CAST(states.state AS DECIMAL(10,4))), 4) AS avg_price
+      FROM states
+      JOIN states_meta ON states.metadata_id = states_meta.metadata_id
+      WHERE states_meta.entity_id = 'sensor.electricity_price_now'
+        AND states.state REGEXP '^[0-9.]+$'
+        AND HOUR(FROM_UNIXTIME(states.last_updated_ts)) = HOUR(NOW())
+        AND states.last_updated_ts >= UNIX_TIMESTAMP(NOW() - INTERVAL 7 DAY);
+    column: "avg_price"
+    unit_of_measurement: "AUD/kWh"
+
+# ------------------------------------------------------------
+# SMARTIR climate (unchanged)
+# ------------------------------------------------------------
+climate:
+  - platform: smartir
+    name: Livingroom
+    unique_id: ac_livingroom
+    device_code: 1124
+    controller_data: remote.ir_livingroom
+    temperature_sensor: sensor.sensor_env_living_room_temperature
+    humidity_sensor: sensor.sensor_env_living_room_humidity
+    power_sensor: binary_sensor.appliance_is_active_sensor_ac_livingroom
+
+  - platform: smartir
+    name: Lucia Bedroom
+    unique_id: ac_bedroom_lucia
+    device_code: 1124
+    controller_data: remote.ir_bedroom_lucia
+    temperature_sensor: sensor.temperature_combined_bedroom_lucia
+    humidity_sensor: sensor.humidity_combined_bedroom_lucia
+    power_sensor: binary_sensor.appliance_is_active_sensor_ac_bedroom_lucia
+
+  - platform: smartir
+    name: TV Room
+    unique_id: ac_tv_room
+    device_code: 1124
+    controller_data: remote.ir_tv_room
+    temperature_sensor: sensor.temperature_tv_room
+    humidity_sensor: sensor.humidity_tv_room
+    power_sensor: binary_sensor.appliance_is_active_sensor_ac_tv_room
+
+  - platform: smartir
+    name: Office
+    unique_id: ac_office
+    device_code: 1124
+    controller_data: remote.ir_office
+    temperature_sensor: sensor.temperature_combined_office
+    humidity_sensor: sensor.humidity_combined_office
+    power_sensor: binary_sensor.appliance_is_active_sensor_ac_office
+
+  - platform: smartir
+    name: Master Bedroom
+    unique_id: ac_bedroom_master
+    device_code: 1124
+    controller_data: remote.ir_bedroom_master
+    temperature_sensor: sensor.temperature_combined_bedroom_master
+    humidity_sensor: sensor.humidity_bedroom_master
+    power_sensor: binary_sensor.appliance_is_active_sensor_ac_bedroom_master
+
+# ------------------------------------------------------------
+# HTTP / SSL (unchanged)
+# ------------------------------------------------------------
+http:
+  ssl_certificate: /ssl/fullchain.pem
+  ssl_key: /ssl/privkey.pem
+  use_x_forwarded_for: true
+  trusted_proxies:
+    - 172.30.33.0/24
+    - 127.0.0.1
+    - ::1
+
+shell_command:
+  protect_fetch_bootstrap: /config/scripts/protect_fetch_bootstrap.sh
+  # Brain4 nightly CSV export (P4). Reads /config/secrets.yaml directly
+  # so no credentials are passed on the command line (would leak into
+  # HA logs). See docs/brain4-ha-implementation-spec.md Â§5.
+  brain4_export_csv: "python3 /config/scripts/brain4_export_csv.py"
+
+command_line:
+  - sensor:
+      name: Protect Bootstrap
+      command: cat /config/protect_bootstrap.json
+      scan_interval: 300
+      value_template: "{{ now().isoformat() }}"
+      json_attributes:
+        - cameras
+        - users
+        - groups
+        - nvr
+
+  - sensor:
+      name: Protect Camera ID Map
+      command: cat /config/protect_camera_id_map.json
+      scan_interval: 300
+      value_template: "{{ now().isoformat() }}"
+      json_attributes:
+        - cameras
+
+  - sensor:
+      name: Protect Camera MAC Map File
+      command: cat /config/protect_camera_mac_map.json
+      scan_interval: 300
+      value_template: "{{ now().isoformat() }}"
+      json_attributes:
+        - cameras
+
+  - sensor:
+      name: Protect Zone Map File
+      command: cat /config/protect_zone_map.json
+      scan_interval: 300
+      value_template: "{{ now().isoformat() }}"
+      json_attributes:
+        - zones
+
+  - sensor:
+      name: Protect Zone Map By MAC
+      command: cat /config/protect_zone_map_by_mac.json
+      scan_interval: 300
+      value_template: "{{ now().isoformat() }}"
+      json_attributes:
+        - zones
+
+  - sensor:
+      name: Protect Crossing Line Map By MAC
+      command: cat /config/protect_crossing_line_map_by_mac.json
+      scan_interval: 300
+      value_template: "{{ now().isoformat() }}"
+      json_attributes:
+        - lines
+
+  - sensor:
+      name: Protect Crossing Line Map
+      command: cat /config/protect_crossing_line_map.json
+      scan_interval: 300
+      value_template: "{{ now().isoformat() }}"
+      json_attributes:
+        - lines
+
+# ------------------------------------------------------------
+# Sensors: statistics + integration ($/h -> $)
+# ------------------------------------------------------------
+sensor:
+  - platform: statistics
+    name: "House Overnight Energy Avg (7d)"
+    entity_id: sensor.house_energy_night
+    state_characteristic: mean
+    max_age:
+      days: 7
+
+  - platform: statistics
+    name: "Amber feed-in price 30m stats"
+    entity_id: sensor.amber_feed_in_price_per_kwh
+    state_characteristic: value_max
+    max_age:
+      minutes: 30
+    sampling_size: 500
+
+  # Integrate $/h rates -> $ totals
+  - platform: integration
+    source: sensor.import_cost_rate_h
+    name: "Import Cost (accurate)"
+    method: trapezoidal
+    round: 4
+
+  - platform: integration
+    source: sensor.export_revenue_rate_h
+    name: "Export Revenue (accurate)"
+    method: trapezoidal
+    round: 4
+
+  - platform: integration
+    source: sensor.net_rate_h
+    name: "Net Energy Value (accurate)"
+    method: trapezoidal
+    round: 4
+    
+
+
+  - platform: statistics
+    name: Fox Home Load Power 10m Avg
+    entity_id: sensor.fox_invbatpower
+    state_characteristic: mean
+    max_age:
+      minutes: 10

@@ -1,0 +1,152 @@
+brain4_daily_summary:
+  # ────────────────────────────────────────────────────────────────────
+  # Brain4 daily performance summary (2026-07-27).
+  #
+  # Answers "how did the brain go today" without asking Claude — a single
+  # observation-only surface, zero coupling to brain4_shadow/brain4_apply.
+  #
+  # Engine: /config/scripts/brain4_daily_summary.py. Recomputes "today"
+  # (local AEST calendar day) fresh from the recorder DB on every tick, so
+  # unlike a counter helper it self-corrects on restart and needs no
+  # midnight-reset automation for the SQL-derived fields. Only the
+  # log-event error counter is a true accumulator and needs a reset.
+  #
+  # State: /config/brain4_daily_summary.json (script-owned, atomic writes).
+  # ────────────────────────────────────────────────────────────────────
+
+  shell_command:
+    brain4_daily_summary_tick: "python3 /config/scripts/brain4_daily_summary.py"
+
+  command_line:
+    - sensor:
+        name: "Brain4 Daily Summary"
+        command: "cat /config/brain4_daily_summary.json"
+        scan_interval: 300
+        value_template: "{{ value_json.mode_changes_today }}"
+        # Same staleness pattern as sensor.brain4_ledger: a `cat` of a dead
+        # file still parses, so gate on the payload's own last_update, not
+        # on the command succeeding.
+        availability: >-
+          {% set lu = value_json.last_update | float(0) %}
+          {{ lu > 0 and (as_timestamp(now()) - lu) < 1200 }}
+        json_attributes:
+          - mode_changes_today
+          - force_charge_count_today
+          - force_discharge_count_today
+          - price_gate_block_episodes_today
+          - sell_episodes_today
+          - buy_price_today
+          - sell_price_today
+          - last_update
+
+  template:
+    - sensor:
+        - name: "Brain4 Solar Performance Today"
+          unique_id: brain4_solar_performance_today
+          unit_of_measurement: "%"
+          state: >
+            {% set actual = states('sensor.fox_solar_energy_today') | float(0) %}
+            {% set forecast = states('sensor.solcast_pv_forecast_forecast_today') | float(0) %}
+            {{ ((actual / forecast) * 100) | round(0) if forecast > 0 else 0 }}
+          attributes:
+            actual_kwh: "{{ states('sensor.fox_solar_energy_today') | float(0) }}"
+            forecast_kwh: "{{ states('sensor.solcast_pv_forecast_forecast_today') | float(0) }}"
+    - binary_sensor:
+        - name: "Brain4 Restarted Today"
+          unique_id: brain4_restarted_today
+          # Derived from input_datetime.brain4_last_restart's date vs today,
+          # so unlike a counter this needs no midnight-reset automation.
+          state: >
+            {% set lr = states('input_datetime.brain4_last_restart') %}
+            {{ lr not in ['unknown', 'unavailable', ''] and lr[:10] == now().strftime('%Y-%m-%d') }}
+
+  input_number:
+    brain4_errors_today:
+      name: "Brain4 Errors Today"
+      min: 0
+      max: 999
+      step: 1
+      mode: box
+      icon: mdi:alert-circle-outline
+
+  input_datetime:
+    brain4_last_restart:
+      name: "Brain4 Last HA Restart"
+      has_date: true
+      has_time: true
+      # Deliberately a sentinel in the past, not "initial: now" — a fresh
+      # helper with no explicit initial defaults to today's midnight, which
+      # would make brain4_restarted_today misreport "on" on first deploy.
+      # A real restart overwrites this within seconds via the
+      # homeassistant-start automation below, same self-heal pattern as the
+      # cost-basis anchor helpers.
+      initial: "2000-01-01 00:00:00"
+
+  automation:
+    - id: brain4_daily_summary_tick
+      alias: "Brain4 - daily summary tick"
+      description: >
+        Recomputes today's mode-change/price-gate/sell counts and price
+        extremes from the recorder DB. Observation-only — feeds no decision.
+      mode: single
+      max_exceeded: silent
+      triggers:
+        - trigger: time_pattern
+          minutes: "/10"
+        - trigger: homeassistant
+          event: start
+      conditions: []
+      actions:
+        - action: shell_command.brain4_daily_summary_tick
+
+    - id: brain4_daily_summary_error_counter
+      alias: "Brain4 - daily error counter"
+      description: >
+        Counts ERROR-level log events from brain4/foxess/modbus loggers
+        today. Diagnostic only; resets at midnight by a separate automation.
+      mode: queued
+      max_exceeded: silent
+      triggers:
+        - trigger: event
+          event_type: system_log_event
+      conditions:
+        - condition: template
+          value_template: >
+            {% set lvl = trigger.event.data.level | default('') %}
+            {% set name = (trigger.event.data.name | default('')) | lower %}
+            {% set msg = (trigger.event.data.message | default([]) | join(' ')) | lower %}
+            {{ lvl == 'ERROR' and ('brain4' in name or 'brain4' in msg
+               or 'foxess' in name or 'foxess' in msg
+               or 'modbus' in name or 'modbus' in msg) }}
+      actions:
+        - action: input_number.set_value
+          target:
+            entity_id: input_number.brain4_errors_today
+          data:
+            value: "{{ (states('input_number.brain4_errors_today') | int(0)) + 1 }}"
+
+    - id: brain4_daily_summary_midnight_reset
+      alias: "Brain4 - daily error counter midnight reset"
+      triggers:
+        - trigger: time
+          at: "00:00:05"
+      conditions: []
+      actions:
+        - action: input_number.set_value
+          target:
+            entity_id: input_number.brain4_errors_today
+          data:
+            value: 0
+
+    - id: brain4_daily_summary_restart_flag
+      alias: "Brain4 - record HA restart timestamp"
+      triggers:
+        - trigger: homeassistant
+          event: start
+      conditions: []
+      actions:
+        - action: input_datetime.set_datetime
+          target:
+            entity_id: input_datetime.brain4_last_restart
+          data:
+            datetime: "{{ now().strftime('%Y-%m-%d %H:%M:%S') }}"

@@ -1,0 +1,162 @@
+###############################################################################
+# Amber + FoxESS Export Curtailment Package
+#
+# Purpose:
+# - Prevent export when Amber feed-in price is negative
+# - Avoid battery discharge logic entirely
+# - Recover cleanly when pricing returns to normal
+#
+# Assumptions:
+# - FoxESS Modbus integration is working
+# - Amber feed-in price sensor exists
+#
+###############################################################################
+
+#######################################
+# HELPERS
+#######################################
+
+input_boolean:
+  amber_negative_export_guard:
+    name: Amber Negative Export Guard
+    icon: mdi:transmission-tower-off
+
+input_number:
+  amber_export_price_threshold:
+    name: Amber Feed-in Price Threshold
+    min: -1
+    max: 1
+    step: 0.001
+    unit_of_measurement: "$/kWh"
+    mode: box
+    initial: 0
+
+  fox_export_limit_watts_negative:
+    name: Fox Export Limit (Negative Pricing)
+    min: 0
+    max: 1000
+    step: 10
+    unit_of_measurement: W
+    mode: box
+    initial: 0
+
+  fox_export_limit_watts_normal:
+    name: Fox Export Limit (Normal Pricing)
+    min: 0
+    max: 60000
+    step: 100
+    unit_of_measurement: W
+    mode: box
+    initial: 60000
+
+
+#######################################
+# SCRIPTS
+#######################################
+
+script:
+
+  foxess_set_self_use:
+    alias: "FoxESS: Set Self Use"
+    mode: single
+    sequence:
+      - service: select.select_option
+        target:
+          entity_id: select.fox_work_mode
+        data:
+          option: "Self Use"
+
+  foxess_apply_export_clamp_negative_amber:
+    alias: "FoxESS: Apply Export Clamp (Negative Amber)"
+    mode: single
+    sequence:
+      - service: script.foxess_set_self_use
+      - service: modbus.write_register
+        data:
+          hub: fox            # <<< CHANGE IF YOUR HUB NAME DIFFERS
+          unit: 1
+          address: 51803      # <<< MAY NEED ADJUSTMENT (51802 / 51804)
+          value: "{{ states('input_number.fox_export_limit_watts_negative') | int }}"
+
+  foxess_remove_export_clamp_normal_amber:
+    alias: "FoxESS: Remove Export Clamp (Normal Amber)"
+    mode: single
+    sequence:
+      - service: script.foxess_set_self_use
+      - service: modbus.write_register
+        data:
+          hub: fox            # <<< CHANGE IF YOUR HUB NAME DIFFERS
+          unit: 1
+          address: 51803      # <<< SAME ADDRESS AS ABOVE
+          value: "{{ states('input_number.fox_export_limit_watts_normal') | int }}"
+
+  foxess_manual_clamp_export:
+    alias: "FoxESS: Clamp Export (Manual)"
+    mode: single
+    sequence:
+      - service: input_boolean.turn_on
+        target:
+          entity_id: input_boolean.amber_negative_export_guard
+      - service: script.foxess_apply_export_clamp_negative_amber
+
+  foxess_manual_release_export:
+    alias: "FoxESS: Release Export (Manual)"
+    mode: single
+    sequence:
+      - service: input_boolean.turn_off
+        target:
+          entity_id: input_boolean.amber_negative_export_guard
+      - service: script.foxess_remove_export_clamp_normal_amber
+
+
+#######################################
+# AUTOMATIONS
+#######################################
+
+automation:
+
+  - alias: "Amber: Negative feed-in price → clamp export"
+    mode: single
+    trigger:
+      - platform: numeric_state
+        entity_id: sensor.amber_feed_in_price   # <<< CHANGE TO YOUR SENSOR
+        below: "{{ states('input_number.amber_export_price_threshold') | float }}"
+    condition:
+      - condition: state
+        entity_id: input_boolean.amber_negative_export_guard
+        state: "off"
+    action:
+      - service: input_boolean.turn_on
+        target:
+          entity_id: input_boolean.amber_negative_export_guard
+      - service: script.foxess_apply_export_clamp_negative_amber
+
+
+  - alias: "Amber: Feed-in price normal → remove clamp"
+    mode: single
+    trigger:
+      - platform: numeric_state
+        entity_id: sensor.amber_feed_in_price   # <<< CHANGE TO YOUR SENSOR
+        above: "{{ states('input_number.amber_export_price_threshold') | float }}"
+    condition:
+      - condition: state
+        entity_id: input_boolean.amber_negative_export_guard
+        state: "on"
+    action:
+      - service: input_boolean.turn_off
+        target:
+          entity_id: input_boolean.amber_negative_export_guard
+      - service: script.foxess_remove_export_clamp_normal_amber
+
+
+  - alias: "Amber: Export clamp watchdog"
+    mode: single
+    trigger:
+      - platform: time_pattern
+        minutes: "/5"
+    condition:
+      - condition: state
+        entity_id: input_boolean.amber_negative_export_guard
+        state: "on"
+    action:
+      - service: script.foxess_apply_export_clamp_negative_amber

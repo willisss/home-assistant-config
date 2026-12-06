@@ -1,0 +1,514 @@
+learn_ir_command:
+  sequence:
+  - action: remote.learn_command
+    metadata: {}
+    data:
+      command_type: ir
+      alternative: false
+    target:
+      entity_id: remote.ir_rm4_bedroom_lucia
+ac_bedroom_night_mode_on:
+  sequence:
+  - action: remote.send_command
+    metadata: {}
+    data:
+      num_repeats: 1
+      delay_secs: 0.4
+      hold_secs: 0
+      device: Aircon
+      command: NightModeOn
+    target:
+      device_id: 8e582fab42d7d515602750dbc6670509
+  alias: AC Bedroom Night mode on
+  description: ''
+ac_lucia_night_mode_on:
+  sequence:
+  - action: remote.send_command
+    metadata: {}
+    data:
+      device: Aircon
+      command: NightModeOn
+    target:
+      device_id: 157309ebe1e06b56516c0884dfe40aed
+  alias: AC Lucia Night mode on
+  description: ''
+setcurrenttime:
+  sequence:
+  - data:
+      datetime: '{{ now() }}'
+    target:
+      entity_id: input_datetime.time_laundry_finished
+    action: input_datetime.set_datetime
+  alias: Set the Laundry finished Time
+  description: ''
+set_the_front_door_last_locked_time:
+  sequence:
+  - data:
+      datetime: '{{ now() }}'
+    target:
+      entity_id: input_datetime.front_door_last_locked
+    action: input_datetime.set_datetime
+  alias: Set the Front Door Last Locked time
+  description: ''
+increment_blind_position_by_10:
+  sequence:
+  - variables:
+      pos: '{{ (state_attr(''cover.blind_office'', ''current_position'') | default(0)
+        + 10) | int(100) }}'
+  - action: cover.set_cover_position
+    target:
+      device_id: e616a4df39ab26a1483f8e99e7dc0d8c
+    data:
+      position: '{{ pos }}'
+  mode: single
+spooky_lightning_flash:
+  alias: Spooky Lightning Flash
+  mode: single
+  sequence:
+  - target:
+      entity_id:
+      - light.dining_1
+      - light.dining_2
+      - light.dining_3
+      - light.dining_4
+      - light.0x001788010c6bd62f
+      - light.0x001788010c633c49
+    data:
+      brightness_pct: 100
+      color_temp_kelvin: 6500
+      transition: 0
+    action: light.turn_on
+  - delay: 0.2
+  - target:
+      entity_id:
+      - light.dining_1
+      - light.dining_2
+      - light.dining_3
+      - light.dining_4
+      - light.0x001788010c6bd62f
+      - light.0x001788010c633c49
+    action: light.turn_off
+  - delay: 0.1
+  - target:
+      entity_id:
+      - light.dining_1
+      - light.dining_2
+      - light.dining_3
+      - light.dining_4
+      - light.0x001788010c6bd62f
+      - light.0x001788010c633c49
+    data:
+      brightness_pct: 90
+      color_temp_kelvin: 6500
+    action: light.turn_on
+  - delay: 0.3
+  - target:
+      entity_id:
+      - light.dining_1
+      - light.dining_2
+      - light.dining_3
+      - light.dining_4
+      - light.0x001788010c6bd62f
+      - light.0x001788010c633c49
+    action: light.turn_off
+  - target:
+      entity_id: media_player.living_room_speaker
+    data:
+      media_content_id: https://ha.willisss.com/local/thunder1.mp3
+      media_content_type: music
+    action: media_player.play_media
+  - delay:
+      seconds: 5
+  - target:
+      entity_id: scene.halloween_ii
+    action: scene.turn_on
+alarm_triggered_lights:
+  alias: Alarm lights - effect then restore
+  mode: restart
+  sequence:
+  - action: switch.turn_off
+    target:
+      entity_id: switch.alarm_strobe_light
+  - action: switch.turn_on
+    target:
+      entity_id: switch.alarm_strobe_light
+  - action: scene.create
+    data:
+      scene_id: pre_alarm_triggered
+      snapshot_entities:
+      - light.dining_lights
+      - light.kitchen_benchtop
+  - repeat:
+      while:
+      - condition: state
+        entity_id: alarm_control_panel.alarmo
+        state: triggered
+      sequence:
+      - repeat:
+          count: 9
+          sequence:
+          - action: light.turn_on
+            target:
+              entity_id:
+              - light.dining_lights
+              - light.kitchen_benchtop
+            data:
+              color_name: blue
+              brightness_pct: 100
+              transition: 0
+          - wait_for_trigger:
+            - platform: state
+              entity_id: alarm_control_panel.alarmo
+              from: triggered
+            timeout:
+              milliseconds: 700
+            continue_on_timeout: true
+          - condition: state
+            entity_id: alarm_control_panel.alarmo
+            state: triggered
+          - action: light.turn_on
+            target:
+              entity_id:
+              - light.dining_lights
+              - light.kitchen_benchtop
+            data:
+              color_name: red
+              brightness_pct: 100
+              transition: 0
+          - wait_for_trigger:
+            - platform: state
+              entity_id: alarm_control_panel.alarmo
+              from: triggered
+            timeout:
+              milliseconds: 500
+            continue_on_timeout: true
+          - condition: state
+            entity_id: alarm_control_panel.alarmo
+            state: triggered
+      - repeat:
+          count: 2
+          sequence:
+          - action: light.turn_on
+            target:
+              entity_id:
+              - light.dining_lights
+              - light.kitchen_benchtop
+            data:
+              color_temp_kelvin: 6500
+              brightness_pct: 100
+              transition: 0
+          - wait_for_trigger:
+            - platform: state
+              entity_id: alarm_control_panel.alarmo
+              from: triggered
+            timeout:
+              milliseconds: 700
+            continue_on_timeout: true
+          - condition: state
+            entity_id: alarm_control_panel.alarmo
+            state: triggered
+          - action: light.turn_off
+            target:
+              entity_id:
+              - light.dining_lights
+              - light.kitchen_benchtop
+            data:
+              transition: 0.3
+          - wait_for_trigger:
+            - platform: state
+              entity_id: alarm_control_panel.alarmo
+              from: triggered
+            timeout:
+              milliseconds: 400
+            continue_on_timeout: true
+  - action: scene.turn_on
+    target:
+      entity_id: scene.pre_alarm_triggered
+    data:
+      transition: 1
+  - action: scene.delete
+    target:
+      entity_id: scene.pre_alarm_triggered
+  - action: switch.turn_off
+    target:
+      entity_id: switch.alarm_strobe_light
+aircon_night_mode_on_ir:
+  alias: Aircon ???????? Night Mode On (IR)
+  mode: queued
+  fields:
+    target_remote:
+      description: IR remote device to transmit from
+      example: remote.bedroom
+  sequence:
+  - target:
+      entity_id: '{{ target_remote }}'
+    data:
+      device: Aircon
+      command: NightModeOn
+      num_repeats: 1
+      delay_secs: 0.4
+      hold_secs: 0
+    action: remote.send_command
+  description: ''
+ir_send_code_raw:
+  alias: IR - Send code (RAW)
+  mode: single
+  fields:
+    target_remote:
+      description: Broadlink remote entity
+    command:
+      description: Base64 IR command
+  sequence:
+  - condition: template
+    value_template: '{{ command | length > 0 }}'
+  - target:
+      entity_id: '{{ target_remote }}'
+    data:
+      command: '{{ command }}'
+      num_repeats: 1
+      delay_secs: 0.4
+    action: remote.send_command
+arbitrage_snapshot_now:
+  alias: Arbitrage Snapshot Now
+  mode: single
+  sequence:
+  - variables:
+      ts: '{{ now().strftime(''%Y-%m-%d %H:%M:%S'') }}'
+      soc: '{{ states(''sensor.fox_battery_soc'')|float(0)|round(0) }}'
+      buy: '{{ states(''sensor.amber_general_price'')|float(999)|round(3) }}'
+      sell: '{{ states(''sensor.amber_feed_in_price'')|float(-999)|round(3) }}'
+      mode: '{{ states(''select.fox_work_mode'') }}'
+      reserve: '{{ states(''input_number.reserve_soc_tonight'')|float(0) }}'
+      buy_limit: '{{ states(''input_number.arb_buy_limit'')|float(0) }}'
+      sell_soft: '{{ states(''input_number.arb_sell_soft_limit'')|float(0) }}'
+      lookahead: '{{ states(''input_number.arb_sell_lookahead_hours'')|float(0) }}'
+      sunpos: '{{ states(''sun.sun'') }}'
+      msg: Arbitrage Snapshot {{ ts }} | soc={{ soc }} | buy_now={{ buy }} | sell_now={{
+        sell }} | mode={{ mode }} | reserve_soc={{ reserve }} | buy_limit={{ buy_limit
+        }} | sell_soft={{ sell_soft }} | lookahead_h={{ lookahead }} | sun={{ sunpos
+        }}
+  - target:
+      entity_id:
+      - input_text.arbitrage_snapshot_last
+      - input_text.arbitrage_snapshot_last_2
+    data:
+      value: '{{ msg }}'
+    action: input_text.set_value
+  - data:
+      name: Arbitrage Snapshot
+      message: '{{ msg }}'
+    action: logbook.log
+security_test_driveway_strobe:
+  alias: Security test - driveway strobe
+  mode: restart
+  icon: mdi:alarm-light-outline
+  sequence:
+  - action: switch.turn_on
+    target:
+      entity_id: switch.driveway_strobelight
+  - delay:
+      seconds: 5
+  - action: switch.turn_off
+    target:
+      entity_id: switch.driveway_strobelight
+security_test_driveway_siren:
+  alias: Security test - driveway siren
+  mode: restart
+  icon: mdi:alarm-bell
+  sequence:
+  - action: switch.turn_on
+    target:
+      entity_id: switch.driveway_siren
+  - delay:
+      seconds: 2
+  - action: switch.turn_off
+    target:
+      entity_id: switch.driveway_siren
+security_test_home_siren:
+  alias: Security test - home siren
+  mode: restart
+  icon: mdi:bullhorn-outline
+  sequence:
+  - action: siren.turn_on
+    target:
+      entity_id: siren.siren_home_alarm_alarm
+    data:
+      volume_level: 0.4
+  - delay:
+      seconds: 2
+  - action: siren.turn_off
+    target:
+      entity_id: siren.siren_home_alarm_alarm
+security_test_smart_hub_siren:
+  alias: Security test - smart hub siren
+  mode: restart
+  icon: mdi:speaker-wireless
+  sequence:
+  - action: siren.turn_on
+    target:
+      entity_id: siren.smart_hub_siren
+    data:
+      volume_level: 0.4
+      tone: Alarm 4
+  - delay:
+      seconds: 2
+  - action: siren.turn_off
+    target:
+      entity_id: siren.smart_hub_siren
+security_all_outputs_off:
+  alias: Security - all alarm outputs off
+  mode: restart
+  icon: mdi:alarm-light-off-outline
+  sequence:
+  - action: switch.turn_off
+    target:
+      entity_id:
+      - switch.driveway_strobelight
+      - switch.driveway_siren
+      - switch.driveway_floodlight
+  - action: siren.turn_off
+    target:
+      entity_id:
+      - siren.siren_home_alarm_alarm
+      - siren.smart_hub_siren
+security_voice_announce_inside:
+  alias: Security - voice announce inside
+  description: Temporarily uses the Living Room Sonos speaker for a calm spoken home-security
+    announcement, then restores its previous state and volume. Intended for armed_home
+    awareness only, not alarm escalation.
+  icon: mdi:speaker-message
+  mode: queued
+  max: 5
+  fields:
+    message:
+      name: Message
+      description: Short phrase to announce through the inside speakers.
+      required: true
+      selector:
+        text:
+  sequence:
+  - action: sonos.snapshot
+    target:
+      entity_id: media_player.living_room_speaker
+    data:
+      with_group: false
+  - action: media_player.volume_mute
+    target:
+      entity_id: media_player.living_room_speaker
+    data:
+      is_volume_muted: false
+  - action: media_player.volume_set
+    target:
+      entity_id: media_player.living_room_speaker
+    data:
+      volume_level: 0.28
+  - action: tts.speak
+    target:
+      entity_id: tts.piper
+    data:
+      media_player_entity_id: media_player.living_room_speaker
+      message: '{{ message }}'
+      cache: true
+      language: en_GB
+      options:
+        voice: en_GB-jenny_dioco-medium
+  - delay:
+      seconds: 8
+  - action: sonos.restore
+    target:
+      entity_id: media_player.living_room_speaker
+    data:
+      with_group: false
+security_voice_announce_bedroom:
+  alias: Security - voice announce bedroom
+  description: Temporarily uses the Bedroom Sonos speaker for a calm spoken home-security
+    announcement, then restores its previous state and volume.
+  icon: mdi:bed-clock
+  mode: queued
+  max: 3
+  fields:
+    message:
+      name: Message
+      description: Short phrase to announce through the bedroom speaker.
+      required: true
+      selector:
+        text:
+  sequence:
+  - action: sonos.snapshot
+    target:
+      entity_id: media_player.bedroom_speaker
+    data:
+      with_group: false
+  - action: media_player.volume_mute
+    target:
+      entity_id: media_player.bedroom_speaker
+    data:
+      is_volume_muted: false
+  - action: media_player.volume_set
+    target:
+      entity_id: media_player.bedroom_speaker
+    data:
+      volume_level: 0.15
+  - action: tts.speak
+    target:
+      entity_id: tts.piper
+    data:
+      media_player_entity_id: media_player.bedroom_speaker
+      message: '{{ message }}'
+      cache: true
+      language: en_GB
+      options:
+        voice: en_GB-jenny_dioco-medium
+  - delay:
+      seconds: 7
+  - action: sonos.restore
+    target:
+      entity_id: media_player.bedroom_speaker
+    data:
+      with_group: false
+codex_change_log_entry:
+  alias: Codex Change Log Entry
+  description: Append one concise, timestamped Codex change-log entry to Home Assistant.
+    The latest entry is mirrored to helpers for easy viewing, while the full durable
+    history is preserved in Logbook, Recorder, and MariaDB.
+  icon: mdi:timeline-text-outline
+  mode: queued
+  max: 50
+  fields:
+    summary:
+      name: Summary
+      description: Concise note describing the notable change or milestone.
+      required: true
+      selector:
+        text:
+          multiline: false
+  sequence:
+  - variables:
+      raw_summary: '{{ summary | default(''Unspecified Codex change'') }}'
+      clean_summary: '{{ raw_summary | replace(''\n'', '' '') | trim }}'
+      entry: '{% if clean_summary | length > 252 %}{{ clean_summary[:252] ~ ''...''
+        }}{% else %}{{ clean_summary }}{% endif %}'
+      stamp: '{{ now().strftime(''%Y-%m-%d %H:%M:%S'') }}'
+  - action: input_text.set_value
+    target:
+      entity_id: input_text.codex_change_log_latest
+    data:
+      value: '{{ entry }}'
+  - action: input_datetime.set_datetime
+    target:
+      entity_id: input_datetime.codex_change_log_latest_at
+    data:
+      datetime: '{{ stamp }}'
+  - action: counter.increment
+    target:
+      entity_id: counter.codex_change_log_entry_count
+  - action: logbook.log
+    data:
+      name: Codex Change Log
+      message: '{{ entry }}'
+      entity_id: script.codex_change_log_entry
+  - action: system_log.write
+    data:
+      level: info
+      message: 'Codex Change Log: {{ entry }}'
+

@@ -1,0 +1,99 @@
+{
+  "version": 1,
+  "minor_version": 1,
+  "key": "lovelace_dashboards",
+  "data": {
+    "items": [
+      {
+        "id": "dashboard_climate",
+        "show_in_sidebar": true,
+        "icon": "mdi:air-conditioner",
+        "title": "Air Conditioning",
+        "require_admin": false,
+        "mode": "storage",
+        "url_path": "dashboard-climate"
+      },
+      {
+        "id": "home_security",
+        "show_in_sidebar": true,
+        "icon": "mdi:security",
+        "title": "Home Security",
+        "require_admin": false,
+        "mode": "storage",
+        "url_path": "home-security"
+      },
+      {
+        "id": "dashboard_foxess",
+        "show_in_sidebar": true,
+        "icon": "mdi:firefox",
+        "title": "FoxESS",
+        "require_admin": true,
+        "mode": "storage",
+        "url_path": "dashboard-foxess"
+      },
+      {
+        "id": "lovelace",
+        "icon": "mdi:view-dashboard",
+        "title": "Overview",
+        "url_path": "lovelace",
+        "require_admin": false,
+        "mode": "storage",
+        "show_in_sidebar": true
+      },
+      {
+        "id": "tv_room_tracker",
+        "url_path": "tv-room-tracker",
+        "title": "TV Room Tracker",
+        "require_admin": false,
+        "show_in_sidebar": true,
+        "icon": "mdi:television-classic",
+        "mode": "storage"
+      },
+      {
+        "id": "dashboard_brain4_shadow",
+        "show_in_sidebar": true,
+        "icon": "mdi:brain",
+        "title": "Brain v4",
+        "require_admin": false,
+        "mode": "storage",
+        "url_path": "dashboard-brain-v4"
+      },
+      {
+        "id": "dashboard_lighting",
+        "show_in_sidebar": true,
+        "icon": "mdi:lightbulb-multiple-outline",
+        "title": "Lighting",
+        "require_admin": false,
+        "mode": "storage",
+        "url_path": "dashboard-lighting"
+      },
+      {
+        "id": "brain_state_performance",
+        "url_path": "brain-state-performance",
+        "title": "Brain State & Performance",
+        "require_admin": false,
+        "show_in_sidebar": true,
+        "icon": "mdi:brain",
+        "mode": "storage"
+      },
+      {
+        "id": "ic3db_icloud3",
+        "icon": "mdi:cloud",
+        "title": "iCloud3",
+        "url_path": "ic3db-icloud3",
+        "require_admin": false,
+        "show_in_sidebar": true,
+        "mode": "storage"
+      },
+      {
+        "id": "dashboard_mower",
+        "url_path": "dashboard-mower",
+        "title": "Mower",
+        "require_admin": false,
+        "show_in_sidebar": true,
+        "icon": "mdi:robot-mower",
+        "mode": "storage"
+      }
+    ]
+  }
+}

@@ -1,0 +1,414 @@
+{
+  "version": 1,
+  "minor_version": 1,
+  "key": "lovelace.tv_room_tracker",
+  "data": {
+    "config": {
+      "views": [
+        {
+          "title": "TV Room",
+          "path": "tv-room",
+          "type": "sections",
+          "icon": "mdi:television-classic",
+          "max_columns": 3,
+          "badges": [
+            {
+              "type": "entity",
+              "entity": "media_player.apple_tv_tvroom",
+              "name": "Apple TV"
+            },
+            {
+              "type": "entity",
+              "entity": "media_player.tv_soundbar",
+              "name": "Soundbar"
+            },
+            {
+              "type": "entity",
+              "entity": "sensor.temperature_tv_room",
+              "name": "Temp"
+            },
+            {
+              "type": "entity",
+              "entity": "sensor.ac_tv_room_cost_per_hour",
+              "name": "AC $/h"
+            }
+          ],
+          "sections": [
+            {
+              "type": "grid",
+              "cards": [
+                {
+                  "type": "heading",
+                  "heading": "Now",
+                  "heading_style": "title",
+                  "icon": "mdi:television-classic"
+                },
+                {
+                  "type": "media-control",
+                  "entity": "media_player.apple_tv_tvroom"
+                },
+                {
+                  "type": "custom:mini-media-player",
+                  "entity": "media_player.apple_tv_tvroom"
+                },
+                {
+                  "type": "markdown",
+                  "content": "{% set mp = 'media_player.apple_tv_tvroom' %}\n{% set state = states(mp) %}\n{% set live_title = state_attr(mp, 'media_title') %}\n{% set cached_title = states('input_text.apple_tv_last_media_title') %}\n{% set live_app = state_attr(mp, 'app_name') or state_attr(mp, 'app_id') %}\n{% set cached_app = states('input_text.apple_tv_last_media_app') %}\n{% set app = live_app or (cached_app if cached_app not in ['unknown', 'unavailable', ''] else 'source unknown') %}\n{% set series = state_attr(mp, 'media_series_title') or '' %}\n{% set season = state_attr(mp, 'media_season') %}\n{% set episode = state_attr(mp, 'media_episode') %}\n{% set artist = state_attr(mp, 'media_artist') or '' %}\n{% set album = state_attr(mp, 'media_album_name') or '' %}\n{% set ctype = state_attr(mp, 'media_content_type') or '' %}\n{% set live_context %}{% if series and live_title and series != live_title %}{{ series }}{% if season not in [none, ''] %} · S{{ season }}{% endif %}{% if episode not in [none, ''] %}E{{ episode }}{% endif %}{% elif artist or album %}{{ artist }}{% if album %} · {{ album }}{% endif %}{% elif ctype %}{{ ctype | replace('_', ' ') | title }}{% endif %}{% endset %}\n{% set cached_context = states('input_text.apple_tv_last_media_context') %}\n{% set use_cached = (not live_title) and state in ['playing', 'paused'] and cached_title not in ['unknown', 'unavailable', ''] %}\n{% set title = live_title or (cached_title if use_cached else none) %}\n{% set context = (live_context | trim) or ((cached_context | trim) if use_cached and cached_context not in ['unknown', 'unavailable', ''] else '') %}\n{% set live_art = state_attr(mp, 'entity_picture') %}\n{% set cached_art = states('input_text.apple_tv_last_artwork') %}\n{% set art = live_art or (cached_art if use_cached and cached_art not in ['unknown', 'unavailable', ''] else none) %}\n{% set cached_at = states('input_datetime.apple_tv_last_metadata_at') %}\n{% set duration = state_attr(mp, 'media_duration') %}\n{% set base = state_attr(mp, 'media_position') %}\n{% set updated = state_attr(mp, 'media_position_updated_at') %}\n{% set drift = (as_timestamp(now()) - as_timestamp(updated)) | int(0) if updated and state == 'playing' else 0 %}\n{% set position = ([base | int(0) + drift, duration | int(0)] | min) if duration is number and base is number else none %}\n{% set remaining = ([duration | int(0) - position, 0] | max) if duration is number and position is not none else none %}\n{% macro hms(sec) -%}\n  {%- set sec = sec | int(0) -%}\n  {%- set h = sec // 3600 -%}\n  {%- set m = (sec % 3600) // 60 -%}\n  {%- if h > 0 -%}{{ h }}h {{ '%02d'|format(m) }}m{%- else -%}{{ m }}m{%- endif -%}\n{%- endmacro %}\n{% if art %}![Artwork]({{ art }})\n{% endif %}\n**{{ title if title else (app ~ ' is ' ~ state) }}**  \n{% if context %}{{ context }}  \n{% endif %}{{ app }}{% if use_cached and cached_at not in ['unknown', 'unavailable', ''] %} · cached {{ relative_time(as_datetime(cached_at)) }} ago{% endif %}\n{% if position is not none and duration is number %}\n{{ hms(position) }} / {{ hms(duration) }} · {{ hms(remaining) }} left\n{% elif state in ['playing', 'paused'] %}\nProgress unavailable for this stream.\n{% endif %}\nLast player update: {{ relative_time(states.media_player.apple_tv_tvroom.last_updated) }} ago",
+                  "grid_options": {
+                    "columns": 12,
+                    "rows": 3
+                  }
+                },
+                {
+                  "type": "grid",
+                  "columns": 2,
+                  "square": false,
+                  "cards": [
+                    {
+                      "type": "tile",
+                      "entity": "media_player.tv_soundbar",
+                      "name": "Soundbar",
+                      "features": [
+                        {
+                          "type": "media-player-volume-slider"
+                        }
+                      ],
+                      "state_color": true
+                    },
+                    {
+                      "type": "tile",
+                      "entity": "media_player.playstation_5",
+                      "name": "PlayStation",
+                      "state_color": true
+                    },
+                    {
+                      "type": "tile",
+                      "entity": "remote.apple_tv_tvroom",
+                      "name": "Apple TV Remote",
+                      "state_color": true
+                    }
+                  ]
+                }
+              ]
+            },
+            {
+              "type": "grid",
+              "cards": [
+                {
+                  "type": "heading",
+                  "heading": "Lights & Room",
+                  "heading_style": "title",
+                  "icon": "mdi:lightbulb-group"
+                },
+                {
+                  "type": "grid",
+                  "columns": 2,
+                  "square": false,
+                  "cards": [
+                    {
+                      "type": "tile",
+                      "entity": "light.0x001788010c6bd62f",
+                      "name": "Left lamp",
+                      "features": [
+                        {
+                          "type": "light-brightness"
+                        },
+                        {
+                          "type": "light-color-temp"
+                        }
+                      ],
+                      "state_color": true
+                    },
+                    {
+                      "type": "tile",
+                      "entity": "light.0x001788010c633c49",
+                      "name": "Right lamp",
+                      "features": [
+                        {
+                          "type": "light-brightness"
+                        },
+                        {
+                          "type": "light-color-temp"
+                        }
+                      ],
+                      "state_color": true
+                    },
+                    {
+                      "type": "tile",
+                      "entity": "light.dimmer_tvroom_ceiling",
+                      "name": "Ceiling",
+                      "features": [
+                        {
+                          "type": "light-brightness"
+                        }
+                      ],
+                      "state_color": true
+                    },
+                    {
+                      "type": "tile",
+                      "entity": "cover.blind_tvroom",
+                      "name": "Blind",
+                      "features": [
+                        {
+                          "type": "cover-position"
+                        }
+                      ],
+                      "state_color": true
+                    }
+                  ]
+                },
+                {
+                  "type": "grid",
+                  "columns": 2,
+                  "square": false,
+                  "cards": [
+                    {
+                      "type": "tile",
+                      "entity": "climate.tv_room",
+                      "name": "AC",
+                      "features": [
+                        {
+                          "type": "target-temperature"
+                        },
+                        {
+                          "type": "climate-hvac-modes",
+                          "style": "dropdown"
+                        }
+                      ],
+                      "state_color": true
+                    },
+                    {
+                      "type": "tile",
+                      "entity": "binary_sensor.appliance_is_active_sensor_ac_tv_room",
+                      "name": "AC active",
+                      "state_color": true
+                    },
+                    {
+                      "type": "tile",
+                      "entity": "sensor.temperature_tv_room",
+                      "name": "Temperature"
+                    },
+                    {
+                      "type": "tile",
+                      "entity": "sensor.humidity_tv_room",
+                      "name": "Humidity"
+                    }
+                  ]
+                }
+              ]
+            },
+            {
+              "type": "grid",
+              "cards": [
+                {
+                  "type": "heading",
+                  "heading": "Debounce & Countdowns",
+                  "heading_style": "title",
+                  "icon": "mdi:timer-sand"
+                },
+                {
+                  "type": "markdown",
+                  "title": "Timing",
+                  "content": "{% set state = states('media_player.apple_tv_tvroom') %}\n{% set age = (as_timestamp(now()) - as_timestamp(states.media_player.apple_tv_tvroom.last_changed)) | int(0) %}\n{% set age_text = age ~ ' sec' if age < 60 else ((age // 60) ~ ' min' if age < 3600 else ((age // 3600) ~ ' hr ' ~ ((age % 3600) // 60) ~ ' min')) %}\n{% set thresholds = {'playing': 3, 'paused': 2, 'idle': 20, 'off': 1800, 'standby': 1800} %}\n{% set labels = {'playing': 'movie dim after 3 sec', 'paused': 'pause lights after 2 sec', 'idle': 'idle lights after 20 sec', 'off': 'fade lights after 30 min', 'standby': 'fade lights after 30 min'} %}\n{% set target = thresholds.get(state) %}\n{% set remaining = [target - age, 0] | max if target else 0 %}\n{% set remaining_text = remaining ~ ' sec' if remaining < 60 else ((remaining // 60) ~ ' min' if remaining < 3600 else ((remaining // 3600) ~ ' hr ' ~ ((remaining % 3600) // 60) ~ ' min')) %}\n**Apple TV:** {{ state }} for {{ age_text }}  \n{% if target and remaining > 0 %}\n**Next action:** {{ labels.get(state) }} in {{ remaining_text }}\n{% elif target %}\n**Next action:** {{ labels.get(state) }} is ready\n{% else %}\n**Next action:** none for this state\n{% endif %}\n\nLights only time out when Apple TV is **off** or **standby** for 30 min, then fade out over 10 min.  \n**Movie dimmer:** {{ 'on' if is_state('automation.tv_is_playing_dim_lights', 'on') else 'off' }}  \n**Idle lift:** {{ 'on' if is_state('automation.tv_room_apple_tv_becomes_idle', 'on') else 'off' }}  \n**Off fade:** {{ 'on' if is_state('automation.tv_room_apple_tv_turns_off', 'on') else 'off' }}",
+                  "grid_options": {
+                    "columns": 12,
+                    "rows": 5
+                  }
+                },
+                {
+                  "type": "history-graph",
+                  "title": "Last 6 hours",
+                  "hours_to_show": 6,
+                  "entities": [
+                    {
+                      "entity": "media_player.apple_tv_tvroom",
+                      "name": "Apple TV"
+                    },
+                    {
+                      "entity": "media_player.tv_soundbar",
+                      "name": "Soundbar"
+                    },
+                    {
+                      "entity": "light.0x001788010c6bd62f",
+                      "name": "Left lamp"
+                    },
+                    {
+                      "entity": "light.0x001788010c633c49",
+                      "name": "Right lamp"
+                    },
+                    {
+                      "entity": "light.dimmer_tvroom_ceiling",
+                      "name": "Ceiling"
+                    }
+                  ]
+                }
+              ]
+            },
+            {
+              "type": "grid",
+              "cards": [
+                {
+                  "type": "heading",
+                  "heading": "Automations",
+                  "heading_style": "title",
+                  "icon": "mdi:robot-outline"
+                },
+                {
+                  "type": "grid",
+                  "columns": 2,
+                  "square": false,
+                  "cards": [
+                    {
+                      "type": "tile",
+                      "entity": "automation.tv_is_playing_dim_lights",
+                      "name": "Playing dim",
+                      "state_color": true
+                    },
+                    {
+                      "type": "tile",
+                      "entity": "automation.tv_room_tv_is_paused",
+                      "name": "Paused lift",
+                      "state_color": true
+                    },
+                    {
+                      "type": "tile",
+                      "entity": "automation.tv_room_apple_tv_becomes_idle",
+                      "name": "Idle lift",
+                      "state_color": true
+                    },
+                    {
+                      "type": "tile",
+                      "entity": "automation.tv_room_apple_tv_turns_off",
+                      "name": "Off fade",
+                      "state_color": true
+                    },
+                    {
+                      "type": "tile",
+                      "entity": "automation.tv_lights_on_power_on",
+                      "name": "Power on lights",
+                      "state_color": true
+                    },
+                    {
+                      "type": "tile",
+                      "entity": "automation.playstation_test",
+                      "name": "Soundbar scene",
+                      "state_color": true
+                    },
+                    {
+                      "type": "tile",
+                      "entity": "automation.apple_tv_logging",
+                      "name": "Playback log",
+                      "state_color": true
+                    },
+                    {
+                      "type": "tile",
+                      "entity": "automation.apple_tv_playback_started_with_artwork",
+                      "name": "Phone controls",
+                      "state_color": true
+                    }
+                  ]
+                },
+                {
+                  "type": "markdown",
+                  "title": "Last triggers",
+                  "content": "{% set ids = ['automation.tv_is_playing_dim_lights','automation.tv_room_tv_is_paused','automation.tv_room_apple_tv_becomes_idle','automation.tv_room_apple_tv_turns_off','automation.tv_lights_on_power_on','automation.playstation_test','automation.apple_tv_logging'] %}\n{% for id in ids %}\n**{{ state_attr(id, 'friendly_name') }}:** {{ relative_time(state_attr(id, 'last_triggered')) ~ ' ago' if state_attr(id, 'last_triggered') else 'never' }}  \n{% endfor %}",
+                  "grid_options": {
+                    "columns": 12,
+                    "rows": 6
+                  }
+                }
+              ]
+            },
+            {
+              "type": "grid",
+              "cards": [
+                {
+                  "type": "heading",
+                  "heading": "Diagnostics",
+                  "heading_style": "title",
+                  "icon": "mdi:pulse"
+                },
+                {
+                  "type": "logbook",
+                  "title": "TV room log",
+                  "hours_to_show": 12,
+                  "entities": [
+                    "media_player.apple_tv_tvroom",
+                    "media_player.tv_soundbar",
+                    "media_player.playstation_5",
+                    "light.0x001788010c6bd62f",
+                    "light.0x001788010c633c49",
+                    "light.dimmer_tvroom_ceiling",
+                    "automation.tv_is_playing_dim_lights",
+                    "automation.tv_room_apple_tv_becomes_idle",
+                    "automation.playstation_test"
+                  ]
+                },
+                {
+                  "type": "grid",
+                  "columns": 2,
+                  "square": false,
+                  "cards": [
+                    {
+                      "type": "tile",
+                      "entity": "input_text.apple_tv_last_media_title",
+                      "name": "Last captured title"
+                    },
+                    {
+                      "type": "tile",
+                      "entity": "sensor.tvroom_aircon_power",
+                      "name": "AC power"
+                    },
+                    {
+                      "type": "tile",
+                      "entity": "sensor.ac_tv_room_cost_per_hour",
+                      "name": "AC cost"
+                    },
+                    {
+                      "type": "tile",
+                      "entity": "binary_sensor.blind_tvroom_motor_fault",
+                      "name": "Blind fault",
+                      "state_color": true
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "type": "sections",
+          "max_columns": 4,
+          "title": "test mushroom",
+          "path": "test-mushroom",
+          "sections": [
+            {
+              "type": "grid",
+              "cards": [
+                {
+                  "type": "custom:mushroom-media-player-card",
+                  "entity": "media_player.apple_tv_tvroom",
+                  "name": "Apple TV",
+                  "use_media_info": true,
+                  "show_volume_level": true,
+                  "fill_container": true,
+                  "media_controls": [
+                    "play_pause_stop",
+                    "previous",
+                    "next"
+                  ],
+                  "volume_controls": [
+                    "volume_buttons"
+                  ],
+                  "card_mod": {
+                    "style": "ha-card {\n  background-size: cover;\n  background-position: center;\n}\n"
+                  }
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    }
+  }
+}

@@ -1,0 +1,959 @@
+{
+  "version": 1,
+  "minor_version": 1,
+  "key": "lovelace.dashboard_lighting",
+  "data": {
+    "config": {
+      "views": [
+        {
+          "type": "sections",
+          "title": "Lighting",
+          "path": "lighting",
+          "icon": "mdi:lightbulb-multiple-outline",
+          "max_columns": 3,
+          "sections": [
+            {
+              "type": "grid",
+              "cards": [
+                {
+                  "type": "heading",
+                  "heading": "Presence Model",
+                  "heading_style": "title",
+                  "icon": "mdi:account-eye"
+                },
+                {
+                  "type": "tile",
+                  "entity": "input_boolean.presence_model_active",
+                  "name": "Master - Active",
+                  "icon": "mdi:account-eye",
+                  "vertical": true,
+                  "tap_action": {
+                    "action": "toggle"
+                  }
+                },
+                {
+                  "type": "tile",
+                  "entity": "sensor.pm_last_decision",
+                  "name": "Last Decision",
+                  "icon": "mdi:history",
+                  "vertical": true
+                },
+                {
+                  "type": "tile",
+                  "entity": "counter.presence_model_garage_would_change",
+                  "name": "Garage transitions",
+                  "icon": "mdi:counter",
+                  "vertical": true
+                },
+                {
+                  "type": "tile",
+                  "entity": "counter.presence_model_deck_would_change",
+                  "name": "Deck transitions",
+                  "icon": "mdi:counter",
+                  "vertical": true
+                },
+                {
+                  "type": "markdown",
+                  "title": "Control status",
+                  "content": "**Presence model**: `{{ states('input_boolean.presence_model_active') }}`\n\n- **Garage**: raw=`{{ states('binary_sensor.pm_presence_garage_raw') }}` | fuse=`{{ states('binary_sensor.pm_presence_garage') }}` | state=`{{ states('sensor.pm_garage_proposed_state') }}` | {{ states('sensor.pm_garage_countdown') }} min remaining\n- **Deck**: state=`{{ states('sensor.pm_deck_proposed_state') }}` | {{ states('sensor.pm_deck_countdown') }} min remaining\n- **Transitions recorded**: garage={{ states('counter.presence_model_garage_would_change') }}, deck={{ states('counter.presence_model_deck_would_change') }}\n\nGarage lighting now uses a retriggerable presence fuse; the legacy hard cap and lockout are retired."
+                }
+              ]
+            },
+            {
+              "type": "grid",
+              "cards": [
+                {
+                  "type": "heading",
+                  "heading": "TV Room",
+                  "heading_style": "title",
+                  "icon": "mdi:television-ambient-light"
+                },
+                {
+                  "type": "tile",
+                  "entity": "light.0x001788010c6bd62f",
+                  "vertical": true,
+                  "tap_action": {
+                    "action": "toggle"
+                  },
+                  "hold_action": {
+                    "action": "more-info"
+                  },
+                  "name": "TV Left Bar",
+                  "icon": "mdi:led-strip-variant"
+                },
+                {
+                  "type": "tile",
+                  "entity": "light.0x001788010c633c49",
+                  "vertical": true,
+                  "tap_action": {
+                    "action": "toggle"
+                  },
+                  "hold_action": {
+                    "action": "more-info"
+                  },
+                  "name": "TV Right Bar",
+                  "icon": "mdi:led-strip-variant"
+                },
+                {
+                  "type": "tile",
+                  "entity": "light.dimmer_tvroom_ceiling",
+                  "vertical": true,
+                  "tap_action": {
+                    "action": "toggle"
+                  },
+                  "hold_action": {
+                    "action": "more-info"
+                  },
+                  "name": "TV Ceiling",
+                  "icon": "mdi:ceiling-light"
+                },
+                {
+                  "type": "markdown",
+                  "title": "Behavior",
+                  "content": "\n{% set now_ts = as_timestamp(now()) %}\n{% set atv = states.media_player.apple_tv_tvroom %}\n{% set off_countdown = none %}\n{% if atv and atv.state in ['off', 'standby'] %}\n  {% set off_countdown = 1800 - (now_ts - as_timestamp(atv.last_changed)) %}\n{% endif %}\n- **TV Bars**: Activated by Apple TV playback, soundbar power-on, and PS5/TV power-on at night.\n  {% if off_countdown is not none and off_countdown > 0 %}- **Auto-off countdown**: {{ (off_countdown // 60) | int }}m {{ (off_countdown % 60) | int }}s until the 30-minute TV-off fade completes.\n  {% else %}- **Auto-off**: No active countdown right now; fade-out starts after Apple TV is off/standby for 30 minutes.\n  {% endif %}\n- **TV Ceiling**: Included in the long fade-off when Apple TV stays off/standby for 30 minutes.\n- **Notes**: Soundbar scene automation is not night-gated, so these bars can still be styled during daytime use.\n"
+                }
+              ]
+            },
+            {
+              "type": "grid",
+              "cards": [
+                {
+                  "type": "heading",
+                  "heading": "Dining + Kitchen",
+                  "heading_style": "title",
+                  "icon": "mdi:silverware-fork-knife"
+                },
+                {
+                  "type": "tile",
+                  "entity": "light.dining_lights",
+                  "vertical": true,
+                  "tap_action": {
+                    "action": "toggle"
+                  },
+                  "hold_action": {
+                    "action": "more-info"
+                  },
+                  "name": "Dining Lights",
+                  "icon": "mdi:chandelier"
+                },
+                {
+                  "type": "tile",
+                  "entity": "light.kitchen_benchtop",
+                  "vertical": true,
+                  "tap_action": {
+                    "action": "toggle"
+                  },
+                  "hold_action": {
+                    "action": "more-info"
+                  },
+                  "name": "Kitchen Benchtop",
+                  "icon": "mdi:countertop"
+                },
+                {
+                  "type": "markdown",
+                  "title": "Behavior",
+                  "content": "\n{% set now_ts = as_timestamp(now()) %}\n{% set occ = states.binary_sensor.motionsensor_livingroom_occupancy %}\n{% set occ_secs = none %}\n{% if occ and occ.state == 'off' %}\n  {% set occ_secs = 300 - (now_ts - as_timestamp(occ.last_changed)) %}\n{% endif %}\n- **Dining Lights**: Activated by the sunset routine and the dining button. No fixed timeout.\n- **Kitchen Benchtop**: Activated by the physical rocker any time, plus a pre-dawn motion helper from 04:30 to 06:00.\n  {% if occ_secs is not none and occ_secs > 0 and is_state('light.kitchen_benchtop','on') %}- **Motion helper countdown**: {{ (occ_secs // 60) | int }}m {{ (occ_secs % 60) | int }}s until the 5-minute no-occupancy shutoff window is reached.\n  {% else %}- **Motion helper**: No active motion countdown right now.\n  {% endif %}\n- **Notes**: The pre-dawn motion routine fades both dining and benchtop lights off over 60 seconds once the occupancy timeout hits.\n"
+                }
+              ]
+            },
+            {
+              "type": "grid",
+              "cards": [
+                {
+                  "type": "heading",
+                  "heading": "Bedrooms + Office",
+                  "heading_style": "title",
+                  "icon": "mdi:bed-queen-outline"
+                },
+                {
+                  "type": "tile",
+                  "entity": "light.dimmer_bedroom_master_ceiling",
+                  "vertical": true,
+                  "tap_action": {
+                    "action": "toggle"
+                  },
+                  "hold_action": {
+                    "action": "more-info"
+                  },
+                  "name": "Master Ceiling",
+                  "icon": "mdi:ceiling-light"
+                },
+                {
+                  "type": "tile",
+                  "entity": "light.bedroom_master_amy",
+                  "vertical": true,
+                  "tap_action": {
+                    "action": "toggle"
+                  },
+                  "hold_action": {
+                    "action": "more-info"
+                  },
+                  "name": "Amy Bedside",
+                  "icon": "mdi:lamp"
+                },
+                {
+                  "type": "tile",
+                  "entity": "light.bedroom_master_rich",
+                  "vertical": true,
+                  "tap_action": {
+                    "action": "toggle"
+                  },
+                  "hold_action": {
+                    "action": "more-info"
+                  },
+                  "name": "Rich Bedside",
+                  "icon": "mdi:lamp"
+                },
+                {
+                  "type": "tile",
+                  "entity": "light.0x001788010c60ed6b",
+                  "vertical": true,
+                  "tap_action": {
+                    "action": "toggle"
+                  },
+                  "hold_action": {
+                    "action": "more-info"
+                  },
+                  "name": "Lucia Window Strip",
+                  "icon": "mdi:led-strip-variant"
+                },
+                {
+                  "type": "tile",
+                  "entity": "light.dimmer_office_ceiling",
+                  "vertical": true,
+                  "tap_action": {
+                    "action": "toggle"
+                  },
+                  "hold_action": {
+                    "action": "more-info"
+                  },
+                  "name": "Office Ceiling",
+                  "icon": "mdi:ceiling-light"
+                },
+                {
+                  "type": "tile",
+                  "entity": "light.light_office_reading",
+                  "vertical": true,
+                  "tap_action": {
+                    "action": "toggle"
+                  },
+                  "hold_action": {
+                    "action": "more-info"
+                  },
+                  "name": "Office Reading",
+                  "icon": "mdi:floor-lamp"
+                },
+                {
+                  "type": "markdown",
+                  "title": "Behavior",
+                  "content": "\n- **Master Bedroom**: Ceiling and bedside lights are primarily manual/button driven. No automatic timeout.\n- **Lucia Bedroom**: Button-driven manual light control. No automatic timeout.\n- **Office**: Manual lighting, no automatic timeout.\n- **Notes**: These lights are watched by the house-settles-dark night-arm logic, so their off-state contributes to Alarmo night arming.\n"
+                }
+              ]
+            },
+            {
+              "type": "grid",
+              "cards": [
+                {
+                  "type": "heading",
+                  "heading": "Garage + Laundry",
+                  "heading_style": "title",
+                  "icon": "mdi:garage-variant"
+                },
+                {
+                  "type": "tile",
+                  "entity": "switch.garage_ceilinglight",
+                  "vertical": true,
+                  "tap_action": {
+                    "action": "toggle"
+                  },
+                  "hold_action": {
+                    "action": "more-info"
+                  },
+                  "name": "Garage Ceiling",
+                  "icon": "mdi:ceiling-light"
+                },
+                {
+                  "type": "tile",
+                  "entity": "switch.garage_benchlight",
+                  "vertical": true,
+                  "tap_action": {
+                    "action": "toggle"
+                  },
+                  "hold_action": {
+                    "action": "more-info"
+                  },
+                  "name": "Garage Bench",
+                  "icon": "mdi:lightbulb-fluorescent-tube"
+                },
+                {
+                  "type": "tile",
+                  "entity": "switch.light_garage_bikes",
+                  "vertical": true,
+                  "tap_action": {
+                    "action": "toggle"
+                  },
+                  "hold_action": {
+                    "action": "more-info"
+                  },
+                  "name": "Bike Cave",
+                  "icon": "mdi:bike"
+                },
+                {
+                  "type": "tile",
+                  "entity": "switch.laundry_door_light",
+                  "vertical": true,
+                  "tap_action": {
+                    "action": "toggle"
+                  },
+                  "hold_action": {
+                    "action": "more-info"
+                  },
+                  "name": "Laundry Door Light",
+                  "icon": "mdi:door-sliding"
+                },
+                {
+                  "type": "tile",
+                  "entity": "binary_sensor.laundry_door_light_presence",
+                  "vertical": true,
+                  "name": "Laundry Presence (2m)",
+                  "icon": "mdi:account-clock",
+                  "tap_action": {
+                    "action": "more-info"
+                  }
+                },
+                {
+                  "type": "tile",
+                  "entity": "sensor.pm_garage_proposed_state",
+                  "name": "Garage Control State",
+                  "icon": "mdi:lightbulb-question",
+                  "vertical": true,
+                  "tap_action": {
+                    "action": "more-info"
+                  }
+                },
+                {
+                  "type": "tile",
+                  "entity": "sensor.pm_garage_countdown",
+                  "name": "Fuse Remaining",
+                  "icon": "mdi:timer-outline",
+                  "vertical": true
+                },
+                {
+                  "type": "tile",
+                  "entity": "input_number.garage_max_on_minutes",
+                  "name": "Fuse Hold",
+                  "icon": "mdi:timer-sand",
+                  "vertical": true,
+                  "tap_action": {
+                    "action": "more-info"
+                  }
+                },
+                {
+                  "type": "tile",
+                  "entity": "binary_sensor.garage_presence_radar_1_occupancy",
+                  "name": "Garage Radar Occupancy",
+                  "icon": "mdi:radar",
+                  "vertical": true,
+                  "tap_action": {
+                    "action": "more-info"
+                  }
+                },
+                {
+                  "type": "tile",
+                  "entity": "sensor.garage_presence_radar_1_illuminance",
+                  "name": "Garage Radar Illuminance",
+                  "icon": "mdi:brightness-5",
+                  "vertical": true,
+                  "tap_action": {
+                    "action": "more-info"
+                  }
+                },
+                {
+                  "type": "tile",
+                  "entity": "binary_sensor.garage_presence_radar_2_occupancy",
+                  "name": "Garage Radar 2 Occupancy",
+                  "icon": "mdi:radar",
+                  "vertical": true,
+                  "tap_action": {
+                    "action": "more-info"
+                  }
+                },
+                {
+                  "type": "tile",
+                  "entity": "sensor.garage_presence_radar_2_illuminance",
+                  "name": "Garage Radar 2 Illuminance",
+                  "icon": "mdi:brightness-5",
+                  "vertical": true,
+                  "tap_action": {
+                    "action": "more-info"
+                  }
+                },
+                {
+                  "type": "tile",
+                  "entity": "binary_sensor.pm_presence_garage_raw",
+                  "name": "Presence Trigger (raw)",
+                  "icon": "mdi:motion-sensor",
+                  "vertical": true
+                },
+                {
+                  "type": "tile",
+                  "entity": "binary_sensor.pm_garage_frigate_person",
+                  "name": "Moving Person (cameras)",
+                  "icon": "mdi:cctv",
+                  "vertical": true
+                },
+                {
+                  "type": "tile",
+                  "entity": "binary_sensor.pm_garage_door_event",
+                  "name": "Laundry / Roller Event",
+                  "icon": "mdi:garage-open-variant",
+                  "vertical": true,
+                  "tap_action": {
+                    "action": "more-info"
+                  }
+                },
+                {
+                  "type": "tile",
+                  "entity": "binary_sensor.pm_presence_garage",
+                  "name": "30-minute Fuse",
+                  "icon": "mdi:fuse",
+                  "vertical": true
+                },
+                {
+                  "type": "tile",
+                  "entity": "input_boolean.garage_lights_hold",
+                  "name": "Hold (manual override)",
+                  "icon": "mdi:lock",
+                  "vertical": true,
+                  "tap_action": {
+                    "action": "toggle"
+                  }
+                },
+                {
+                  "type": "markdown",
+                  "title": "Garage Lighting Fuse",
+                  "content": "{% set raw = states('binary_sensor.pm_presence_garage_raw') %}\n{% set fuse = states('binary_sensor.pm_presence_garage') %}\n{% set remaining = states('sensor.pm_garage_countdown') %}\n- **Rule**: either radar is immediate; an active/moving person on either camera must persist for 5 seconds; opening or closing the laundry or roller door creates an immediate event pulse. Any qualifying signal retriggers the fuse.\n- **Raw trigger**: `{{ raw }}` | **30-minute fuse**: `{{ fuse }}` | **Remaining**: {{ remaining }} min\n- **Door event**: `{{ states('binary_sensor.pm_garage_door_event') }}` | last source=`{{ state_attr('binary_sensor.pm_garage_door_event', 'source') or 'none yet' }}` | laundry=`{{ states('binary_sensor.sensor_door_laundry_contact') }}` | roller=`{{ states('cover.door_garage_roller_switch') }}`\n- **Control state**: `{{ states('sensor.pm_garage_proposed_state') }}` | **Hold**: {{ states('input_number.garage_max_on_minutes') }} min\n- **Lights**: ceiling=`{{ states('switch.garage_ceilinglight') }}`, bench=`{{ states('switch.garage_benchlight') }}`, bike cave=`{{ states('switch.light_garage_bikes') }}`\n- **Camera active tracks**: garage={{ states('sensor.garage_person_active_count') }}, USB={{ states('sensor.usb_webcam_person_active_count') }} | confirmed=`{{ states('binary_sensor.pm_garage_frigate_person') }}`\n- **Radars**: R1=`{{ states('binary_sensor.garage_presence_radar_1_occupancy') }}` ({{ states('number.garage_presence_radar_1_presence_timeout') }}s), R2=`{{ states('binary_sensor.garage_presence_radar_2_occupancy') }}` ({{ states('number.garage_presence_radar_2_presence_timeout') }}s)\n- **Illuminance**: R1={{ states('sensor.garage_presence_radar_1_illuminance') }} lx, R2={{ states('sensor.garage_presence_radar_2_illuminance') }} lx\n\n_Generic motion and stationary camera person tracks do not trigger the fuse. A door staying open does not hold the fuse; only its open/close transition retriggers it. When the fuse drops, all three garage circuits switch off._"
+                },
+                {
+                  "type": "markdown",
+                  "title": "Laundry Door Light (Option A)",
+                  "content": "{% set sw = states.switch.laundry_door_light %}\n{% set pres = states.binary_sensor.laundry_door_light_presence %}\n{% set deck = states.binary_sensor.deck_entry_critical_person_occupancy %}\n{% set stairs = states.binary_sensor.deck_stairs_entry_critical_person_occupancy %}\n{% set sun = states('sun.sun') %}\n{% set now_ts = as_timestamp(now()) %}\n{% set sw_on = sw is not none and sw.state == 'on' %}\n{% set pres_on = pres is not none and pres.state == 'on' %}\n\n- **Mode**: Option A (deck-corridor presence). 2 min coast after last person event in `deck_entry_critical` or `deck_stairs_entry_critical`. Door contact still arms it as a safety kick. 5 min watchdog on the switch.\n- **Sun**: `{{ sun }}` {% if sun != 'below_horizon' %}_(automation gated off until dark)_{% endif %}\n- **Presence sensor**: `{{ pres.state if pres else 'unavailable' }}` (last change {{ relative_time(pres.last_changed) if pres else '?' }})\n- **Switch**: `{{ sw.state if sw else 'unavailable' }}` (last change {{ relative_time(sw.last_changed) if sw else '?' }})\n\n{% if not sw_on %}\n- **Status**: _Idle._ Waiting for `binary_sensor.laundry_door_light_presence` to go on, or for the laundry door to open after dark.\n{% elif pres_on %}\n- **Status**: **ACTIVE** - held by deck-corridor presence. Coast hasn't started yet; will start when both deck critical sensors are off.\n- **Watchdog**: {% set wd = 300 - (now_ts - as_timestamp(sw.last_changed)) %}{% if wd > 0 %}{{ (wd // 60) | int }}m {{ (wd % 60) | int }}s remaining{% else %}_overdue - should fire now_{% endif %}\n{% else %}\n- **Status**: **COOLING DOWN** - presence dropped, 2 min coast in progress.\n- **Coast**: {% set cd = 120 - (now_ts - as_timestamp(pres.last_changed)) %}{% if cd > 0 %}{{ (cd // 60) | int }}m {{ (cd % 60) | int }}s until presence sensor flips off{% else %}_about to flip_{% endif %}\n- **Watchdog**: {% set wd = 300 - (now_ts - as_timestamp(sw.last_changed)) %}{% if wd > 0 %}{{ (wd // 60) | int }}m {{ (wd % 60) | int }}s remaining{% else %}_overdue_{% endif %}\n{% endif %}\n\n**Source sensors**:\n- `deck_entry_critical_person_occupancy`: `{{ deck.state if deck else '?' }}` ({{ relative_time(deck.last_changed) if deck else '?' }})\n- `deck_stairs_entry_critical_person_occupancy`: `{{ stairs.state if stairs else '?' }}` ({{ relative_time(stairs.last_changed) if stairs else '?' }})"
+                }
+              ]
+            },
+            {
+              "type": "grid",
+              "cards": [
+                {
+                  "type": "heading",
+                  "heading": "Outdoors",
+                  "heading_style": "title",
+                  "icon": "mdi:pine-tree"
+                },
+                {
+                  "type": "tile",
+                  "entity": "switch.cornford_gate_light",
+                  "vertical": true,
+                  "tap_action": {
+                    "action": "toggle"
+                  },
+                  "hold_action": {
+                    "action": "more-info"
+                  },
+                  "name": "Cornford Gate",
+                  "icon": "mdi:gate"
+                },
+                {
+                  "type": "tile",
+                  "entity": "switch.driveway_floodlight",
+                  "vertical": true,
+                  "tap_action": {
+                    "action": "toggle"
+                  },
+                  "hold_action": {
+                    "action": "more-info"
+                  },
+                  "name": "Driveway Floodlight",
+                  "icon": "mdi:spotlight-beam"
+                },
+                {
+                  "type": "tile",
+                  "entity": "switch.frontdoor_light",
+                  "vertical": true,
+                  "tap_action": {
+                    "action": "toggle"
+                  },
+                  "hold_action": {
+                    "action": "more-info"
+                  },
+                  "name": "Front Door Light",
+                  "icon": "mdi:coach-lamp"
+                },
+                {
+                  "type": "tile",
+                  "entity": "switch.deck_lights",
+                  "vertical": true,
+                  "tap_action": {
+                    "action": "toggle"
+                  },
+                  "hold_action": {
+                    "action": "more-info"
+                  },
+                  "name": "Deck Lights",
+                  "icon": "mdi:string-lights"
+                },
+                {
+                  "type": "tile",
+                  "entity": "sensor.pm_deck_proposed_state",
+                  "name": "Deck Control State",
+                  "icon": "mdi:lightbulb-question",
+                  "vertical": true,
+                  "tap_action": {
+                    "action": "more-info"
+                  }
+                },
+                {
+                  "type": "tile",
+                  "entity": "sensor.pm_deck_countdown",
+                  "name": "Deck - Countdown",
+                  "icon": "mdi:timer-outline",
+                  "vertical": true
+                },
+                {
+                  "type": "tile",
+                  "entity": "sensor.deck_lights_cost_per_hour",
+                  "name": "Deck $/h",
+                  "icon": "mdi:cash-clock",
+                  "vertical": true
+                },
+                {
+                  "type": "tile",
+                  "entity": "input_boolean.deck_lights_hold",
+                  "name": "Hold (manual override)",
+                  "icon": "mdi:lock",
+                  "vertical": true,
+                  "tap_action": {
+                    "action": "toggle"
+                  }
+                },
+                {
+                  "type": "tile",
+                  "entity": "switch.christmastree",
+                  "vertical": true,
+                  "tap_action": {
+                    "action": "toggle"
+                  },
+                  "hold_action": {
+                    "action": "more-info"
+                  },
+                  "name": "Christmas Tree",
+                  "icon": "mdi:pine-tree",
+                  "visibility": [
+                    {
+                      "condition": "state",
+                      "state_not": "unavailable"
+                    }
+                  ]
+                },
+                {
+                  "type": "markdown",
+                  "title": "Behavior",
+                  "content": "\n{% set now_ts = as_timestamp(now()) %}\n{% set cornford = states.switch.cornford_gate_light %}\n{% set driveway = states.switch.driveway_floodlight %}\n{% set frontdoor = states.switch.frontdoor_light %}\n{% set tree = states.switch.christmastree %}\n{% set cornford_secs = none %}\n{% if cornford and cornford.state == 'on' %}\n  {% set cornford_secs = 120 - (now_ts - as_timestamp(cornford.last_changed)) %}\n{% endif %}\n{% set driveway_secs = none %}\n{% if driveway and driveway.state == 'on' %}\n  {% set driveway_secs = 90 - (now_ts - as_timestamp(driveway.last_changed)) %}\n{% endif %}\n{% set frontdoor_secs = none %}\n{% if frontdoor and frontdoor.state == 'on' %}\n  {% set frontdoor_secs = 120 - (now_ts - as_timestamp(frontdoor.last_changed)) %}\n{% endif %}\n{% set tree_cutoff = today_at('23:00') %}\n{% set tree_secs = none %}\n{% if tree and tree.state == 'on' and now() < tree_cutoff %}\n  {% set tree_secs = as_timestamp(tree_cutoff) - now_ts %}\n{% endif %}\n- **Cornford Gate**: Person motion after sunset. {% if cornford_secs is not none and cornford_secs > 0 %}Countdown: {{ (cornford_secs // 60) | int }}m {{ (cornford_secs % 60) | int }}s.{% else %}No active countdown.{% endif %}\n- **Driveway Floodlight**: Motion and car-arrival helper after dark. {% if driveway_secs is not none and driveway_secs > 0 %}Countdown: {{ (driveway_secs // 60) | int }}m {{ (driveway_secs % 60) | int }}s.{% else %}No active countdown.{% endif %}\n- **Front Door Light**: Motion or lock-unlock after dark. {% if frontdoor_secs is not none and frontdoor_secs > 0 %}Countdown: {{ (frontdoor_secs // 60) | int }}m {{ (frontdoor_secs % 60) | int }}s.{% else %}No active countdown.{% endif %}\n- **Deck Lights**: Manual switch-driven. No timeout.\n- **Christmas Tree**: Sunset schedule plus daytime dark-room helper. {% if tree_secs is not none and tree_secs > 0 %}Off at 23:00 in {{ (tree_secs // 3600) | int }}h {{ ((tree_secs % 3600) // 60) | int }}m.{% else %}No active nightly countdown.{% endif %}\n"
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "type": "sections",
+          "title": "Lighting (Mushroom)",
+          "path": "lighting-mushroom",
+          "icon": "mdi:mushroom",
+          "max_columns": 3,
+          "sections": [
+            {
+              "type": "grid",
+              "cards": [
+                {
+                  "type": "custom:mushroom-chips-card",
+                  "alignment": "start",
+                  "chips": [
+                    {
+                      "type": "template",
+                      "content": "Master {{ states('input_boolean.presence_model_active') }}",
+                      "icon": "mdi:account-eye",
+                      "icon_color": "{% if is_state('input_boolean.presence_model_active','on') %}green{% else %}grey{% endif %}",
+                      "tap_action": {
+                        "action": "more-info",
+                        "entity": "input_boolean.presence_model_active"
+                      }
+                    },
+                    {
+                      "type": "template",
+                      "content": "Sun {{ states('sun.sun') | replace('_',' ') }}",
+                      "icon": "{% if is_state('sun.sun','below_horizon') %}mdi:weather-night{% else %}mdi:white-balance-sunny{% endif %}",
+                      "icon_color": "{% if is_state('sun.sun','below_horizon') %}indigo{% else %}amber{% endif %}"
+                    },
+                    {
+                      "type": "template",
+                      "content": "Laundry {{ states('binary_sensor.laundry_door_light_presence') }}",
+                      "icon": "mdi:account-clock",
+                      "icon_color": "{% if is_state('binary_sensor.laundry_door_light_presence','on') %}orange{% else %}grey{% endif %}",
+                      "tap_action": {
+                        "action": "more-info",
+                        "entity": "binary_sensor.laundry_door_light_presence"
+                      }
+                    },
+                    {
+                      "type": "template",
+                      "content": "Garage hold",
+                      "icon": "mdi:lock",
+                      "icon_color": "{% if is_state('input_boolean.garage_lights_hold','on') %}red{% else %}grey{% endif %}",
+                      "tap_action": {
+                        "action": "toggle",
+                        "entity": "input_boolean.garage_lights_hold"
+                      }
+                    },
+                    {
+                      "type": "template",
+                      "content": "Deck hold",
+                      "icon": "mdi:lock",
+                      "icon_color": "{% if is_state('input_boolean.deck_lights_hold','on') %}red{% else %}grey{% endif %}",
+                      "tap_action": {
+                        "action": "toggle",
+                        "entity": "input_boolean.deck_lights_hold"
+                      }
+                    }
+                  ]
+                },
+                {
+                  "type": "custom:mushroom-title-card",
+                  "title": "Laundry Door - Option A",
+                  "subtitle": "deck-corridor presence + 2 min coast"
+                },
+                {
+                  "type": "custom:mushroom-template-card",
+                  "primary": "Laundry Door Light",
+                  "secondary": "{% set sw = states.switch.laundry_door_light %}\n{% set pres = states.binary_sensor.laundry_door_light_presence %}\n{% set now_ts = as_timestamp(now()) %}\n{% set sw_on = sw is not none and sw.state == 'on' %}\n{% set pres_on = pres is not none and pres.state == 'on' %}\n{% if not sw_on %}Idle - waiting for deck-corridor presence or door open after dark.\n{% elif pres_on %}\n  ACTIVE - held by presence.   {% set wd = 300 - (now_ts - as_timestamp(sw.last_changed)) %}  {% if wd > 0 %}Watchdog {{ (wd // 60) | int }}m {{ (wd % 60) | int }}s{% else %}Watchdog overdue{% endif %}\n{% else %}\n  COOLING DOWN -   {% set cd = 120 - (now_ts - as_timestamp(pres.last_changed)) %}  {% if cd > 0 %}{{ (cd // 60) | int }}m {{ (cd % 60) | int }}s coast left{% else %}coast about to end{% endif %}\n{% endif %}",
+                  "icon": "{% if is_state('switch.laundry_door_light','on') %}mdi:lightbulb-on{% else %}mdi:lightbulb-outline{% endif %}",
+                  "icon_color": "{% if is_state('switch.laundry_door_light','on') %}{% if is_state('binary_sensor.laundry_door_light_presence','on') %}amber{% else %}orange{% endif %}{% else %}grey{% endif %}",
+                  "badge_icon": "{% if is_state('sun.sun','below_horizon') %}mdi:weather-night{% else %}mdi:weather-sunny{% endif %}",
+                  "badge_color": "{% if is_state('sun.sun','below_horizon') %}indigo{% else %}amber{% endif %}",
+                  "entity": "switch.laundry_door_light",
+                  "tap_action": {
+                    "action": "toggle"
+                  },
+                  "hold_action": {
+                    "action": "more-info"
+                  },
+                  "multiline_secondary": true
+                }
+              ]
+            },
+            {
+              "type": "grid",
+              "cards": [
+                {
+                  "type": "custom:mushroom-title-card",
+                  "title": "Outdoors",
+                  "subtitle": "people-focused lights with countdowns"
+                },
+                {
+                  "type": "custom:mushroom-template-card",
+                  "primary": "Front Door",
+                  "secondary": "{% set s = states.frontdoor_light %}\n{% if s and s.state == 'on' %}\n  {% set rem = 120 - (as_timestamp(now()) - as_timestamp(s.last_changed)) %}\n  {% if rem > 0 %}{{ (rem // 60) | int }}m {{ (rem % 60) | int }}s left{% else %}timer expired - off shortly{% endif %}\n{% else %}\n  Idle - motion / lock after dark\n{% endif %}",
+                  "icon": "mdi:door",
+                  "icon_color": "{% if is_state('switch.frontdoor_light','on') %}amber{% else %}grey{% endif %}",
+                  "entity": "switch.frontdoor_light",
+                  "tap_action": {
+                    "action": "toggle"
+                  },
+                  "hold_action": {
+                    "action": "more-info"
+                  },
+                  "multiline_secondary": true
+                },
+                {
+                  "type": "custom:mushroom-template-card",
+                  "primary": "Cornford Gate",
+                  "secondary": "{% set s = states.cornford_gate_light %}\n{% if s and s.state == 'on' %}\n  {% set rem = 120 - (as_timestamp(now()) - as_timestamp(s.last_changed)) %}\n  {% if rem > 0 %}{{ (rem // 60) | int }}m {{ (rem % 60) | int }}s left{% else %}timer expired - off shortly{% endif %}\n{% else %}\n  Idle - motion after dark\n{% endif %}",
+                  "icon": "mdi:gate",
+                  "icon_color": "{% if is_state('switch.cornford_gate_light','on') %}amber{% else %}grey{% endif %}",
+                  "entity": "switch.cornford_gate_light",
+                  "tap_action": {
+                    "action": "toggle"
+                  },
+                  "hold_action": {
+                    "action": "more-info"
+                  },
+                  "multiline_secondary": true
+                },
+                {
+                  "type": "custom:mushroom-template-card",
+                  "primary": "Driveway Floodlight",
+                  "secondary": "{% set s = states.driveway_floodlight %}\n{% if s and s.state == 'on' %}\n  {% set rem = 90 - (as_timestamp(now()) - as_timestamp(s.last_changed)) %}\n  {% if rem > 0 %}{{ (rem // 60) | int }}m {{ (rem % 60) | int }}s left{% else %}timer expired - off shortly{% endif %}\n{% else %}\n  Idle - motion after dark\n{% endif %}",
+                  "icon": "mdi:car-light-high",
+                  "icon_color": "{% if is_state('switch.driveway_floodlight','on') %}amber{% else %}grey{% endif %}",
+                  "entity": "switch.driveway_floodlight",
+                  "tap_action": {
+                    "action": "toggle"
+                  },
+                  "hold_action": {
+                    "action": "more-info"
+                  },
+                  "multiline_secondary": true
+                },
+                {
+                  "type": "custom:mushroom-template-card",
+                  "primary": "Deck Lights",
+                  "secondary": "{% if is_state('switch.deck_lights','on') %}On - {{ states('sensor.deck_lights_cost_per_hour') }} /h{% else %}Off - manual switch{% endif %}",
+                  "icon": "mdi:string-lights",
+                  "icon_color": "{% if is_state('switch.deck_lights','on') %}amber{% else %}grey{% endif %}",
+                  "entity": "switch.deck_lights",
+                  "tap_action": {
+                    "action": "toggle"
+                  },
+                  "hold_action": {
+                    "action": "more-info"
+                  }
+                },
+                {
+                  "type": "custom:mushroom-template-card",
+                  "primary": "Christmas Tree",
+                  "secondary": "{% set tc = today_at('23:00') %}{% if is_state('switch.christmastree','on') %}On{% if now() < tc %} - off at 23:00 in {{ (((as_timestamp(tc)-as_timestamp(now()))//60)|int) }}m{% endif %}{% else %}Off{% endif %}",
+                  "icon": "mdi:pine-tree",
+                  "icon_color": "{% if is_state('switch.christmastree','on') %}green{% else %}grey{% endif %}",
+                  "entity": "switch.christmastree",
+                  "tap_action": {
+                    "action": "toggle"
+                  },
+                  "hold_action": {
+                    "action": "more-info"
+                  }
+                }
+              ]
+            },
+            {
+              "type": "grid",
+              "cards": [
+                {
+                  "type": "custom:mushroom-title-card",
+                  "title": "TV Room"
+                },
+                {
+                  "type": "custom:mushroom-light-card",
+                  "entity": "light.0x001788010c6bd62f",
+                  "use_light_color": true,
+                  "show_brightness_control": true,
+                  "name": "TV Left Bar",
+                  "icon": "mdi:wall-sconce-flat"
+                },
+                {
+                  "type": "custom:mushroom-light-card",
+                  "entity": "light.0x001788010c633c49",
+                  "use_light_color": true,
+                  "show_brightness_control": true,
+                  "name": "TV Right Bar",
+                  "icon": "mdi:wall-sconce-flat"
+                },
+                {
+                  "type": "custom:mushroom-light-card",
+                  "entity": "light.dimmer_tvroom_ceiling",
+                  "use_light_color": true,
+                  "show_brightness_control": true,
+                  "name": "TV Ceiling"
+                },
+                {
+                  "type": "custom:mushroom-title-card",
+                  "title": "Dining + Kitchen"
+                },
+                {
+                  "type": "custom:mushroom-light-card",
+                  "entity": "light.dining_lights",
+                  "use_light_color": true,
+                  "show_brightness_control": true,
+                  "name": "Dining"
+                },
+                {
+                  "type": "custom:mushroom-light-card",
+                  "entity": "light.kitchen_benchtop",
+                  "use_light_color": true,
+                  "show_brightness_control": true,
+                  "name": "Kitchen Benchtop"
+                }
+              ]
+            },
+            {
+              "type": "grid",
+              "cards": [
+                {
+                  "type": "custom:mushroom-title-card",
+                  "title": "Bedrooms + Office"
+                },
+                {
+                  "type": "custom:mushroom-light-card",
+                  "entity": "light.dimmer_bedroom_master_ceiling",
+                  "use_light_color": true,
+                  "show_brightness_control": true,
+                  "name": "Master Ceiling"
+                },
+                {
+                  "type": "custom:mushroom-light-card",
+                  "entity": "light.bedroom_master_amy",
+                  "use_light_color": true,
+                  "show_brightness_control": true,
+                  "name": "Amy Bedside"
+                },
+                {
+                  "type": "custom:mushroom-light-card",
+                  "entity": "light.bedroom_master_rich",
+                  "use_light_color": true,
+                  "show_brightness_control": true,
+                  "name": "Rich Bedside"
+                },
+                {
+                  "type": "custom:mushroom-light-card",
+                  "entity": "light.0x001788010c60ed6b",
+                  "use_light_color": true,
+                  "show_brightness_control": true,
+                  "name": "Lucia Window Strip"
+                },
+                {
+                  "type": "custom:mushroom-light-card",
+                  "entity": "light.dimmer_office_ceiling",
+                  "use_light_color": true,
+                  "show_brightness_control": true,
+                  "name": "Office Ceiling"
+                },
+                {
+                  "type": "custom:mushroom-light-card",
+                  "entity": "light.light_office_reading",
+                  "use_light_color": true,
+                  "show_brightness_control": true,
+                  "name": "Office Reading"
+                }
+              ]
+            },
+            {
+              "type": "grid",
+              "cards": [
+                {
+                  "type": "custom:mushroom-title-card",
+                  "title": "Garage",
+                  "subtitle": "3 lights • doors • 2 radars • moving cameras • 30-minute fuse"
+                },
+                {
+                  "type": "custom:mushroom-entity-card",
+                  "entity": "switch.garage_ceilinglight",
+                  "name": "Garage Ceiling",
+                  "icon": "mdi:garage-variant",
+                  "icon_color": "{% if is_state('switch.garage_ceilinglight','on') %}amber{% else %}grey{% endif %}",
+                  "tap_action": {
+                    "action": "toggle"
+                  },
+                  "hold_action": {
+                    "action": "more-info"
+                  }
+                },
+                {
+                  "type": "custom:mushroom-entity-card",
+                  "entity": "switch.garage_benchlight",
+                  "name": "Garage Bench",
+                  "icon": "mdi:lightbulb-on",
+                  "icon_color": "{% if is_state('switch.garage_benchlight','on') %}amber{% else %}grey{% endif %}",
+                  "tap_action": {
+                    "action": "toggle"
+                  },
+                  "hold_action": {
+                    "action": "more-info"
+                  }
+                },
+                {
+                  "type": "custom:mushroom-entity-card",
+                  "entity": "switch.light_garage_bikes",
+                  "name": "Bike Cave",
+                  "icon": "mdi:bike",
+                  "icon_color": "{% if is_state('switch.light_garage_bikes','on') %}amber{% else %}grey{% endif %}",
+                  "tap_action": {
+                    "action": "toggle"
+                  },
+                  "hold_action": {
+                    "action": "more-info"
+                  }
+                },
+                {
+                  "type": "custom:mushroom-chips-card",
+                  "alignment": "start",
+                  "chips": [
+                    {
+                      "type": "template",
+                      "content": "R1 {{ states('binary_sensor.garage_presence_radar_1_occupancy') }}",
+                      "icon": "mdi:radar",
+                      "icon_color": "{% if is_state('binary_sensor.garage_presence_radar_1_occupancy','on') %}green{% else %}grey{% endif %}",
+                      "tap_action": {
+                        "action": "more-info",
+                        "entity": "binary_sensor.garage_presence_radar_1_occupancy"
+                      }
+                    },
+                    {
+                      "type": "template",
+                      "content": "R2 {{ states('binary_sensor.garage_presence_radar_2_occupancy') }}",
+                      "icon": "mdi:radar",
+                      "icon_color": "{% if is_state('binary_sensor.garage_presence_radar_2_occupancy','on') %}green{% else %}grey{% endif %}",
+                      "tap_action": {
+                        "action": "more-info",
+                        "entity": "binary_sensor.garage_presence_radar_2_occupancy"
+                      }
+                    },
+                    {
+                      "type": "template",
+                      "content": "Camera {{ states('binary_sensor.pm_garage_frigate_person') }}",
+                      "icon": "mdi:cctv",
+                      "icon_color": "{% if is_state('binary_sensor.pm_garage_frigate_person','on') %}green{% else %}grey{% endif %}"
+                    },
+                    {
+                      "type": "template",
+                      "content": "Door {{ states('binary_sensor.pm_garage_door_event') }}",
+                      "icon": "mdi:garage-open-variant",
+                      "icon_color": "{% if is_state('binary_sensor.pm_garage_door_event','on') %}orange{% else %}grey{% endif %}"
+                    },
+                    {
+                      "type": "template",
+                      "content": "Raw {{ states('binary_sensor.pm_presence_garage_raw') }}",
+                      "icon": "mdi:motion-sensor",
+                      "icon_color": "{% if is_state('binary_sensor.pm_presence_garage_raw','on') %}orange{% else %}grey{% endif %}"
+                    },
+                    {
+                      "type": "template",
+                      "content": "Fuse {{ states('binary_sensor.pm_presence_garage') }} • {{ states('sensor.pm_garage_countdown') }}m",
+                      "icon": "mdi:fuse",
+                      "icon_color": "{% if is_state('binary_sensor.pm_presence_garage','on') %}amber{% else %}grey{% endif %}"
+                    },
+                    {
+                      "type": "template",
+                      "content": "Lux {{ states('sensor.garage_presence_radar_1_illuminance') }} / {{ states('sensor.garage_presence_radar_2_illuminance') }}",
+                      "icon": "mdi:white-balance-sunny",
+                      "icon_color": "amber"
+                    }
+                  ]
+                },
+                {
+                  "type": "custom:mushroom-template-card",
+                  "primary": "Garage Presence Fuse",
+                  "secondary": "Raw {{ states('binary_sensor.pm_presence_garage_raw') }} → fuse {{ states('binary_sensor.pm_presence_garage') }} ({{ states('sensor.pm_garage_countdown') }}m)\nDoor event={{ states('binary_sensor.pm_garage_door_event') }} • laundry={{ states('binary_sensor.sensor_door_laundry_contact') }} • roller={{ states('cover.door_garage_roller_switch') }}\nMoving camera tracks: garage={{ states('sensor.garage_person_active_count') }}, USB={{ states('sensor.usb_webcam_person_active_count') }}\nLights: ceiling={{ states('switch.garage_ceilinglight') }}, bench={{ states('switch.garage_benchlight') }}, bike={{ states('switch.light_garage_bikes') }} • hold={{ states('input_number.garage_max_on_minutes') }}m",
+                  "icon": "mdi:fuse",
+                  "icon_color": "{% if is_state('binary_sensor.pm_presence_garage','on') %}amber{% else %}grey{% endif %}",
+                  "entity": "binary_sensor.pm_presence_garage",
+                  "tap_action": {
+                    "action": "more-info"
+                  },
+                  "multiline_secondary": true
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    }
+  }
+}

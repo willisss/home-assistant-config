@@ -1,0 +1,3847 @@
+- id: '1723194598635'
+  alias: Turn On Garage and Laundry Light
+  description: Turn on garage ceiling and bench lights when the laundry door or garage
+    roller door changes state. Explicit from-state prevents restart restoration (unknown/unavailable
+    -> on/open) from firing this automation.
+  triggers:
+  - entity_id: binary_sensor.sensor_door_laundry_contact
+    from: 'off'
+    to: 'on'
+    trigger: state
+  - entity_id: binary_sensor.sensor_door_laundry_contact
+    from: 'on'
+    to: 'off'
+    trigger: state
+  - entity_id: cover.door_garage_roller_switch
+    from: closed
+    to: open
+    trigger: state
+  - entity_id: cover.door_garage_roller_switch
+    from: open
+    to: closed
+    trigger: state
+  conditions: []
+  actions:
+  - action: switch.turn_on
+    target:
+      entity_id:
+      - switch.garage_ceilinglight
+      - switch.garage_benchlight
+      device_id: 7ec959cfd07e5ae1380c024cfaf24e10
+    data: {}
+  mode: single
+- id: '1723200855720'
+  alias: Bedroom button Amy - Short Press -  Toggle Amy's bedside light
+  description: Toggle Amy's bedside light from the bedroom button on a short press.
+  triggers:
+  - domain: mqtt
+    device_id: 3cc4a3fa2766d4422915474ea231feb1
+    type: action
+    subtype: single
+    platform: device
+  conditions: []
+  actions:
+  - action: light.toggle
+    metadata: {}
+    data: {}
+    target:
+      device_id:
+      - a74accab17e649ac1e904d82585d98f8
+  mode: single
+- id: '1723201089925'
+  alias: Bedroom button Rich toggle lights
+  description: Toggle Rich's bedside light from the bedroom button when it is pressed
+    or double-pressed.
+  triggers:
+  - domain: mqtt
+    device_id: 53545f847cf88206ba5c7711fc274b1a
+    type: action
+    subtype: single
+    platform: device
+  - domain: mqtt
+    device_id: 53545f847cf88206ba5c7711fc274b1a
+    type: action
+    subtype: double
+    platform: device
+  conditions: []
+  actions:
+  - action: light.toggle
+    metadata: {}
+    data: {}
+    target:
+      entity_id: light.bedroom_master_rich
+  - choose:
+    - conditions: []
+      sequence: []
+  mode: single
+- id: '1723524835844'
+  alias: TV Room - Playing - Dim lights
+  description: Dim the TV room side lights when Apple TV playback is genuinely playing.
+    Debounced to avoid brief playing/idle flaps.
+  triggers:
+  - platform: state
+    entity_id: media_player.apple_tv_tvroom
+    to: playing
+    for:
+      seconds: 3
+  conditions: []
+  actions:
+  - action: light.turn_on
+    target:
+      entity_id:
+      - light.0x001788010c6bd62f
+      - light.0x001788010c633c49
+    data:
+      transition: 3
+      brightness_pct: 10
+      color_temp_kelvin: 2391
+  mode: restart
+- id: '1723524914745'
+  alias: TV Room - Apple TV is paused
+  description: Bring the TV room side lights up when Apple TV is actually paused.
+    Uses entity IDs rather than device IDs.
+  triggers:
+  - platform: state
+    entity_id: media_player.apple_tv_tvroom
+    to: paused
+    for:
+      seconds: 2
+  conditions: []
+  actions:
+  - action: light.turn_on
+    target:
+      entity_id:
+      - light.0x001788010c6bd62f
+      - light.0x001788010c633c49
+    data:
+      transition: 3
+      brightness_pct: 65
+  mode: restart
+- id: '1723599923191'
+  alias: TV Room - Apple TV becomes idle
+  description: Bring the TV room side lights up only after Apple TV has stayed idle,
+    avoiding rapid playing/idle flapping during playback.
+  triggers:
+  - platform: state
+    entity_id: media_player.apple_tv_tvroom
+    to: idle
+    for:
+      seconds: 20
+  conditions: []
+  actions:
+  - action: light.turn_on
+    target:
+      entity_id:
+      - light.0x001788010c6bd62f
+      - light.0x001788010c633c49
+    data:
+      transition: 3
+      brightness_pct: 65
+  mode: restart
+- id: '1723600541680'
+  alias: TV Room - Apple TV turns off
+  description: After Apple TV has been off or standby for 30 minutes, fade the TV
+    room lights out over 10 minutes.
+  triggers:
+  - platform: state
+    entity_id: media_player.apple_tv_tvroom
+    to:
+    - 'off'
+    - standby
+    for:
+      minutes: 30
+  conditions: []
+  actions:
+  - action: light.turn_off
+    target:
+      entity_id:
+      - light.0x001788010c6bd62f
+      - light.0x001788010c633c49
+      - light.dimmer_tvroom_ceiling
+    data:
+      transition: 600
+  mode: restart
+- id: '1723678588432'
+  alias: Garage - Toggle roller door
+  description: Toggle the garage roller door from the garage button, opening it if
+    closed and closing it if open.
+  triggers:
+  - domain: mqtt
+    device_id: 33da5c387c5e56399f3dd2fd7a1ddc5e
+    type: action
+    subtype: single
+    platform: device
+  conditions: []
+  actions:
+  - if:
+    - condition: device
+      device_id: d87012f57bce88b632855f946815a252
+      domain: cover
+      entity_id: 6f5bc19b4487193d03dcca04984d8d8e
+      type: is_closed
+    then:
+    - device_id: d87012f57bce88b632855f946815a252
+      domain: cover
+      entity_id: 6f5bc19b4487193d03dcca04984d8d8e
+      type: open
+    else:
+    - device_id: d87012f57bce88b632855f946815a252
+      domain: cover
+      entity_id: 6f5bc19b4487193d03dcca04984d8d8e
+      type: close
+  mode: single
+- id: '1724672980979'
+  alias: Location - Rich leaves home
+  description: Notify Rich on iphone17pro when the leaving-zone blueprint detects
+    he has left the home zone.
+  use_blueprint:
+    path: homeassistant/notify_leaving_zone.yaml
+    input:
+      person_entity: person.rich_the_admin
+      zone_entity: zone.home
+      notify_device: ee8325e0a43c87be272b06a7a37cf106
+- id: '1738319749987'
+  alias: Turn Off Garage and Laundry Lights
+  description: Fallback when the presence model is disabled. Turn off garage bench
+    and ceiling lights after fused radar/Frigate-person presence has been clear for
+    5 minutes; generic camera motion is deliberately excluded.
+  triggers:
+  - platform: state
+    entity_id: binary_sensor.pm_presence_garage
+    to: 'off'
+    for:
+      hours: 0
+      minutes: 5
+      seconds: 0
+  conditions:
+  - condition: state
+    entity_id: input_boolean.presence_model_active
+    state: 'off'
+  - condition: state
+    entity_id: binary_sensor.pm_presence_garage
+    state: 'off'
+    for:
+      hours: 0
+      minutes: 5
+      seconds: 0
+  actions:
+  - action: switch.turn_off
+    metadata: {}
+    data: {}
+    target:
+      entity_id:
+      - switch.garage_benchlight
+      - switch.garage_ceilinglight
+  mode: restart
+- id: '1739102703297'
+  alias: Bedroom AC Nightmode On
+  description: Send the bedroom AC night-mode IR command after the bedroom AC has
+    been drawing power for 5 minutes.
+  triggers:
+  - type: power
+    device_id: 4c96dbd61f4d28df2da6498e51f23656
+    entity_id: 05ac1f0184919a85680041afe76f94e1
+    domain: sensor
+    above: 50
+    for:
+      hours: 0
+      minutes: 5
+      seconds: 0
+    platform: device
+  conditions: []
+  actions:
+  - action: remote.send_command
+    metadata: {}
+    data:
+      num_repeats: 1
+      delay_secs: 0.4
+      hold_secs: 0
+      device: Aircon
+      command: NightModeOn
+    target:
+      device_id:
+      - 8e582fab42d7d515602750dbc6670509
+  mode: single
+- id: '1750327752166'
+  alias: Tv lights on power on
+  description: Turn TV room side lights on at a comfortable level when the Apple TV
+    or PlayStation powers up at night. Soundbar starts are handled by their source-specific
+    automation.
+  triggers:
+  - platform: state
+    entity_id: media_player.apple_tv_tvroom
+    from: 'off'
+    to: idle
+  - platform: state
+    entity_id: media_player.playstation_5
+    from: 'off'
+    to: 'on'
+  conditions:
+  - condition: sun
+    before: sunrise
+    after: sunset
+  actions:
+  - action: light.turn_on
+    target:
+      entity_id:
+      - light.0x001788010c6bd62f
+      - light.0x001788010c633c49
+    data:
+      transition: 5
+      brightness_pct: 52
+      color_temp_kelvin: 3280
+  mode: restart
+- id: '1751709801809'
+  alias: Lucia???s bedroom light
+  description: 'Control Lucia''s bedroom light from her button: press toggles, brightness
+    step up brightens, and brightness step down dims.'
+  triggers:
+  - domain: mqtt
+    device_id: 0a0b80de9784d8af9d5d6eb50b7d50b4
+    type: action
+    subtype: press
+    id: press
+    platform: device
+  - domain: mqtt
+    device_id: 0a0b80de9784d8af9d5d6eb50b7d50b4
+    type: action
+    subtype: brightness_step_up
+    id: step_up
+    platform: device
+  - domain: mqtt
+    device_id: 0a0b80de9784d8af9d5d6eb50b7d50b4
+    type: action
+    subtype: brightness_step_down
+    id: step_down
+    platform: device
+  conditions: []
+  actions:
+  - choose:
+    - conditions:
+      - condition: trigger
+        id:
+        - press
+      sequence:
+      - action: light.toggle
+        metadata: {}
+        data: {}
+        target:
+          device_id: ba05a68fffa24d3f57d530b5aa50fffc
+    - conditions:
+      - condition: trigger
+        id:
+        - step_up
+      sequence:
+      - action: light.turn_on
+        metadata: {}
+        target:
+          device_id: ba05a68fffa24d3f57d530b5aa50fffc
+        data:
+          brightness_step_pct: 10
+    - conditions:
+      - condition: trigger
+        id:
+        - step_down
+      sequence:
+      - action: light.turn_on
+        metadata: {}
+        target:
+          device_id: ba05a68fffa24d3f57d530b5aa50fffc
+        data:
+          brightness_step_pct: -10
+  mode: single
+- id: '1752396769229'
+  alias: Daily Routine - Sunrise
+  description: 'Run the sunrise routine: open key blinds on a weekday/weekend schedule
+    and bring the dining lights on as part of the morning start-up.'
+  triggers:
+  - event: sunrise
+    offset: 0
+    platform: sun
+  conditions: []
+  actions:
+  - parallel:
+    - device_id: a7115d35d6eb425fb1188eae18afd0b9
+      domain: cover
+      entity_id: b2eba7badcba466e58718cf9ed0be2b7
+      type: open
+    - device_id: c50be334ef721630d2ba20a72bf3f9a1
+      domain: cover
+      entity_id: b881a09709faefa7ce0573a9a2c3e255
+      type: set_position
+      position: 60
+    - device_id: e616a4df39ab26a1483f8e99e7dc0d8c
+      domain: cover
+      entity_id: 86a50f510a861e6f011dfd12230c7f3b
+      type: open
+  - if:
+    - condition: time
+      weekday:
+      - mon
+      - tue
+      - wed
+      - thu
+      - fri
+    then:
+    - alias: Open both of Lucias blinds
+      parallel:
+      - device_id: 49d3e808775556b813fec3a5ec10739d
+        domain: cover
+        entity_id: da45a9f4464b7b37f7ea0bf6d8a2d6a2
+        type: open
+      - device_id: f012f8dc8bdcf72669eaa11aa7816ff5
+        domain: cover
+        entity_id: bcaa5dd893c4a377401fb9ef19bd2d7b
+        type: open
+      - device_id: 49d3e808775556b813fec3a5ec10739d
+        domain: cover
+        entity_id: da45a9f4464b7b37f7ea0bf6d8a2d6a2
+        type: open
+      - device_id: f012f8dc8bdcf72669eaa11aa7816ff5
+        domain: cover
+        entity_id: bcaa5dd893c4a377401fb9ef19bd2d7b
+        type: open
+    else:
+    - delay:
+        hours: 1
+        minutes: 30
+        seconds: 0
+        milliseconds: 0
+    - parallel:
+      - device_id: f012f8dc8bdcf72669eaa11aa7816ff5
+        domain: cover
+        entity_id: bcaa5dd893c4a377401fb9ef19bd2d7b
+        type: open
+      - device_id: 49d3e808775556b813fec3a5ec10739d
+        domain: cover
+        entity_id: da45a9f4464b7b37f7ea0bf6d8a2d6a2
+        type: open
+      alias: Open both of Lucias blinds
+  - parallel:
+    - action: light.turn_on
+      metadata: {}
+      data: {}
+      target:
+        area_id: dining
+  mode: single
+- id: '1752398293845'
+  alias: TV Room - Soundbar Turns On
+  description: Set soundbar volume and TV room side-light scene based on HDMI source
+    when the soundbar turns on. Uses stable entity targets.
+  triggers:
+  - platform: state
+    entity_id: media_player.tv_soundbar
+    from: 'off'
+    to: 'on'
+  conditions: []
+  actions:
+  - delay:
+      hours: 0
+      minutes: 0
+      seconds: 3
+      milliseconds: 0
+  - if:
+    - condition: state
+      entity_id: media_player.tv_soundbar
+      attribute: source
+      state: hdmi1
+    then:
+    - sequence:
+      - action: media_player.volume_set
+        metadata: {}
+        data:
+          volume_level: 0.1
+        target:
+          entity_id: media_player.tv_soundbar
+      - action: light.turn_on
+        metadata: {}
+        data:
+          transition: 2
+          brightness_pct: 100
+          rgb_color:
+          - 39
+          - 131
+          - 252
+        target:
+          entity_id:
+          - light.0x001788010c6bd62f
+          - light.0x001788010c633c49
+      - delay:
+          hours: 0
+          minutes: 0
+          seconds: 2
+          milliseconds: 0
+      - action: light.turn_on
+        metadata: {}
+        data:
+          brightness_pct: 30
+          rgb_color:
+          - 255
+          - 208
+          - 128
+          transition: 5
+        target:
+          entity_id:
+          - light.0x001788010c6bd62f
+          - light.0x001788010c633c49
+  - if:
+    - condition: state
+      entity_id: media_player.tv_soundbar
+      attribute: source
+      state: hdmi2
+    then:
+    - sequence:
+      - action: media_player.volume_set
+        metadata: {}
+        data:
+          volume_level: 0.15
+        target:
+          entity_id: media_player.tv_soundbar
+      - action: light.turn_on
+        metadata: {}
+        data:
+          transition: 2
+          brightness_pct: 100
+          rgb_color:
+          - 15
+          - 224
+          - 0
+        target:
+          entity_id:
+          - light.0x001788010c6bd62f
+          - light.0x001788010c633c49
+      - delay:
+          hours: 0
+          minutes: 0
+          seconds: 2
+          milliseconds: 0
+      - action: light.turn_on
+        metadata: {}
+        data:
+          brightness_pct: 30
+          rgb_color:
+          - 255
+          - 208
+          - 128
+          transition: 5
+        target:
+          entity_id:
+          - light.0x001788010c6bd62f
+          - light.0x001788010c633c49
+      - action: remote.send_command
+        metadata: {}
+        data:
+          command: home
+        target:
+          entity_id: remote.apple_tv_tvroom
+  - if:
+    - condition: sun
+      before: sunrise
+      after: sunset
+    - condition: template
+      value_template: '{{ state_attr(''media_player.tv_soundbar'', ''source'') not
+        in [''hdmi1'', ''hdmi2''] }}'
+    then:
+    - action: light.turn_on
+      target:
+        entity_id:
+        - light.0x001788010c6bd62f
+        - light.0x001788010c633c49
+      data:
+        transition: 5
+        brightness_pct: 52
+        color_temp_kelvin: 3280
+  mode: restart
+- id: '1760510000200'
+  alias: SmartThings - alert when soundbar integration is unavailable
+  description: Send a tagged mobile alert if the SmartThings soundbar entity stays
+    unavailable or unknown for several minutes, so integration trouble is surfaced
+    early instead of being discovered during a media automation.
+  triggers:
+  - platform: state
+    entity_id: media_player.tv_soundbar
+    to: unavailable
+    for:
+      minutes: 5
+  - platform: state
+    entity_id: media_player.tv_soundbar
+    to: unknown
+    for:
+      minutes: 5
+  conditions: []
+  actions:
+  - action: notify.mobile_app_iphone17pro
+    data:
+      title: SmartThings integration warning
+      message: TV soundbar has been {{ states('media_player.tv_soundbar') }} for at
+        least 5 minutes. SmartThings media automations may be degraded.
+      data:
+        tag: smartthings_soundbar_health
+        group: smartthings_health
+        interruption-level: active
+  mode: single
+- id: '1752827238792'
+  alias: Daily Routine - Sunset
+  description: Run the sunset routine by restoring the evening blinds scene and easing
+    the dining-area lights on with a long transition.
+  triggers:
+  - event: sunset
+    offset: 0
+    platform: sun
+  conditions: []
+  actions:
+  - action: scene.turn_on
+    metadata: {}
+    target:
+      entity_id: scene.sunset_blinds_2
+    data: {}
+  - parallel:
+    - action: light.turn_on
+      metadata: {}
+      data:
+        transition: 300
+      target:
+        device_id:
+        - a74accab17e649ac1e904d82585d98f8
+        - faf81f0c6779f08f90616b07cd39a470
+        - 91003c11a7b96c3c6afd1640baef5711
+        - 884e5643b0db0b8e01174eb3bbb2f9fc
+        - af503e2e876971197e2ca2d0b0163468
+        area_id: dining
+  mode: single
+- id: '1755083259326'
+  alias: Dining lights toggle
+  description: Use the dining button to either toggle the dining lights late at night
+    or set them to a bright cool scene earlier in the evening.
+  triggers:
+  - domain: mqtt
+    device_id: f18289ee129f2d29cecbd54e7c2c52fb
+    type: action
+    subtype: press
+    platform: device
+  conditions: []
+  actions:
+  - if:
+    - condition: time
+      after: '20:30:00'
+    then:
+    - action: light.toggle
+      metadata: {}
+      data:
+        transition: 5
+      target:
+        area_id: dining
+    else:
+    - action: light.turn_on
+      metadata: {}
+      data:
+        color_temp_kelvin: 5931
+        brightness_pct: 100
+      target:
+        area_id: dining
+  mode: single
+- id: '1756804642988'
+  alias: Doorbell chime
+  description: Pulse the smart-hub siren briefly when the local doorbell webhook is
+    received.
+  triggers:
+  - allowed_methods:
+    - POST
+    - PUT
+    local_only: true
+    webhook_id: DOORBELL
+    platform: webhook
+  conditions: []
+  actions:
+  - action: siren.turn_on
+    metadata: {}
+    data: {}
+    target:
+      device_id: ea5b401482bcc666a83ff378835136db
+  - delay:
+      hours: 0
+      minutes: 0
+      seconds: 3
+      milliseconds: 0
+  - action: siren.turn_off
+    metadata: {}
+    target:
+      device_id: ea5b401482bcc666a83ff378835136db
+    data: {}
+  mode: single
+- id: '1760255570560'
+  alias: Apple TV Logging
+  description: Log Apple TV playback titles from the TV room Apple TV entity.
+  triggers:
+  - entity_id:
+    - media_player.apple_tv_tvroom
+    from:
+    to:
+    - playing
+    for:
+      hours: 0
+      minutes: 0
+      seconds: 10
+    platform: state
+  conditions: []
+  actions:
+  - action: system_log.write
+    data:
+      level: info
+      message: 'Apple TV Logging: {{ state_attr(''media_player.apple_tv_tvroom'',
+        ''media_title'') or state_attr(''media_player.apple_tv_tvroom'', ''app_name'')
+        or ''Playback started'' }}'
+  mode: single
+- id: '1760516297268'
+  alias: Disable and Silence Home Alarm with bedroom button hold
+  description: Use a long hold on either bedroom button as a panic-safe way to disarm
+    Alarmo and shut down active sirens and driveway siren outputs.
+  triggers:
+  - domain: mqtt
+    device_id: 53545f847cf88206ba5c7711fc274b1a
+    type: action
+    subtype: hold
+    platform: device
+  - domain: mqtt
+    device_id: 3cc4a3fa2766d4422915474ea231feb1
+    type: action
+    subtype: hold
+    platform: device
+  conditions:
+  - condition: state
+    entity_id: alarm_control_panel.alarmo
+    state:
+    - triggered
+    - armed_home
+    - armed_night
+    - armed_away
+  actions:
+  - parallel:
+    - action: alarm_control_panel.alarm_disarm
+      metadata: {}
+      target:
+        entity_id: alarm_control_panel.alarmo
+      data: {}
+    - action: switch.turn_off
+      metadata: {}
+      target:
+        entity_id:
+        - switch.driveway_siren
+        - switch.siren_home_alarm_alarm
+      data: {}
+    - action: siren.turn_off
+      metadata: {}
+      target:
+        device_id:
+        - f54d13781b48d6b4450bf82f2757c644
+        - ea5b401482bcc666a83ff378835136db
+        entity_id:
+        - siren.siren_home_alarm_alarm
+        - siren.smart_hub_siren
+      data: {}
+    enabled: true
+  mode: single
+- id: '1766276736408'
+  alias: Christmas Tree Lights - Turn on
+  description: Turn the Christmas tree on 30 minutes before sunset.
+  triggers:
+  - event: sunset
+    offset: -00:30:00
+    platform: sun
+  conditions: []
+  actions:
+  - action: switch.turn_on
+    target:
+      entity_id: switch.christmastree
+  mode: single
+- id: '1766280217871'
+  alias: Christmas Tree lights when room is dark
+  description: Turn the Christmas tree on during the day if the room stays dark for
+    5 minutes, then wait until the room brightens again.
+  triggers:
+  - type: illuminance
+    device_id: d145a87519cccb440d3101e67e4d6f16
+    entity_id: a62a569e1e6ef1ac39b2371db0a50ca3
+    domain: sensor
+    below: 150
+    for:
+      hours: 0
+      minutes: 5
+      seconds: 0
+    platform: device
+  conditions:
+  - condition: sun
+    before: sunset
+    after: sunrise
+  - condition: state
+    entity_id: switch.christmastree
+    state: 'off'
+  actions:
+  - action: switch.turn_on
+    metadata: {}
+    target:
+      entity_id: switch.christmastree
+    data: {}
+  - wait_for_trigger:
+    - type: illuminance
+      device_id: d145a87519cccb440d3101e67e4d6f16
+      entity_id: a62a569e1e6ef1ac39b2371db0a50ca3
+      domain: sensor
+      trigger: device
+      above: 150
+      for:
+        hours: 0
+        minutes: 5
+        seconds: 0
+  mode: single
+- id: '1767094320238'
+  alias: Christmas Tree lights - Turn off
+  description: Turn the Christmas tree off at 11 PM each night.
+  triggers:
+  - at: '23:00:00'
+    weekday:
+    - sun
+    - mon
+    - tue
+    - wed
+    - thu
+    - fri
+    - sat
+    platform: time
+  conditions: []
+  actions:
+  - action: switch.turn_off
+    target:
+      entity_id: switch.christmastree
+  mode: single
+- id: '1767836971773'
+  alias: Alarmo - Trigger cleared shuts outputs down
+  description: 'Failsafe: whenever Alarmo leaves the triggered state, immediately
+    turn off alarm strobes and sirens so no physical outputs linger after de-escalation
+    or manual disarm.'
+  triggers:
+  - entity_id: alarm_control_panel.alarmo
+    from: triggered
+    to:
+    platform: state
+  actions:
+  - action: switch.turn_off
+    target:
+      entity_id:
+      - switch.alarm_strobe_light
+      - switch.alarm_strobe_siren
+      - switch.siren_home_alarm_alarm
+  - action: siren.turn_off
+    target:
+      entity_id: siren.siren_home_alarm_alarm
+  - action: siren.turn_off
+    target:
+      device_id: ea5b401482bcc666a83ff378835136db
+  mode: restart
+- id: '1767952307566'
+  alias: Protect - Refresh bootstrap file
+  description: Refresh the Protect bootstrap file when Home Assistant starts so the
+    latest bootstrap content is available after a reboot.
+  triggers:
+  - event: start
+    platform: homeassistant
+  actions:
+  - action: shell_command.protect_fetch_bootstrap
+    metadata: {}
+    data: {}
+- id: '1768286761300'
+  alias: Occupancy Simulation - Blinds (Position Behaviour)
+  description: Randomize blind positions during occupancy simulation morning and evening
+    windows so the house looks lightly lived in while nobody is home.
+  triggers:
+  - at: 06:10:00
+    platform: time
+  - at: '18:10:00'
+    platform: time
+  conditions:
+  - condition: time
+    after: 06:00:00
+    before: '22:00:00'
+  - condition: not
+    conditions:
+    - condition: or
+      conditions:
+      - condition: state
+        entity_id: person.rich_the_admin
+        state:
+        - home
+      - condition: state
+        entity_id: person.amy
+        state:
+        - home
+  - condition: state
+    entity_id: input_boolean.occupancy_simulation
+    state: 'on'
+  actions:
+  - variables:
+      sim_blinds:
+      - cover.blind_bedroom_lucia
+      - cover.blind_bedroom_lucia_bed
+      - cover.blind_bedroom_master
+      - cover.blind_office
+      - cover.blind_tvroom
+      is_morning: '{{ trigger.at == today_at(''06:10'') }}'
+      delay_minutes: "{% if is_morning %}\n  {{ range(10, 150) | random }}   {# ~06:20
+        to ~08:40 #}\n{% else %}\n  {{ range(10, 170) | random }}   {# ~18:20 to ~21:00
+        #}\n{% endif %}"
+      do_it_chance: '{% if is_morning %} 70 {% else %} 85 {% endif %}'
+      candidates: "{% set out = [] %} {% for e in sim_blinds %}\n  {% set pos = state_attr(e,
+        'current_position') %}\n  {% if pos is number %}\n    {% if is_morning and
+        pos <= 25 %}\n      {% set out = out + [e] %}\n    {% elif (not is_morning)
+        and pos >= 60 %}\n      {% set out = out + [e] %}\n    {% endif %}\n  {% endif
+        %}\n{% endfor %} {{ out }}"
+      chosen: "{% set c = candidates | list %} {% if (c | count) == 0 %}\n  {{ []
+        }}\n{% else %}\n  {% set desired = range(1, 4) | random %}\n  {% set n = [desired,
+        (c | count)] | min %}\n  {{ c | shuffle | list | slice(0, n) }}\n{% endif
+        %}"
+  - choose:
+    - conditions:
+      - condition: template
+        value_template: '{{ (range(1, 101) | random) <= do_it_chance and (chosen |
+          count) > 0 }}
+
+          '
+      sequence:
+      - delay:
+          minutes: '{{ delay_minutes }}'
+      - repeat:
+          for_each: '{{ chosen }}'
+          sequence:
+          - delay:
+              seconds: '{{ range(10, 90) | random }}'
+          - choose:
+            - conditions:
+              - condition: template
+                value_template: '{{ is_morning }}'
+              sequence:
+              - target:
+                  entity_id: '{{ repeat.item }}'
+                data:
+                  position: '{{ [35, 50, 65, 80, 100] | random }}'
+                action: cover.set_cover_position
+            default:
+            - choose:
+              - conditions:
+                - condition: template
+                  value_template: '{{ range(1, 101) | random <= 20 }}'
+                sequence:
+                - target:
+                    entity_id: '{{ repeat.item }}'
+                  data:
+                    position: '{{ [10, 15, 20, 25, 35] | random }}'
+                  action: cover.set_cover_position
+              default:
+              - target:
+                  entity_id: '{{ repeat.item }}'
+                data:
+                  position: 0
+                action: cover.set_cover_position
+    default: []
+  mode: single
+- id: '1768288270095'
+  alias: Occupancy Simulation - Stop When Someone Arrives
+  description: Turn occupancy simulation off as soon as Rich or Amy arrives home.
+  triggers:
+  - entity_id:
+    - person.rich_the_admin
+    - person.amy
+    to: home
+    platform: state
+  actions:
+  - target:
+      entity_id: input_boolean.occupancy_simulation
+    action: input_boolean.turn_off
+  mode: single
+- id: '1768288353951'
+  alias: Occupancy Simulation - Lights
+  description: Create occasional random light activity during occupancy simulation
+    so the house appears occupied while nobody is home.
+  triggers:
+  - minutes: /15
+    platform: time_pattern
+  conditions:
+  - condition: time
+    after: 06:00:00
+    before: '22:00:00'
+  - condition: not
+    conditions:
+    - condition: or
+      conditions:
+      - condition: state
+        entity_id: person.rich_the_admin
+        state: home
+      - condition: state
+        entity_id: person.amy
+        state: home
+  - condition: state
+    entity_id: input_boolean.occupancy_simulation
+    state: 'on'
+  actions:
+  - variables:
+      sim_lights:
+      - light.dimmer_bedroom_master_ceiling
+      - light.dimmer_office_ceiling
+      - light.dimmer_tvroom_ceiling
+      - light.0x001788010c60ed6b
+      - light.bedroom.master.amy
+      - light.bedroom.master.rich
+      - light.dining_lights
+      - light.garage.bench
+      - light.office.reading
+      - light.tvroom.left
+      - light.tvroom.right
+      pre_delay: '{{ range(20, 240) | random }}'
+      chance: '{% set h = now().hour %} {% if 6 <= h < 16 %} 10 {% elif 16 <= h <
+        19 %} 25 {% elif 19 <= h < 22 %} 45 {% else %} 0 {% endif %}'
+      roll: '{{ range(1,101) | random }}'
+      target: '{{ sim_lights | random }}'
+      want_on: "{% if now().hour >= 18 %}\n  {{ range(1,101) | random <= 70 }}\n{%
+        else %}\n  {{ range(1,101) | random <= 35 }}\n{% endif %}"
+      brightness: '{{ [40, 70, 100, 140, 180, 220] | random }}'
+      on_minutes: '{{ range(10, 60) | random }}'
+      supported_modes: '{{ state_attr(target, ''supported_color_modes'') or [] }}'
+      supports_brightness: "{{ 'brightness' in supported_modes\n   or 'color_temp'
+        in supported_modes\n   or 'hs' in supported_modes\n   or 'xy' in supported_modes\n
+        \  or 'rgb' in supported_modes\n   or 'rgbw' in supported_modes\n   or 'rgbww'
+        in supported_modes }}"
+  - choose:
+    - conditions:
+      - condition: template
+        value_template: '{{ roll <= chance }}'
+      sequence:
+      - delay:
+          seconds: '{{ pre_delay }}'
+      - choose:
+        - conditions:
+          - condition: template
+            value_template: '{{ want_on and is_state(target, ''off'') }}'
+          sequence:
+          - target:
+              entity_id: '{{ target }}'
+            data:
+              brightness: '{{ brightness if supports_brightness else omit }}'
+              transition: 3
+            action: homeassistant.turn_on
+          - delay:
+              minutes: '{{ on_minutes }}'
+          - choose:
+            - conditions:
+              - condition: template
+                value_template: '{{ range(1,101) | random <= 65 }}'
+              sequence:
+              - target:
+                  entity_id: '{{ target }}'
+                data:
+                  transition: 3
+                action: homeassistant.turn_off
+        default:
+        - choose:
+          - conditions:
+            - condition: template
+              value_template: '{{ is_state(target,''on'') and range(1,101) | random
+                <= 55 }}'
+            sequence:
+            - target:
+                entity_id: '{{ target }}'
+              data:
+                transition: 3
+              action: homeassistant.turn_off
+    default: []
+  mode: restart
+- id: '1768649322889'
+  alias: 'Kitchen alarm warning '
+  description: Flash the kitchen and dining lights red as a warning for 5 seconds
+    if the front or back door unlocks while Alarmo is armed in night mode, then restore
+    the prior light state.
+  triggers:
+  - device_id: 40ee78778f5a0054c08b964c43d77023
+    domain: lock
+    entity_id: da5818bf13460f9cc2b5dc01afd44001
+    type: unlocked
+    platform: device
+  - device_id: ec6d28b1b344c7d4c58060caf4264027
+    domain: lock
+    entity_id: 188ef04f1c0e6fa26a877fe6cf9ce952
+    type: unlocked
+    platform: device
+  conditions:
+  - condition: state
+    entity_id: alarm_control_panel.alarmo
+    state: armed_night
+  - condition: state
+    entity_id: input_boolean.alarmo_night_temporarily_suspended
+    state: 'off'
+  actions:
+  - action: scene.create
+    data:
+      scene_id: kitchen_alarm_warning_restore
+      snapshot_entities:
+      - light.dining_lights
+      - light.kitchen_benchtop
+  - action: light.turn_on
+    metadata: {}
+    target:
+      entity_id:
+      - light.dining_lights
+      - light.kitchen_benchtop
+    data:
+      color_name: red
+      brightness: 255
+  - delay:
+      seconds: 5
+  - action: scene.turn_on
+    target:
+      entity_id: scene.kitchen_alarm_warning_restore
+  mode: single
+  initial_state: false
+- id: '1768825310921'
+  alias: Night ??? Trigger Alarmo on sustained critical person (5s)
+  description: If Alarmo is armed_night and a Frigate person remains in an approved
+    entry-critical zone for 5s, preserve the Night trigger marker, trigger Alarmo,
+    turn on the bedroom light, and send critical notifications.
+  triggers:
+  - entity_id:
+    - binary_sensor.laundry_entry_critical_person_occupancy
+    - binary_sensor.side_window_entry_critical_person_occupancy
+    - binary_sensor.front_porch_entry_critical_person_occupancy
+    - binary_sensor.deck_entry_critical_person_occupancy
+    - binary_sensor.deck_stairs_entry_critical_person_occupancy
+    - binary_sensor.back_gate_entry_critical_person_occupancy
+    to:
+    - 'on'
+    for:
+      hours: 0
+      minutes: 0
+      seconds: 5
+    platform: state
+  conditions:
+  - condition: state
+    entity_id: alarm_control_panel.alarmo
+    state: armed_night
+  - condition: not
+    conditions:
+    - condition: state
+      entity_id: alarm_control_panel.alarmo
+      state: triggered
+  actions:
+  - action: input_boolean.turn_on
+    target:
+      entity_id: input_boolean.alarmo_night_camera_trigger
+  - target:
+      entity_id: light.bedroom_master_rich
+    data:
+      brightness_pct: 70
+      color_temp_kelvin: 4384
+    action: light.turn_on
+  - target:
+      entity_id: alarm_control_panel.alarmo
+    action: alarm_control_panel.alarm_trigger
+  - data:
+      title: Alarm — Night intrusion
+      message: 'Person detected for 5 seconds: {{ state_attr(trigger.entity_id, ''friendly_name'')
+        | default(trigger.entity_id, true) }}.'
+      data:
+        push:
+          sound:
+            name: default
+            critical: 1
+            volume: 1
+    action: notify.mobile_app_iphone17pro
+  - data:
+      title: Alarm — Night intrusion
+      message: 'Person detected for 5 seconds: {{ state_attr(trigger.entity_id, ''friendly_name'')
+        | default(trigger.entity_id, true) }}.'
+      data:
+        push:
+          sound:
+            name: default
+            critical: 1
+            volume: 1
+    action: notify.mobile_app_amyiphone
+  mode: single
+- id: '1768825356993'
+  alias: Alarmo Triggered ??? Escalate (lights ??? 2s siren ??? 10s siren)
+  description: 'On Alarmo triggered: start light escalation immediately, wait 30s
+    grace, then if still triggered do a 2s siren burst, then 10s later a 10s burst.
+
+    '
+  triggers:
+  - entity_id: alarm_control_panel.alarmo
+    to: triggered
+    trigger: state
+  actions:
+  - action: script.turn_on
+    target:
+      entity_id:
+      - script.alarm_triggered_lights
+  - wait_for_trigger:
+    - entity_id: alarm_control_panel.alarmo
+      from: triggered
+      not_to: triggered
+      trigger: state
+    timeout: 00:00:30
+    continue_on_timeout: true
+  - condition: state
+    entity_id: alarm_control_panel.alarmo
+    state: triggered
+  - parallel:
+    - action: siren.turn_on
+      target:
+        entity_id: siren.siren_home_alarm_alarm
+      data:
+        volume_level: 1
+    - action: siren.turn_on
+      target:
+        device_id: ea5b401482bcc666a83ff378835136db
+      data:
+        volume_level: 1
+        tone: Alarm 4
+    - action: switch.turn_on
+      target:
+        entity_id:
+        - switch.siren_home_alarm_alarm
+        - switch.alarm_strobe_siren
+  - wait_for_trigger:
+    - entity_id: alarm_control_panel.alarmo
+      from: triggered
+      not_to: triggered
+      trigger: state
+    timeout: 00:00:02
+    continue_on_timeout: true
+  - parallel:
+    - action: siren.turn_off
+      target:
+        entity_id: siren.siren_home_alarm_alarm
+    - action: siren.turn_off
+      target:
+        device_id: ea5b401482bcc666a83ff378835136db
+    - action: switch.turn_off
+      target:
+        entity_id:
+        - switch.siren_home_alarm_alarm
+        - switch.alarm_strobe_siren
+  - condition: state
+    entity_id: alarm_control_panel.alarmo
+    state: triggered
+  - wait_for_trigger:
+    - entity_id: alarm_control_panel.alarmo
+      from: triggered
+      not_to: triggered
+      trigger: state
+    timeout: 00:00:10
+    continue_on_timeout: true
+  - condition: state
+    entity_id: alarm_control_panel.alarmo
+    state: triggered
+  - parallel:
+    - action: siren.turn_on
+      target:
+        entity_id: siren.siren_home_alarm_alarm
+      data:
+        volume_level: 1
+    - action: siren.turn_on
+      target:
+        device_id: ea5b401482bcc666a83ff378835136db
+      data:
+        volume_level: 1
+        tone: Alarm 4
+    - action: switch.turn_on
+      target:
+        entity_id:
+        - switch.siren_home_alarm_alarm
+        - switch.alarm_strobe_siren
+  - wait_for_trigger:
+    - entity_id: alarm_control_panel.alarmo
+      from: triggered
+      not_to: triggered
+      trigger: state
+    timeout: 00:00:10
+    continue_on_timeout: true
+  - parallel:
+    - action: siren.turn_off
+      target:
+        entity_id: siren.siren_home_alarm_alarm
+    - action: siren.turn_off
+      target:
+        device_id: ea5b401482bcc666a83ff378835136db
+    - action: switch.turn_off
+      target:
+        entity_id:
+        - switch.siren_home_alarm_alarm
+        - switch.alarm_strobe_siren
+  mode: restart
+- id: '1768825735534'
+  alias: Night ??? Auto de-escalate a confirmed camera alarm when clear (15s)
+  description: Only a Night alarm started by the sustained critical-camera rule may
+    re-arm after 20s of Alarmo triggered and 15s clear across the same six zones.
+  triggers:
+  - platform: state
+    entity_id:
+    - binary_sensor.laundry_entry_critical_person_occupancy
+    - binary_sensor.side_window_entry_critical_person_occupancy
+    - binary_sensor.front_porch_entry_critical_person_occupancy
+    - binary_sensor.deck_entry_critical_person_occupancy
+    - binary_sensor.deck_stairs_entry_critical_person_occupancy
+    - binary_sensor.back_gate_entry_critical_person_occupancy
+    to: 'off'
+    for:
+      hours: 0
+      minutes: 0
+      seconds: 15
+  - platform: state
+    entity_id: alarm_control_panel.alarmo
+    to: triggered
+    for:
+      hours: 0
+      minutes: 0
+      seconds: 20
+  conditions:
+  - condition: state
+    entity_id: alarm_control_panel.alarmo
+    state: triggered
+    for:
+      hours: 0
+      minutes: 0
+      seconds: 20
+  - condition: state
+    entity_id: input_boolean.alarmo_night_camera_trigger
+    state: 'on'
+  - condition: state
+    entity_id:
+    - binary_sensor.laundry_entry_critical_person_occupancy
+    - binary_sensor.side_window_entry_critical_person_occupancy
+    - binary_sensor.front_porch_entry_critical_person_occupancy
+    - binary_sensor.deck_entry_critical_person_occupancy
+    - binary_sensor.deck_stairs_entry_critical_person_occupancy
+    - binary_sensor.back_gate_entry_critical_person_occupancy
+    state: 'off'
+  actions:
+  - target:
+      entity_id: alarm_control_panel.alarmo
+    action: alarm_control_panel.alarm_arm_night
+  - action: input_boolean.turn_off
+    target:
+      entity_id: input_boolean.alarmo_night_camera_trigger
+  mode: restart
+- id: '1768825735535'
+  alias: Alarmo ??? Clear Night camera trigger marker
+  description: Clear the Night-only de-escalation marker whenever a triggered alarm
+    leaves the triggered state by any route, including a manual disarm.
+  triggers:
+  - platform: state
+    entity_id: alarm_control_panel.alarmo
+    from: triggered
+    not_to: triggered
+  actions:
+  - action: input_boolean.turn_off
+    target:
+      entity_id: input_boolean.alarmo_night_camera_trigger
+  mode: restart
+- id: '1769172128449'
+  alias: Hot Water - plan daytime windows
+  description: Recalculate the daily hot-water solar window around the Solcast peak
+    time, plus a late-afternoon fallback window, so the mains switch is only available
+    when solar is most likely or when a daily top-up is still needed.
+  triggers:
+  - trigger: homeassistant
+    event: start
+  - trigger: time
+    at: 00:10:00
+  - trigger: state
+    entity_id:
+    - sensor.solcast_pv_forecast_peak_time_today
+  conditions: []
+  actions:
+  - variables:
+      default_peak_ts: '{{ as_timestamp(now().replace(hour=12, minute=30, second=0,
+        microsecond=0)) }}'
+      peak_ts: '{% set peak = as_timestamp(states(''sensor.solcast_pv_forecast_peak_time_today''),
+        default=none) %} {{ peak if peak is not none else (default_peak_ts | float(0))
+        }}'
+      primary_start_ts: '{% set candidate = (peak_ts | float(0)) - 5400 %} {% set
+        floor = as_timestamp(now().replace(hour=10, minute=30, second=0, microsecond=0))
+        %} {{ [candidate, floor] | max }}'
+      primary_end_ts: '{% set candidate = (peak_ts | float(0)) + 5400 %} {% set cap
+        = as_timestamp(now().replace(hour=15, minute=30, second=0, microsecond=0))
+        %} {{ [candidate, cap] | min }}'
+      fallback_start_ts: '{% set candidate = (primary_end_ts | float(0)) + 1800 %}
+        {% set floor = as_timestamp(now().replace(hour=15, minute=45, second=0, microsecond=0))
+        %} {{ [candidate, floor] | max }}'
+      fallback_end_ts: '{{ as_timestamp(now().replace(hour=17, minute=15, second=0,
+        microsecond=0)) }}'
+  - action: input_datetime.set_datetime
+    target:
+      entity_id: input_datetime.hot_water_primary_start
+    data:
+      datetime: '{{ primary_start_ts | timestamp_custom(''%Y-%m-%d %H:%M:%S'', true)
+        }}'
+  - action: input_datetime.set_datetime
+    target:
+      entity_id: input_datetime.hot_water_primary_end
+    data:
+      datetime: '{{ primary_end_ts | timestamp_custom(''%Y-%m-%d %H:%M:%S'', true)
+        }}'
+  - action: input_datetime.set_datetime
+    target:
+      entity_id: input_datetime.hot_water_fallback_start
+    data:
+      datetime: '{{ fallback_start_ts | timestamp_custom(''%Y-%m-%d %H:%M:%S'', true)
+        }}'
+  - action: input_datetime.set_datetime
+    target:
+      entity_id: input_datetime.hot_water_fallback_end
+    data:
+      datetime: '{{ fallback_end_ts | timestamp_custom(''%Y-%m-%d %H:%M:%S'', true)
+        }}'
+  - action: input_text.set_value
+    target:
+      entity_id: input_text.hot_water_last_decision
+    data:
+      value: Planned solar window {{ primary_start_ts | timestamp_custom('%H:%M',
+        true) }}-{{ primary_end_ts | timestamp_custom('%H:%M', true) }} and fallback
+        {{ fallback_start_ts | timestamp_custom('%H:%M', true) }}-{{ fallback_end_ts
+        | timestamp_custom('%H:%M', true) }} around the forecast solar peak.
+  mode: restart
+- id: '1769203972101'
+  alias: Apple TV ??? Playback Started (with buttons)
+  description: Send a playback notification for the TV room Apple TV, using rich title,
+    artwork, and time remaining when available and degrading gracefully when an app
+    only exposes partial metadata. Suppress pause/resume churn by only notifying when
+    playback starts from idle/off/standby and stays playing briefly.
+  triggers:
+  - entity_id:
+    - media_player.apple_tv_tvroom
+    from:
+    - 'off'
+    - idle
+    - standby
+    to:
+    - playing
+    for: 00:00:05
+    platform: state
+  actions:
+  - delay: 00:00:02
+  - data:
+      title: '{{ (state_attr(''media_player.apple_tv_tvroom'', ''app_name'') or ''Apple
+        TV'') ~ '' playing'' }}'
+      message: '{% set title = state_attr(''media_player.apple_tv_tvroom'', ''media_title'')
+        or state_attr(''media_player.apple_tv_tvroom'', ''media_series_title'') or
+        ''Now playing'' %}
+
+        {% set series = state_attr(''media_player.apple_tv_tvroom'', ''media_series_title'')
+        or '''' %}
+
+        {% set season = state_attr(''media_player.apple_tv_tvroom'', ''media_season'')
+        %}
+
+        {% set episode = state_attr(''media_player.apple_tv_tvroom'', ''media_episode'')
+        %}
+
+        {% set total_sec = state_attr(''media_player.apple_tv_tvroom'', ''media_duration'')
+        | int(0) %}
+
+        {% set pos_sec = state_attr(''media_player.apple_tv_tvroom'', ''media_position'')
+        | int(0) %}
+
+        {% set rem_sec = [total_sec - pos_sec, 0] | max %}
+
+        {% set total_h = total_sec // 3600 %}
+
+        {% set total_m = (total_sec % 3600) // 60 %}
+
+        {% set rem_m = rem_sec // 60 %}
+
+        {{ title }}
+
+        {% if series and series != title %}{{ series }}{% if season not in [none,
+        ''''] %} ?? S{{ season }}{% endif %}{% if episode not in [none, ''''] %}E{{
+        episode }}{% endif %}
+
+        {% endif %}{% if total_sec > 0 %}{{ rem_m }} mins of {{ total_h ~ ''h '' if
+        total_h > 0 else '''' }}{{ total_m }}m remaining{% else %}Progress unavailable{%
+        endif %}
+
+        '
+      data:
+        image: '{{ (''https://ha.willisss.com'' ~ state_attr(''media_player.apple_tv_tvroom'',
+          ''entity_picture'')) if state_attr(''media_player.apple_tv_tvroom'', ''entity_picture'')
+          else none }}'
+        actions:
+        - action: APPLETV_PLAY
+          title: Play
+        - action: APPLETV_STOP
+          title: Stop
+    action: notify.mobile_app_iphone17pro
+  - wait_for_trigger:
+    - event_type: mobile_app_notification_action
+      event_data:
+        action: APPLETV_PLAY
+      trigger: event
+    - event_type: mobile_app_notification_action
+      event_data:
+        action: APPLETV_STOP
+      trigger: event
+    timeout: 00:02:00
+    continue_on_timeout: false
+  - choose:
+    - conditions:
+      - condition: template
+        value_template: '{{ wait.trigger.event.data.action == ''APPLETV_PLAY'' }}
+
+          '
+      sequence:
+      - target:
+          entity_id:
+          - media_player.apple_tv_tvroom
+        action: media_player.media_play
+        data: {}
+    - conditions:
+      - condition: template
+        value_template: '{{ wait.trigger.event.data.action == ''APPLETV_STOP'' }}
+
+          '
+      sequence:
+      - target:
+          entity_id:
+          - media_player.apple_tv_tvroom
+        action: media_player.media_stop
+        data: {}
+  mode: single
+  max_exceeded: silent
+- id: '1769341941077'
+  alias: Frigate - Critical Alert (zones)
+  description: ''
+  triggers:
+  - topic: frigate/review
+    platform: mqtt
+  conditions:
+  - condition: template
+    value_template: '{{ trigger.payload_json is defined }}
+
+      '
+  - condition: template
+    value_template: '{{ trigger.payload_json.type | default('''') == ''alert'' }}
+
+      '
+  - condition: template
+    value_template: '{% set z = trigger.payload_json.zones | default([]) %} {{ ''laundry_entry_critical''
+      in z or ''deck_stairs_entry_critical'' in z }}
+
+      '
+  actions:
+  - data:
+      title: "\U0001F6A8 Critical: {{ trigger.payload_json.camera | default('frigate')
+        }}"
+      message: 'Person in {{ (trigger.payload_json.zones | default([])) | join('',
+        '') }}
+
+        '
+      data:
+        push:
+          sound: default
+    action: notify.mobile_app_iphone17pro
+  - data:
+      title: "\U0001F6A8 Critical: {{ trigger.payload_json.camera | default('frigate')
+        }}"
+      message: 'Person in {{ (trigger.payload_json.zones | default([])) | join('',
+        '') }}
+
+        '
+      data:
+        push:
+          sound: default
+    action: notify.mobile_app_amyiphone
+  mode: single
+- id: '1769602034905'
+  alias: Kitchen and Dining Lights motion controlled
+  description: Night motion helper for kitchen and dining lights. Uses stable entity
+    triggers and waits 5 minutes of no occupancy before fading lights off.
+  triggers:
+  - platform: state
+    entity_id: binary_sensor.motionsensor_livingroom_occupancy
+    to: 'on'
+    id: occupied
+  - platform: state
+    entity_id: binary_sensor.motionsensor_livingroom_occupancy
+    to: 'off'
+    for:
+      minutes: 5
+    id: unoccupied
+  conditions:
+  - condition: time
+    after: 04:30:00
+    before: 06:00:00
+    weekday:
+    - sun
+    - mon
+    - tue
+    - wed
+    - thu
+    - fri
+    - sat
+    enabled: true
+  actions:
+  - choose:
+    - conditions:
+      - condition: trigger
+        id: occupied
+      - condition: state
+        entity_id: light.kitchen_benchtop
+        state: 'off'
+      - condition: state
+        entity_id: light.dining_lights
+        state: 'off'
+      sequence:
+      - action: light.turn_on
+        target:
+          entity_id:
+          - light.dining_lights
+          - light.kitchen_benchtop
+        data:
+          brightness_pct: 30
+          transition: 3
+    - conditions:
+      - condition: trigger
+        id: unoccupied
+      sequence:
+      - action: light.turn_off
+        target:
+          entity_id:
+          - light.kitchen_benchtop
+          - light.dining_lights
+        data:
+          transition: 60
+  mode: restart
+- id: '1769826613667'
+  alias: Cornford Gate Light
+  description: Motion lighting; its one-minute auto-off yields to the kitchen-switch
+    manual outdoor-light hold.
+  triggers:
+  - trigger: state
+    entity_id:
+    - binary_sensor.deck_person_occupancy
+    to:
+    - 'on'
+  - trigger: state
+    entity_id:
+    - binary_sensor.cornford_side_person_occupancy
+    to:
+    - 'on'
+  conditions:
+  - condition: sun
+    after: sunset
+    before: sunrise
+  actions:
+  - type: turn_on
+    device_id: e01e0798a380c473295eb4dbb0930ff4
+    entity_id: a55872ab39d049559aafc21286c86c13
+    domain: switch
+  - delay:
+      hours: 0
+      minutes: 1
+      seconds: 0
+      milliseconds: 0
+  - condition: state
+    entity_id: input_boolean.kitchen_outdoor_lights_hold
+    state: 'off'
+  - action: switch.turn_off
+    target:
+      entity_id: switch.cornford_gate_light
+  mode: restart
+- id: '1769848387480'
+  alias: Driveway Floodlight - turn on with motion
+  description: ''
+  triggers:
+  - type: occupied
+    device_id: 3c1c1a4a79eecfe5641d06077881247e
+    entity_id: f9b4b3ba7cc06541292149d5cc4b1be7
+    domain: binary_sensor
+    trigger: device
+  - trigger: state
+    entity_id:
+    - binary_sensor.front_driveway_person_occupancy
+    to:
+    - 'on'
+  conditions:
+  - condition: sun
+    after: sunset
+    before: sunrise
+  actions:
+  - type: turn_on
+    device_id: ebc920559710c469c78116ce9986309d
+    entity_id: 7a8e1705f12e116e8c2041b74c40ee1e
+    domain: switch
+  mode: single
+- id: '1769848738749'
+  alias: Front door light
+  description: ''
+  triggers:
+  - type: occupied
+    device_id: 1357f85c1caa1bd5c813a66343cf1136
+    entity_id: b716488891b224369d6c47f428a586b7
+    domain: binary_sensor
+    trigger: device
+  - type: occupied
+    device_id: c1a6dbb2a4cbdbada09c644712e31703
+    entity_id: c11d9a8abe31e3177920bb68f5073d01
+    domain: binary_sensor
+    trigger: device
+  - trigger: state
+    entity_id:
+    - lock.aqara_smart_lock_a100
+    to:
+    - unlocked
+  conditions:
+  - condition: sun
+    before: sunrise
+    after: sunset
+  actions:
+  - type: turn_on
+    device_id: 7d1077c266eac60c3a0f4efd113f61f8
+    entity_id: ba9f6cb90a9fff637a335ffff3733c8d
+    domain: switch
+  - delay:
+      hours: 0
+      minutes: 2
+      seconds: 0
+      milliseconds: 0
+  - type: turn_off
+    device_id: 7d1077c266eac60c3a0f4efd113f61f8
+    entity_id: ba9f6cb90a9fff637a335ffff3733c8d
+    domain: switch
+  mode: restart
+- id: '1769991501694'
+  alias: FoxESS Firmware update detected
+  description: Notify Rich when a FoxESS manager, master, or slave firmware version
+    changes. Debounced so clustered sensor churn collapses into one combined notification,
+    while helper-backed last-known version memory ignores restart/reconnect flaps
+    and still catches old -> unknown -> new updates.
+  triggers:
+  - entity_id:
+    - sensor.fox_manager_version
+    - sensor.fox_master_version
+    - sensor.fox_slave_version
+    platform: state
+  conditions: []
+  actions:
+  - delay:
+      seconds: 15
+  - variables:
+      manager_current: '{{ states(''sensor.fox_manager_version'') }}'
+      master_current: '{{ states(''sensor.fox_master_version'') }}'
+      slave_current: '{{ states(''sensor.fox_slave_version'') }}'
+      manager_previous: '{{ states(''input_text.fox_last_manager_version'') }}'
+      master_previous: '{{ states(''input_text.fox_last_master_version'') }}'
+      slave_previous: '{{ states(''input_text.fox_last_slave_version'') }}'
+  - choose:
+    - conditions:
+      - condition: template
+        value_template: "{% set invalid = ['unknown', 'unavailable', 'none', ''] %}
+          {{ manager_current not in invalid and master_current not in invalid and\n
+          \  slave_current not in invalid }}\n"
+      - condition: template
+        value_template: '{% set empty = ['''', ''unknown'', ''unavailable'', ''none'']
+          %} {{ manager_previous in empty or master_previous in empty or slave_previous
+          in empty }}
+
+          '
+      sequence:
+      - action: input_text.set_value
+        target:
+          entity_id: input_text.fox_last_manager_version
+        data:
+          value: '{{ manager_current }}'
+      - action: input_text.set_value
+        target:
+          entity_id: input_text.fox_last_master_version
+        data:
+          value: '{{ master_current }}'
+      - action: input_text.set_value
+        target:
+          entity_id: input_text.fox_last_slave_version
+        data:
+          value: '{{ slave_current }}'
+    - conditions:
+      - condition: template
+        value_template: "{% set invalid = ['unknown', 'unavailable', 'none', ''] %}
+          {{ manager_current not in invalid and master_current not in invalid and\n
+          \  slave_current not in invalid }}\n"
+      - condition: template
+        value_template: "{{ manager_current != manager_previous or\n   master_current
+          != master_previous or\n   slave_current != slave_previous }}\n"
+      sequence:
+      - data:
+          title: FoxESS
+          message: 'Firmware versions updated.
+
+
+            Manager: {{ manager_previous }} -> {{ manager_current }}
+
+            Master: {{ master_previous }} -> {{ master_current }}
+
+            Slave: {{ slave_previous }} -> {{ slave_current }}
+
+            '
+        action: notify.mobile_app_iphone17pro
+      - action: input_text.set_value
+        target:
+          entity_id: input_text.fox_last_manager_version
+        data:
+          value: '{{ manager_current }}'
+      - action: input_text.set_value
+        target:
+          entity_id: input_text.fox_last_master_version
+        data:
+          value: '{{ master_current }}'
+      - action: input_text.set_value
+        target:
+          entity_id: input_text.fox_last_slave_version
+        data:
+          value: '{{ slave_current }}'
+  mode: restart
+  max_exceeded: silent
+- id: '1770030660080'
+  alias: Kitchen bench light
+  description: Treat the kitchen bench physical rocker as an edge-triggered toggle
+    for the kitchen benchtop light so it stays intuitive even if the light was changed
+    by motion logic, the app, or another automation.
+  triggers:
+  - platform: state
+    entity_id: binary_sensor.kitchen_benchlight_input
+    to: 'on'
+    id: input_changed
+  - platform: state
+    entity_id: binary_sensor.kitchen_benchlight_input
+    to: 'off'
+    id: input_changed
+  conditions: []
+  actions:
+  - choose:
+    - conditions:
+      - condition: state
+        entity_id: light.kitchen_benchtop
+        state: 'off'
+      sequence:
+      - action: light.turn_on
+        target:
+          entity_id: light.kitchen_benchtop
+        data:
+          transition: 2
+          color_temp_kelvin: 4650
+          brightness_pct: 100
+    default:
+    - action: light.turn_off
+      target:
+        entity_id: light.kitchen_benchtop
+      data:
+        transition: 2
+  mode: single
+- id: '1770098787278'
+  alias: Fox House Energy Tariff -> Night
+  description: ''
+  triggers:
+  - trigger: sun
+    event: sunset
+    offset: 0
+  actions:
+  - action: select.select_option
+    data:
+      option: night
+    target:
+      entity_id: select.house_energy
+- id: '1770098799753'
+  alias: Fox House Energy Tariff -> Day
+  triggers:
+  - trigger: sun
+    event: sunrise
+    offset: 0
+  actions:
+  - action: select.select_option
+    data:
+      option: day
+    target:
+      entity_id: select.house_energy
+  mode: single
+- id: '1770108800087'
+  alias: Arbitrage - Latch Reserve SoC Tonight
+  description: ''
+  triggers:
+  - at: '17:00:00'
+    trigger: time
+  actions:
+  - target:
+      entity_id: input_number.reserve_soc_tonight
+    data:
+      value: '{{ states(''sensor.battery_overnight_reserve_soc'') | float(35) }}'
+    action: input_number.set_value
+  mode: single
+- id: '1770108831470'
+  alias: Arbitrage - Latch Reserve SoC on Startup
+  description: ''
+  triggers:
+  - event: start
+    trigger: homeassistant
+  actions:
+  - target:
+      entity_id: input_number.reserve_soc_tonight
+    data:
+      value: '{{ states(''sensor.battery_overnight_reserve_soc'') | float(35) }}'
+    action: input_number.set_value
+  mode: single
+- id: '1770596011529'
+  alias: Grid is unavailable
+  description: ''
+  triggers:
+  - entity_id:
+    - sensor.fox_rvolt
+    below: 200
+    for:
+      hours: 0
+      minutes: 10
+      seconds: 0
+    platform: numeric_state
+  - entity_id:
+    - sensor.fox_inverter_state
+    to:
+    - Off Grid / EPS
+    - Recoverable Fault
+    - Unrecoverable Fault
+    for:
+      hours: 0
+      minutes: 5
+      seconds: 0
+    platform: state
+  conditions: []
+  actions:
+  - type: turn_off
+    device_id: bced4848c29d6d76a96cd7481fbb7b69
+    entity_id: 235c83fbb7dc2cb5c882437118add657
+    domain: switch
+  - type: turn_off
+    device_id: 634d07a6e49a7c96ee33018cba898206
+    entity_id: 88ff0ba6b592dc66c47dca25f769efe9
+    domain: switch
+  - action: notify.mobile_app_iphone17pro
+    metadata: {}
+    data:
+      title: GRID POWER OUTAGE
+      message: Power Outage detected on the grid
+  - action: notify.mobile_app_amyiphone
+    metadata: {}
+    data:
+      title: GRID POWER OUTAGE
+      message: Power Outage detected on the grid
+  mode: single
+- id: '1771048062431'
+  alias: Eva - Start away timer when leaving home
+  description: Start Eva's away timer when the Tesla leaves home and clear any stale
+    garage-open eligibility from the prior trip.
+  triggers:
+  - entity_id: device_tracker.eva_location
+    from: home
+    platform: state
+  conditions: []
+  actions:
+  - target:
+      entity_id: input_boolean.eva_eligible_for_garage_open
+    action: input_boolean.turn_off
+    data: {}
+  - target:
+      entity_id: timer.eva_away_5m
+    data:
+      duration: 00:05:00
+    action: timer.start
+  mode: single
+- id: '1771048083761'
+  alias: Eva - Cancel away timer if returned quickly
+  description: Cancel Eva's away timer and clear garage-open eligibility whenever
+    the Tesla returns home before or after the timer, so the helper cannot stay on
+    while the car is home.
+  triggers:
+  - entity_id: device_tracker.eva_location
+    to: home
+    platform: state
+  conditions: []
+  actions:
+  - target:
+      entity_id: timer.eva_away_5m
+    action: timer.cancel
+  - target:
+      entity_id: input_boolean.eva_eligible_for_garage_open
+    action: input_boolean.turn_off
+    data: {}
+  mode: single
+- id: '1771048203751'
+  alias: Eva - Mark eligible after 5 minutes away
+  description: ''
+  triggers:
+  - event_type: timer.finished
+    event_data:
+      entity_id: timer.eva_away_5m
+    trigger: event
+  conditions: []
+  actions:
+  - target:
+      entity_id:
+      - input_boolean.eva_eligible_for_garage_open
+    action: input_boolean.turn_on
+    data: {}
+  mode: single
+- id: '1771048223105'
+  alias: Garage - Open on Eva driveway webhook (after >5m away)
+  description: Open the garage only when Eva returns via the driveway webhook, the
+    car has been away long enough, and Rich was inferred to be the driver based on
+    leaving home around the same time as Eva.
+  triggers:
+  - webhook_id: EVA_IN_DRIVEWAY
+    allowed_methods:
+    - POST
+    - PUT
+    local_only: true
+    platform: webhook
+  conditions:
+  - condition: state
+    entity_id: cover.door_garage_roller_switch
+    state:
+    - closed
+  - condition: state
+    entity_id: binary_sensor.sensor_door_laundry_contact
+    state:
+    - 'off'
+  actions:
+  - choose:
+    - conditions:
+      - condition: state
+        entity_id: input_boolean.eva_eligible_for_garage_open
+        state:
+        - 'on'
+      - condition: state
+        entity_id: input_boolean.rich_is_driving_eva
+        state:
+        - 'on'
+      sequence:
+      - action: cover.open_cover
+        metadata: {}
+        target:
+          entity_id: cover.door_garage_roller_switch
+        data: {}
+      - action: timer.cancel
+        metadata: {}
+        target:
+          entity_id: timer.eva_away_5m
+        data: {}
+      - action: input_boolean.turn_off
+        metadata: {}
+        target:
+          entity_id: input_boolean.eva_eligible_for_garage_open
+        data: {}
+      - action: input_boolean.turn_off
+        target:
+          entity_id: input_boolean.rich_is_driving_eva
+        data: {}
+      - action: timer.cancel
+        target:
+          entity_id:
+          - timer.rich_left_home_for_eva_window
+          - timer.eva_left_home_for_rich_window
+          - timer.rich_driving_eva_session
+        data: {}
+  mode: single
+- id: '1771107497427'
+  alias: Driveway - Convenience light on car arrival
+  description: ''
+  triggers:
+  - webhook_id: CAR_ENTERED_DRIVEWAY
+    trigger: webhook
+  conditions:
+  - condition: sun
+    after: sunset
+    before: sunrise
+  actions:
+  - action: switch.turn_on
+    target:
+      entity_id: switch.driveway_floodlight
+  - delay:
+      hours: 0
+      minutes: 2
+      seconds: 0
+      milliseconds: 0
+  - action: switch.turn_off
+    target:
+      entity_id: switch.driveway_floodlight
+  mode: restart
+- id: '1771107620526'
+  alias: Eva arrives home turn on floodlight
+  description: Turn the driveway floodlight on briefly when Eva enters the home zone
+    after dark.
+  triggers:
+  - entity_id: device_tracker.eva_location
+    zone: zone.home
+    event: enter
+    platform: zone
+  conditions:
+  - condition: sun
+    before: sunrise
+    after: sunset
+  actions:
+  - action: switch.turn_on
+    metadata: {}
+    target:
+      entity_id: switch.driveway_floodlight
+    data: {}
+  - delay:
+      hours: 0
+      minutes: 1
+      seconds: 0
+      milliseconds: 0
+  - action: switch.turn_off
+    metadata: {}
+    target:
+      entity_id: switch.driveway_floodlight
+    data: {}
+  mode: single
+- id: '1774162511920'
+  alias: Deck Light Switch - toggle
+  description: 'Physical/manual deck switch path: a manual ON (wall switch, HomeKit,
+    UI - anything not started by an automation) holds deck and Cornford gate lights
+    on; any OFF turns both off and releases the hold for normal automation. Automation-driven
+    deck ONs (e.g. PM Mirror - Deck) are ignored so they cannot latch the hold (AB#525).'
+  triggers:
+  - trigger: state
+    entity_id: switch.deck_lights
+    from: 'off'
+    to: 'on'
+    id: 'ON'
+  - trigger: state
+    entity_id: switch.deck_lights
+    from: 'on'
+    to: 'off'
+    id: 'OFF'
+  conditions: []
+  actions:
+  - choose:
+    - conditions:
+      - condition: trigger
+        id:
+        - 'ON'
+      - alias: Manual turn-on only (not caused by an automation/script)
+        condition: template
+        value_template: '{{ trigger.to_state.context.parent_id is none }}'
+      sequence:
+      - action: input_boolean.turn_on
+        target:
+          entity_id: input_boolean.kitchen_outdoor_lights_hold
+      - action: switch.turn_on
+        target:
+          entity_id:
+          - switch.deck_lights
+          - switch.cornford_gate_light
+    - conditions:
+      - condition: trigger
+        id:
+        - 'OFF'
+      sequence:
+      - action: switch.turn_off
+        target:
+          entity_id:
+          - switch.deck_lights
+          - switch.cornford_gate_light
+      - action: input_boolean.turn_off
+        target:
+          entity_id: input_boolean.kitchen_outdoor_lights_hold
+  mode: single
+- id: '1774163212764'
+  alias: Laundry Door Light - Turn on (Option A presence)
+  description: Turn on the laundry door light when the deck-corridor presence sensor
+    (binary_sensor.laundry_door_light_presence - OR of deck_entry_critical and deck_stairs_entry_critical,
+    2 min delay_off) goes on, OR when the laundry door contact opens as a safety kick.
+    Dark only.
+  triggers:
+  - platform: state
+    entity_id: binary_sensor.laundry_door_light_presence
+    from: 'off'
+    to: 'on'
+  - platform: state
+    entity_id: binary_sensor.sensor_door_laundry_contact
+    from: 'off'
+    to: 'on'
+  conditions:
+  - condition: state
+    entity_id: sun.sun
+    state: below_horizon
+  actions:
+  - action: switch.turn_on
+    target:
+      entity_id: switch.laundry_door_light
+  mode: restart
+- id: '1774163425566'
+  alias: Laundry door light - auto turn off (Option A)
+  description: Turn off the laundry door light when the deck-corridor presence sensor
+    goes off (its delay_off provides the 2 min coast), or as a safety watchdog if
+    the switch has been on for 5 minutes regardless of presence.
+  triggers:
+  - platform: state
+    entity_id: binary_sensor.laundry_door_light_presence
+    from: 'on'
+    to: 'off'
+  - platform: state
+    entity_id: switch.laundry_door_light
+    to: 'on'
+    for:
+      minutes: 5
+  conditions: []
+  actions:
+  - action: switch.turn_off
+    target:
+      entity_id: switch.laundry_door_light
+  mode: restart
+- id: '1774163557215'
+  alias: Cornford Light - automatic turn off
+  description: Two-minute safety watchdog, except while the kitchen physical switch
+    has explicitly held the outdoor lights on.
+  triggers:
+  - type: turned_on
+    device_id: e01e0798a380c473295eb4dbb0930ff4
+    entity_id: a55872ab39d049559aafc21286c86c13
+    domain: switch
+    trigger: device
+    for:
+      hours: 0
+      minutes: 2
+      seconds: 0
+  conditions:
+  - condition: state
+    entity_id: input_boolean.kitchen_outdoor_lights_hold
+    state: 'off'
+  actions:
+  - action: switch.turn_off
+    target:
+      entity_id: switch.cornford_gate_light
+  mode: restart
+- id: '1774163812191'
+  alias: Driveway flood light - auto turn off
+  description: ''
+  triggers:
+  - type: turned_on
+    device_id: ebc920559710c469c78116ce9986309d
+    entity_id: 7a8e1705f12e116e8c2041b74c40ee1e
+    domain: switch
+    trigger: device
+    for:
+      hours: 0
+      minutes: 1
+      seconds: 30
+  conditions: []
+  actions:
+  - type: turn_off
+    device_id: ebc920559710c469c78116ce9986309d
+    entity_id: 7a8e1705f12e116e8c2041b74c40ee1e
+    domain: switch
+  mode: restart
+- id: '1774164714035'
+  alias: Garage Ceiling Light - auto turn off
+  description: 'Fallback when the presence model is disabled: enforce an unconditional
+    30-minute hard cap. Generic camera motion is deliberately excluded.'
+  triggers:
+  - platform: state
+    entity_id: switch.garage_ceilinglight
+    to: 'on'
+    for:
+      hours: 0
+      minutes: 30
+      seconds: 0
+  conditions:
+  - condition: state
+    entity_id: input_boolean.presence_model_active
+    state: 'off'
+  actions:
+  - action: switch.turn_off
+    target:
+      entity_id:
+      - switch.garage_ceilinglight
+      - switch.garage_benchlight
+    data: {}
+  mode: restart
+- id: '1774164970588'
+  alias: Garage Ceiling Lights - turn on
+  description: Turn on the garage ceiling AND bench lights when the garage door opens,
+    fused presence (dual radar or a sustained Frigate person detection from either
+    garage camera) is detected, or the laundry door opens. Generic camera motion is
+    deliberately excluded. Explicit from-state prevents restart restoration (unknown/unavailable
+    -> on/open) from firing this automation.
+  triggers:
+  - platform: state
+    id: garage_door_open
+    entity_id: cover.door_garage_roller_switch
+    from: closed
+    to: open
+  - platform: state
+    id: garage_presence
+    entity_id: binary_sensor.pm_presence_garage
+    from: 'off'
+    to: 'on'
+  - platform: state
+    id: laundry_door_open
+    entity_id: binary_sensor.sensor_door_laundry_contact
+    from: 'off'
+    to: 'on'
+  conditions: []
+  actions:
+  - action: switch.turn_on
+    target:
+      entity_id:
+      - switch.garage_ceilinglight
+      - switch.garage_benchlight
+    data: {}
+  mode: restart
+- id: '1780641600001'
+  alias: Garage Bench Light - mirror ceiling
+  description: Bench light mirrors the ceiling light. When switch.garage_ceilinglight
+    flips on/off (manually, via the turn-on automation, via auto-off, or any other
+    source), the bench follows. This gives the bench an auto-off path via the ceiling
+    auto-off (id 1774164714035) and keeps the two physically-co-located fixtures in
+    sync. Explicit from-state on each trigger prevents restart restoration (unknown/unavailable
+    -> on/off) from firing this automation.
+  triggers:
+  - platform: state
+    id: ceiling_on
+    entity_id: switch.garage_ceilinglight
+    from: 'off'
+    to: 'on'
+  - platform: state
+    id: ceiling_off
+    entity_id: switch.garage_ceilinglight
+    from: 'on'
+    to: 'off'
+  conditions: []
+  actions:
+  - choose:
+    - conditions:
+      - condition: trigger
+        id: ceiling_on
+      sequence:
+      - action: switch.turn_on
+        target:
+          entity_id: switch.garage_benchlight
+        data: {}
+    - conditions:
+      - condition: trigger
+        id: ceiling_off
+      sequence:
+      - action: switch.turn_off
+        target:
+          entity_id: switch.garage_benchlight
+        data: {}
+  mode: restart
+- id: '1774857018458'
+  alias: Restart Hotwater
+  description: Press the hot-water restart button automatically at 3 AM each Sunday.
+  triggers:
+  - at: 03:00:00
+    weekday:
+    - sun
+    platform: time
+  conditions: []
+  actions:
+  - device_id: bced4848c29d6d76a96cd7481fbb7b69
+    domain: button
+    entity_id: cf78e280e073b693880ff626173f27b9
+    type: press
+  mode: single
+- id: '1778457788438'
+  alias: EV Smart - feed arbitrage EV forecast
+  description: One-way compatibility writer. When EV smart charging is enabled, copy
+    the canonical unlatched EV expected top-up into the arbitrage EV expected kWh
+    register so the house brain can account for likely EV load. If the canonical sensor
+    is unavailable, retain the previous register value. When smart charging is disabled,
+    explicitly clear the register to 0.
+  triggers:
+  - platform: state
+    entity_id: sensor.ev_smart_expected_topup_kwh
+  - platform: state
+    entity_id: input_boolean.ev_smart_charging_enabled
+  - platform: time_pattern
+    minutes: /15
+  actions:
+  - choose:
+    - conditions:
+      - condition: state
+        entity_id: input_boolean.ev_smart_charging_enabled
+        state: 'on'
+      sequence:
+      - variables:
+          topup_raw: '{{ states(''sensor.ev_smart_expected_topup_kwh'') }}'
+          topup: '{{ states(''sensor.ev_smart_expected_topup_kwh'')|float(0) }}'
+      - action: input_number.set_value
+        target:
+          entity_id: input_number.arb_ev_expected_kwh_today
+        data:
+          value: "{% if topup_raw in ['unknown','unavailable','none','None',''] %}\n
+            \ {{ states('input_number.arb_ev_expected_kwh_today') | float(0) }}\n{%
+            else %}\n  {{ [topup, 0] | max }}\n{% endif %}"
+    default:
+    - action: input_number.set_value
+      target:
+        entity_id: input_number.arb_ev_expected_kwh_today
+      data:
+        value: 0
+  mode: single
+- id: '1778458500741'
+  alias: EV Smart - detect calendar trip
+  description: Scans the Family CalDAV calendar for upcoming trip-like events and
+    exposes the result to EV smart charging. Calendar trip detection raises the EV
+    target SOC, while the manual trip-mode helper remains available as an override.
+  triggers:
+  - platform: homeassistant
+    event: start
+    id: ha_start
+  - platform: time_pattern
+    minutes: /30
+    id: scheduled_scan
+  - platform: state
+    entity_id:
+    - input_number.ev_calendar_trip_lookahead_hours
+    - input_text.ev_calendar_trip_keywords
+    - input_text.ev_calendar_local_ignore_terms
+    id: settings_changed
+  conditions: []
+  actions:
+  - target:
+      entity_id: calendar.family_2
+    data:
+      start_date_time: '{{ now().isoformat() }}'
+      end_date_time: '{{ (now() + timedelta(hours=states(''input_number.ev_calendar_trip_lookahead_hours'')
+        | int(336))).isoformat() }}'
+    response_variable: calendar_scan
+    action: calendar.get_events
+  - variables:
+      trip_summary: "{% set events = calendar_scan['calendar.family_2']['events']
+        | default([]) %}\n{% set keywords = states('input_text.ev_calendar_trip_keywords').lower().split(',')
+        | map('trim') | reject('eq','') | list %}\n{% set ignore = states('input_text.ev_calendar_local_ignore_terms').lower().split(',')
+        | map('trim') | reject('eq','') | list %}\n{% set ns = namespace(value='')
+        %}\n{% for e in events if ns.value == '' %}\n  {% set summary = e.get('summary','')
+        %}\n  {% set location = e.get('location','') %}\n  {% set haystack = (summary
+        ~ ' ' ~ location) | lower %}\n  {% set hit = keywords | select('in', haystack)
+        | list | count > 0 %}\n  {% set ignored = ignore | select('in', haystack)
+        | list | count > 0 %}\n  {% if location | trim | length > 0 and hit and not
+        ignored %}\n    {% set ns.value = summary %}\n  {% endif %}\n{% endfor %}\n{{
+        ns.value }}"
+      trip_location: "{% set events = calendar_scan['calendar.family_2']['events']
+        | default([]) %}\n{% set keywords = states('input_text.ev_calendar_trip_keywords').lower().split(',')
+        | map('trim') | reject('eq','') | list %}\n{% set ignore = states('input_text.ev_calendar_local_ignore_terms').lower().split(',')
+        | map('trim') | reject('eq','') | list %}\n{% set ns = namespace(value='')
+        %}\n{% for e in events if ns.value == '' %}\n  {% set summary = e.get('summary','')
+        %}\n  {% set location = e.get('location','') %}\n  {% set haystack = (summary
+        ~ ' ' ~ location) | lower %}\n  {% set hit = keywords | select('in', haystack)
+        | list | count > 0 %}\n  {% set ignored = ignore | select('in', haystack)
+        | list | count > 0 %}\n  {% if location | trim | length > 0 and hit and not
+        ignored %}\n    {% set ns.value = location | replace('\\n', ', ') %}\n  {%
+        endif %}\n{% endfor %}\n{{ ns.value }}"
+      trip_start: "{% set events = calendar_scan['calendar.family_2']['events'] |
+        default([]) %}\n{% set keywords = states('input_text.ev_calendar_trip_keywords').lower().split(',')
+        | map('trim') | reject('eq','') | list %}\n{% set ignore = states('input_text.ev_calendar_local_ignore_terms').lower().split(',')
+        | map('trim') | reject('eq','') | list %}\n{% set ns = namespace(value='')
+        %}\n{% for e in events if ns.value == '' %}\n  {% set summary = e.get('summary','')
+        %}\n  {% set location = e.get('location','') %}\n  {% set haystack = (summary
+        ~ ' ' ~ location) | lower %}\n  {% set hit = keywords | select('in', haystack)
+        | list | count > 0 %}\n  {% set ignored = ignore | select('in', haystack)
+        | list | count > 0 %}\n  {% if location | trim | length > 0 and hit and not
+        ignored %}\n    {% set ns.value = e.get('start','') %}\n  {% endif %}\n{%
+        endfor %}\n{{ ns.value }}"
+  - choose:
+    - conditions:
+      - '{{ trip_summary | trim | length > 0 }}'
+      sequence:
+      - target:
+          entity_id: input_boolean.ev_calendar_trip_detected
+        action: input_boolean.turn_on
+      - target:
+          entity_id: input_text.ev_calendar_trip_summary
+        data:
+          value: '{{ trip_summary[:255] }}'
+        action: input_text.set_value
+      - target:
+          entity_id: input_text.ev_calendar_trip_location
+        data:
+          value: '{{ trip_location[:255] }}'
+        action: input_text.set_value
+      - target:
+          entity_id: input_text.ev_calendar_trip_reason
+        data:
+          value: 'Trip prep from Family calendar: {{ trip_summary }} at {{ trip_location
+            }}'
+        action: input_text.set_value
+      - target:
+          entity_id: input_datetime.ev_calendar_trip_start
+        data:
+          datetime: '{{ as_datetime(trip_start).strftime(''%Y-%m-%d %H:%M:%S'') }}'
+        action: input_datetime.set_datetime
+    default:
+    - target:
+        entity_id: input_boolean.ev_calendar_trip_detected
+      action: input_boolean.turn_off
+    - target:
+        entity_id: input_text.ev_calendar_trip_summary
+      data:
+        value: No calendar trip detected
+      action: input_text.set_value
+    - target:
+        entity_id: input_text.ev_calendar_trip_location
+      data:
+        value: ''
+      action: input_text.set_value
+    - target:
+        entity_id: input_text.ev_calendar_trip_reason
+      data:
+        value: No matching Family calendar event in the lookahead window.
+      action: input_text.set_value
+  mode: restart
+- id: '1778460691291'
+  alias: Alarmo - Presence mode follows people
+  initial_state: false
+  description: Keeps an already-armed Alarmo mode aligned with Rich/Amy presence.
+    If someone is home, armed_away is softened to armed_home. If nobody is home for
+    10 minutes, armed_home is raised to armed_away. It does not arm a disarmed system
+    and does not disarm on arrival.
+  triggers:
+  - platform: state
+    entity_id:
+    - person.rich_the_admin
+    - person.amy
+    to: home
+    id: someone_home
+  - platform: state
+    entity_id:
+    - person.rich_the_admin
+    - person.amy
+    from: home
+    for:
+      hours: 0
+      minutes: 10
+      seconds: 0
+    id: someone_left_home
+  - platform: state
+    entity_id: alarm_control_panel.alarmo
+    to: armed_home
+    id: alarm_armed_home
+  - platform: state
+    entity_id: alarm_control_panel.alarmo
+    to: armed_away
+    id: alarm_armed_away
+  - platform: time_pattern
+    minutes: /10
+    id: periodic_sync
+  conditions:
+  - condition: state
+    entity_id: input_boolean.alarmo_presence_mode_enabled
+    state: 'on'
+  - condition: not
+    conditions:
+    - condition: state
+      entity_id: alarm_control_panel.alarmo
+      state:
+      - disarmed
+      - triggered
+      - arming
+      - pending
+      - unavailable
+      - unknown
+  actions:
+  - choose:
+    - conditions:
+      - condition: state
+        entity_id: alarm_control_panel.alarmo
+        state: armed_away
+      - condition: or
+        conditions:
+        - condition: state
+          entity_id: person.rich_the_admin
+          state: home
+        - condition: state
+          entity_id: person.amy
+          state: home
+      sequence:
+      - action: alarm_control_panel.alarm_arm_home
+        target:
+          entity_id: alarm_control_panel.alarmo
+      - action: input_boolean.turn_off
+        target:
+          entity_id: input_boolean.occupancy_simulation
+      - action: input_text.set_value
+        target:
+          entity_id: input_text.alarmo_presence_mode_reason
+        data:
+          value: Someone is home, so Alarmo was kept armed but changed from away to
+            home mode.
+    - conditions:
+      - condition: state
+        entity_id: alarm_control_panel.alarmo
+        state: armed_home
+      - condition: not
+        conditions:
+        - condition: state
+          entity_id: person.rich_the_admin
+          state:
+          - home
+          - unknown
+          - unavailable
+      - condition: not
+        conditions:
+        - condition: state
+          entity_id: person.amy
+          state:
+          - home
+          - unknown
+          - unavailable
+      sequence:
+      - action: alarm_control_panel.alarm_arm_away
+        target:
+          entity_id: alarm_control_panel.alarmo
+      - action: input_boolean.turn_on
+        target:
+          entity_id: input_boolean.occupancy_simulation
+      - action: input_text.set_value
+        target:
+          entity_id: input_text.alarmo_presence_mode_reason
+        data:
+          value: Nobody has been home for 10 minutes, so Alarmo was kept armed and
+            changed from home to away mode.
+    - conditions:
+      - condition: state
+        entity_id: alarm_control_panel.alarmo
+        state: armed_away
+      - condition: not
+        conditions:
+        - condition: state
+          entity_id: person.rich_the_admin
+          state:
+          - home
+          - unknown
+          - unavailable
+      - condition: not
+        conditions:
+        - condition: state
+          entity_id: person.amy
+          state:
+          - home
+          - unknown
+          - unavailable
+      sequence:
+      - action: input_boolean.turn_on
+        target:
+          entity_id: input_boolean.occupancy_simulation
+      - action: input_text.set_value
+        target:
+          entity_id: input_text.alarmo_presence_mode_reason
+        data:
+          value: Alarmo is armed away and nobody is home; occupancy simulation is
+            enabled.
+    - conditions:
+      - condition: or
+        conditions:
+        - condition: state
+          entity_id: person.rich_the_admin
+          state: home
+        - condition: state
+          entity_id: person.amy
+          state: home
+      sequence:
+      - action: input_boolean.turn_off
+        target:
+          entity_id: input_boolean.occupancy_simulation
+      - action: input_text.set_value
+        target:
+          entity_id: input_text.alarmo_presence_mode_reason
+        data:
+          value: Someone is home; occupancy simulation is off and Alarmo presence
+            mode took no further action.
+  mode: restart
+- id: '1778461318495'
+  alias: Home Security - voice alerts while armed home
+  description: Calm spoken perimeter-awareness alerts for armed_home mode. Announces
+    driveway car arrivals, yard person detections, and backyard gate openings through
+    inside speakers. Uses a cooldown to avoid repeated chatter and does not trigger
+    sirens, strobes, or Alarmo.
+  triggers:
+  - platform: webhook
+    webhook_id: CAR_ENTERED_DRIVEWAY
+    id: car_driveway
+  - platform: state
+    entity_id: binary_sensor.sensor_door_backyard_gate_contact
+    to: 'on'
+    id: back_gate_opened
+  - platform: state
+    entity_id: binary_sensor.front_yard_perimeter_warning_person_occupancy
+    to: 'on'
+    for:
+      hours: 0
+      minutes: 0
+      seconds: 3
+    id: front_yard_person
+  - platform: state
+    entity_id: binary_sensor.driveway_perimeter_warning_person_occupancy
+    to: 'on'
+    for:
+      hours: 0
+      minutes: 0
+      seconds: 3
+    id: driveway_person
+  - platform: state
+    entity_id: binary_sensor.back_yard_inner_perimeter_person_occupancy
+    to: 'on'
+    for:
+      hours: 0
+      minutes: 0
+      seconds: 3
+    id: back_yard_person
+  - platform: state
+    entity_id: binary_sensor.cornford_yard_inner_perimeter_person_occupancy
+    to: 'on'
+    for:
+      hours: 0
+      minutes: 0
+      seconds: 3
+    id: side_yard_person
+  - platform: state
+    entity_id: binary_sensor.cornford_gate_person_occupancy
+    to: 'on'
+    for:
+      hours: 0
+      minutes: 0
+      seconds: 3
+    id: cornford_gate_person
+  conditions:
+  - condition: state
+    entity_id: input_boolean.home_security_voice_alerts_enabled
+    state: 'on'
+  - condition: state
+    entity_id: alarm_control_panel.alarmo
+    state: armed_home
+  - condition: state
+    entity_id: timer.home_security_voice_alert_cooldown
+    state: idle
+  actions:
+  - variables:
+      alert_message: "{% set messages = {\n  'car_driveway': 'Just a heads up, a car
+        has come into the driveway.',\n  'back_gate_opened': 'Just a heads up, the
+        backyard gate has opened.',\n  'front_yard_person': 'Just a heads up, someone
+        is out the front.',\n  'driveway_person': 'Just a heads up, someone is in
+        the driveway.',\n  'back_yard_person': 'Just a heads up, someone is in the
+        back yard.',\n  'side_yard_person': 'Just a heads up, someone is beside the
+        house.',\n  'cornford_gate_person': 'Just a heads up, someone is at the Cornford
+        gate.'\n} %}\n{{ messages.get(trigger.id, 'Just a heads up, there is a home
+        security alert.') }}"
+  - action: timer.start
+    target:
+      entity_id: timer.home_security_voice_alert_cooldown
+  - action: input_text.set_value
+    target:
+      entity_id: input_text.home_security_last_voice_alert
+    data:
+      value: '{{ now().strftime(''%H:%M'') }} - {{ alert_message }}'
+  - action: script.security_voice_announce_inside
+    data:
+      message: '{{ alert_message }}'
+  mode: single
+- id: '1778481811095'
+  alias: Rich - infer driving Eva when leaving home
+  description: When Rich leaves home, open a short inference window. If Eva has also
+    just left home, mark Rich as likely driving Eva and start a session timer. This
+    is a heuristic for the garage auto-open path.
+  triggers:
+  - platform: state
+    entity_id: person.rich_the_admin
+    from: home
+  actions:
+  - action: timer.start
+    target:
+      entity_id: timer.rich_left_home_for_eva_window
+  - choose:
+    - conditions:
+      - condition: state
+        entity_id: timer.eva_left_home_for_rich_window
+        state: active
+      sequence:
+      - action: input_boolean.turn_on
+        target:
+          entity_id: input_boolean.rich_is_driving_eva
+      - action: timer.start
+        target:
+          entity_id: timer.rich_driving_eva_session
+      - action: timer.cancel
+        target:
+          entity_id:
+          - timer.rich_left_home_for_eva_window
+          - timer.eva_left_home_for_rich_window
+  mode: restart
+- id: '1778481815352'
+  alias: Eva - infer Rich driving when leaving home
+  description: When Eva leaves home, open a short inference window. If Rich has also
+    just left home, mark Rich as likely driving Eva and start a session timer. This
+    is a heuristic for the garage auto-open path.
+  triggers:
+  - platform: state
+    entity_id: device_tracker.eva_location
+    from: home
+  actions:
+  - action: timer.start
+    target:
+      entity_id: timer.eva_left_home_for_rich_window
+  - choose:
+    - conditions:
+      - condition: state
+        entity_id: timer.rich_left_home_for_eva_window
+        state: active
+      sequence:
+      - action: input_boolean.turn_on
+        target:
+          entity_id: input_boolean.rich_is_driving_eva
+      - action: timer.start
+        target:
+          entity_id: timer.rich_driving_eva_session
+      - action: timer.cancel
+        target:
+          entity_id:
+          - timer.rich_left_home_for_eva_window
+          - timer.eva_left_home_for_rich_window
+  mode: restart
+- id: '1778481819065'
+  alias: Rich - clear driving Eva inference
+  description: Clear the Rich driving Eva session when Rich comes home, Eva comes
+    home, or the session timer expires. This keeps the garage auto-open gate scoped
+    to the current outing.
+  triggers:
+  - platform: state
+    entity_id: person.rich_the_admin
+    to: home
+  - platform: state
+    entity_id: device_tracker.eva_location
+    to: home
+  - platform: event
+    event_type: timer.finished
+    event_data:
+      entity_id: timer.rich_driving_eva_session
+  actions:
+  - action: input_boolean.turn_off
+    target:
+      entity_id: input_boolean.rich_is_driving_eva
+  - action: timer.cancel
+    target:
+      entity_id:
+      - timer.rich_left_home_for_eva_window
+      - timer.eva_left_home_for_rich_window
+      - timer.rich_driving_eva_session
+  mode: single
+- id: '1778483160531'
+  alias: Apple TV - Cache playback metadata
+  description: Capture the richest Apple TV metadata Home Assistant exposes using
+    native state and attribute triggers so the TV Room tracker and recorder keep title,
+    context, app, artwork, content type, and duration even when an app later drops
+    those attributes.
+  triggers:
+  - platform: state
+    entity_id: media_player.apple_tv_tvroom
+  - platform: state
+    entity_id: media_player.apple_tv_tvroom
+    attribute: app_name
+  - platform: state
+    entity_id: media_player.apple_tv_tvroom
+    attribute: media_title
+  - platform: state
+    entity_id: media_player.apple_tv_tvroom
+    attribute: media_series_title
+  - platform: state
+    entity_id: media_player.apple_tv_tvroom
+    attribute: entity_picture
+  - platform: state
+    entity_id: media_player.apple_tv_tvroom
+    attribute: media_artist
+  - platform: state
+    entity_id: media_player.apple_tv_tvroom
+    attribute: media_album_name
+  - platform: state
+    entity_id: media_player.apple_tv_tvroom
+    attribute: media_duration
+  - platform: state
+    entity_id: media_player.apple_tv_tvroom
+    attribute: media_content_type
+  conditions: []
+  actions:
+  - if:
+    - condition: template
+      value_template: '{{ title | trim != '''' }}'
+    then:
+    - action: input_text.set_value
+      target:
+        entity_id: input_text.apple_tv_last_media_title
+      data:
+        value: '{{ title[:255] }}'
+  - if:
+    - condition: template
+      value_template: '{{ media_context | trim != '''' }}'
+    then:
+    - action: input_text.set_value
+      target:
+        entity_id: input_text.apple_tv_last_media_context
+      data:
+        value: '{{ media_context | trim | truncate(255, true, '''') }}'
+  - if:
+    - condition: template
+      value_template: '{{ app | trim != '''' }}'
+    then:
+    - action: input_text.set_value
+      target:
+        entity_id: input_text.apple_tv_last_media_app
+      data:
+        value: '{{ app[:100] }}'
+  - if:
+    - condition: template
+      value_template: '{{ content_type | trim != '''' }}'
+    then:
+    - action: input_text.set_value
+      target:
+        entity_id: input_text.apple_tv_last_content_type
+      data:
+        value: '{{ content_type[:100] }}'
+  - if:
+    - condition: template
+      value_template: '{{ media_duration | int(0) > 0 }}'
+    then:
+    - action: input_number.set_value
+      target:
+        entity_id: input_number.apple_tv_last_media_duration
+      data:
+        value: '{{ media_duration | int(0) }}'
+  - if:
+    - condition: template
+      value_template: '{{ art_url | trim != '''' }}'
+    then:
+    - action: input_text.set_value
+      target:
+        entity_id: input_text.apple_tv_last_artwork
+      data:
+        value: '{{ art_url[:255] }}'
+  - if:
+    - condition: template
+      value_template: '{{ title | trim != '''' or media_context | trim != '''' or
+        app | trim != '''' or content_type | trim != '''' or media_duration | int(0)
+        > 0 or art_url | trim != '''' }}'
+    then:
+    - action: input_datetime.set_datetime
+      target:
+        entity_id: input_datetime.apple_tv_last_metadata_at
+      data:
+        datetime: '{{ now().strftime(''%Y-%m-%d %H:%M:%S'') }}'
+  mode: restart
+  initial_state: true
+  variables:
+    app: '{{ state_attr(''media_player.apple_tv_tvroom'', ''app_name'') or state_attr(''media_player.apple_tv_tvroom'',
+      ''app_id'') or '''' }}'
+    title: '{{ state_attr(''media_player.apple_tv_tvroom'', ''media_title'') or state_attr(''media_player.apple_tv_tvroom'',
+      ''media_series_title'') or '''' }}'
+    media_context: '{% set series = state_attr(''media_player.apple_tv_tvroom'', ''media_series_title'')
+      or '''' %}
+
+      {% set season = state_attr(''media_player.apple_tv_tvroom'', ''media_season'')
+      %}
+
+      {% set episode = state_attr(''media_player.apple_tv_tvroom'', ''media_episode'')
+      %}
+
+      {% set artist = state_attr(''media_player.apple_tv_tvroom'', ''media_artist'')
+      or '''' %}
+
+      {% set album = state_attr(''media_player.apple_tv_tvroom'', ''media_album_name'')
+      or '''' %}
+
+      {% set ctype = state_attr(''media_player.apple_tv_tvroom'', ''media_content_type'')
+      or '''' %}
+
+      {% if series and (state_attr(''media_player.apple_tv_tvroom'', ''media_title'')
+      or '''') and series != (state_attr(''media_player.apple_tv_tvroom'', ''media_title'')
+      or '''') %}
+
+      {{ series }}{% if season not in [none, ''''] %} ?? S{{ season }}{% endif %}{%
+      if episode not in [none, ''''] %}E{{ episode }}{% endif %}
+
+      {% elif artist or album %}
+
+      {{ artist }}{% if album %} ?? {{ album }}{% endif %}
+
+      {% elif ctype %}
+
+      {{ ctype | replace(''_'', '' '') | title }}
+
+      {% else %}
+
+
+      {% endif %}'
+    content_type: '{{ state_attr(''media_player.apple_tv_tvroom'', ''media_content_type'')
+      or '''' }}'
+    media_duration: '{{ state_attr(''media_player.apple_tv_tvroom'', ''media_duration'')
+      | int(0) }}'
+    art_url: '{% set art = state_attr(''media_player.apple_tv_tvroom'', ''entity_picture'')
+      or '''' %}{% if art and ''cache='' in art %}{{ art.split(''cache='', 1)[1] }}{%
+      else %}{{ art }}{% endif %}'
+- id: '1778484901180'
+  alias: Alarmo - Exit night mode on kitchen morning motion
+  description: When morning kitchen/dining motion is detected for 5 seconds while
+    Alarmo is armed_night, leave night mode without disarming. If someone is home,
+    change to armed_home. If nobody is home, change to armed_away. Uses the existing
+    kitchen/dining motion path and a short debounce to avoid brief noise.
+  triggers:
+  - platform: state
+    entity_id: binary_sensor.motionsensor_livingroom_occupancy
+    to: 'on'
+    for:
+      hours: 0
+      minutes: 0
+      seconds: 5
+  conditions:
+  - condition: state
+    entity_id: alarm_control_panel.alarmo
+    state: armed_night
+  - condition: time
+    after: 05:00:00
+    before: '10:30:00'
+  actions:
+  - choose:
+    - conditions:
+      - condition: or
+        conditions:
+        - condition: state
+          entity_id: person.rich_the_admin
+          state: home
+        - condition: state
+          entity_id: person.amy
+          state: home
+      sequence:
+      - action: alarm_control_panel.alarm_arm_home
+        target:
+          entity_id: alarm_control_panel.alarmo
+      - action: input_boolean.turn_off
+        target:
+          entity_id: input_boolean.occupancy_simulation
+      - action: input_text.set_value
+        target:
+          entity_id: input_text.alarmo_presence_mode_reason
+        data:
+          value: Morning kitchen motion ended night mode and kept Alarmo armed in
+            home mode because someone is home.
+    - conditions:
+      - condition: not
+        conditions:
+        - condition: state
+          entity_id: person.rich_the_admin
+          state:
+          - home
+          - unknown
+          - unavailable
+      - condition: not
+        conditions:
+        - condition: state
+          entity_id: person.amy
+          state:
+          - home
+          - unknown
+          - unavailable
+      sequence:
+      - action: alarm_control_panel.alarm_arm_away
+        target:
+          entity_id: alarm_control_panel.alarmo
+      - action: input_boolean.turn_on
+        target:
+          entity_id: input_boolean.occupancy_simulation
+      - action: input_text.set_value
+        target:
+          entity_id: input_text.alarmo_presence_mode_reason
+        data:
+          value: Morning kitchen motion ended night mode and kept Alarmo armed in
+            away mode because nobody is home.
+  mode: single
+  initial_state: true
+- id: '1778618700000'
+  alias: Alarmo - Arm night when the house settles dark
+  description: Arm Alarmo in night mode when the key indoor lights have been off for
+    a short settling period during bedtime hours. Give a brief spoken warning in the
+    bedroom for normal bedtime light-off events, and use a silent 1 AM fallback if
+    the house is clearly dark but earlier triggers were missed.
+  triggers:
+  - platform: state
+    entity_id:
+    - light.dimmer_bedroom_master_ceiling
+    - light.bedroom_master_amy
+    - light.bedroom_master_rich
+    - light.0x001788010c60ed6b
+    - light.dining_lights
+    - light.kitchen_benchtop
+    - light.dimmer_office_ceiling
+    - light.light_office_reading
+    - light.dimmer_tvroom_ceiling
+    - light.0x001788010c6bd62f
+    - light.0x001788010c633c49
+    to: 'off'
+    for:
+      seconds: 5
+    id: lights_out
+  - platform: time
+    at: '20:30:00'
+    id: bedtime_start
+  - platform: time
+    at: 01:00:00
+    id: final_fallback
+  conditions:
+  - condition: time
+    after: '20:30:00'
+    before: 03:00:00
+  - condition: state
+    entity_id: alarm_control_panel.alarmo
+    state:
+    - disarmed
+    - armed_home
+  - condition: state
+    entity_id: input_boolean.alarmo_night_mode_latched
+    state: 'off'
+  - condition: or
+    conditions:
+    - condition: state
+      entity_id: person.rich_the_admin
+      state: home
+    - condition: state
+      entity_id: person.amy
+      state: home
+  - condition: state
+    entity_id: light.dimmer_bedroom_master_ceiling
+    state: 'off'
+  - condition: state
+    entity_id: light.bedroom_master_amy
+    state: 'off'
+  - condition: state
+    entity_id: light.bedroom_master_rich
+    state: 'off'
+  - condition: state
+    entity_id: light.0x001788010c60ed6b
+    state: 'off'
+  - condition: state
+    entity_id: light.dining_lights
+    state: 'off'
+  - condition: state
+    entity_id: light.kitchen_benchtop
+    state: 'off'
+  - condition: state
+    entity_id: light.dimmer_office_ceiling
+    state: 'off'
+  - condition: state
+    entity_id: light.light_office_reading
+    state: 'off'
+  - condition: state
+    entity_id: light.dimmer_tvroom_ceiling
+    state: 'off'
+  - condition: state
+    entity_id: light.0x001788010c6bd62f
+    state: 'off'
+  - condition: state
+    entity_id: light.0x001788010c633c49
+    state: 'off'
+  actions:
+  - choose:
+    - conditions:
+      - condition: trigger
+        id:
+        - lights_out
+        - bedtime_start
+      sequence:
+      - delay:
+          minutes: 2
+  - condition: time
+    after: '20:30:00'
+    before: 03:00:00
+  - condition: state
+    entity_id: alarm_control_panel.alarmo
+    state:
+    - disarmed
+    - armed_home
+  - condition: state
+    entity_id: input_boolean.alarmo_night_mode_latched
+    state: 'off'
+  - condition: or
+    conditions:
+    - condition: state
+      entity_id: person.rich_the_admin
+      state: home
+    - condition: state
+      entity_id: person.amy
+      state: home
+  - condition: state
+    entity_id: light.dimmer_bedroom_master_ceiling
+    state: 'off'
+  - condition: state
+    entity_id: light.bedroom_master_amy
+    state: 'off'
+  - condition: state
+    entity_id: light.bedroom_master_rich
+    state: 'off'
+  - condition: state
+    entity_id: light.0x001788010c60ed6b
+    state: 'off'
+  - condition: state
+    entity_id: light.dining_lights
+    state: 'off'
+  - condition: state
+    entity_id: light.kitchen_benchtop
+    state: 'off'
+  - condition: state
+    entity_id: light.dimmer_office_ceiling
+    state: 'off'
+  - condition: state
+    entity_id: light.light_office_reading
+    state: 'off'
+  - condition: state
+    entity_id: light.dimmer_tvroom_ceiling
+    state: 'off'
+  - condition: state
+    entity_id: light.0x001788010c6bd62f
+    state: 'off'
+  - condition: state
+    entity_id: light.0x001788010c633c49
+    state: 'off'
+  - action: alarm_control_panel.alarm_arm_night
+    target:
+      entity_id: alarm_control_panel.alarmo
+  - action: input_boolean.turn_on
+    target:
+      entity_id: input_boolean.alarmo_night_mode_latched
+  - action: input_boolean.turn_off
+    target:
+      entity_id: input_boolean.occupancy_simulation
+  - action: input_text.set_value
+    target:
+      entity_id: input_text.alarmo_presence_mode_reason
+    data:
+      value: Key indoor lights stayed off through the bedtime settling period, or
+        the silent overnight fallback confirmed the house was dark, so Alarmo was
+        armed in night mode.
+  mode: restart
+  initial_state: true
+- id: '1779055005400'
+  alias: Alarmo - Announce when night mode arms
+  description: Speak once in the bedroom when Alarmo enters armed_night, whether it
+    was auto-armed by the lights-out flow or manually armed via HomeKit/Siri.
+  triggers:
+  - platform: state
+    entity_id: alarm_control_panel.alarmo
+    to: armed_night
+  conditions:
+  - condition: state
+    entity_id: input_boolean.alarmo_night_warning_announced
+    state: 'off'
+  actions:
+  - action: input_boolean.turn_on
+    target:
+      entity_id: input_boolean.alarmo_night_warning_announced
+  - variables:
+      night_armed_message: '{% set front_locked = is_state(''lock.aqara_smart_lock_a100'',
+        ''locked'') %} {% set back_locked = is_state(''lock.aqara_smart_lock_u100'',
+        ''locked'') %} {% if front_locked and back_locked %} Night mode is armed.
+        The front and back doors are locked. {% elif front_locked and not back_locked
+        %} Night mode is armed. The front door is locked, and the back door is unlocked.
+        {% elif back_locked and not front_locked %} Night mode is armed. The back
+        door is locked, and the front door is unlocked. {% else %} Night mode is armed.
+        The front and back doors are unlocked. {% endif %}'
+  - action: media_player.volume_mute
+    target:
+      entity_id: media_player.bedroom_speaker
+    data:
+      is_volume_muted: false
+  - action: media_player.volume_set
+    target:
+      entity_id: media_player.bedroom_speaker
+    data:
+      volume_level: 0.15
+  - delay:
+      seconds: 1
+  - action: tts.speak
+    target:
+      entity_id: tts.piper
+    data:
+      media_player_entity_id: media_player.bedroom_speaker
+      message: '{{ night_armed_message | trim }}'
+      cache: true
+      language: en_GB
+      options:
+        voice: en_GB-jenny_dioco-medium
+  mode: single
+  initial_state: true
+- id: '1779055005474'
+  alias: Alarmo - Reset bedtime warning and suspend helpers in daytime
+  description: Clear the one-shot bedtime warning latch and any temporary night suspension
+    once the night period has ended, so the next evening starts cleanly. Also clear
+    the night-mode latch whenever Alarmo is not armed_night, including a 20:25 pre-bedtime
+    pass so a suspension that started after 04:30 cannot block that evening's bedtime
+    auto-arm (AB#510).
+  triggers:
+  - platform: time
+    at: 04:30:00
+  - platform: time
+    at: '20:25:00'
+  - platform: homeassistant
+    event: start
+  conditions:
+  - condition: time
+    after: 04:30:00
+    before: '20:30:00'
+  actions:
+  - action: input_boolean.turn_off
+    target:
+      entity_id:
+      - input_boolean.alarmo_night_warning_announced
+      - input_boolean.alarmo_night_temporarily_suspended
+  - if:
+    - condition: not
+      conditions:
+      - condition: state
+        entity_id: alarm_control_panel.alarmo
+        state: armed_night
+    then:
+    - action: input_boolean.turn_off
+      target:
+        entity_id: input_boolean.alarmo_night_mode_latched
+  mode: single
+  initial_state: true
+- id: '1779055010389'
+  alias: Alarmo - Temporarily suspend night mode when a door unlocks
+  description: If the front or back door unlocks while Alarmo is armed in night mode,
+    temporarily disarm so normal overnight movement is not noisy. Re-arming is handled
+    separately when the door is locked again.
+  triggers:
+  - platform: state
+    entity_id:
+    - lock.aqara_smart_lock_a100
+    - lock.aqara_smart_lock_u100
+    to: unlocked
+  conditions:
+  - condition: state
+    entity_id: alarm_control_panel.alarmo
+    state: armed_night
+  actions:
+  - action: input_boolean.turn_on
+    target:
+      entity_id: input_boolean.alarmo_night_temporarily_suspended
+  - action: alarm_control_panel.alarm_disarm
+    target:
+      entity_id: alarm_control_panel.alarmo
+  - action: input_text.set_value
+    target:
+      entity_id: input_text.alarmo_presence_mode_reason
+    data:
+      value: Night mode was temporarily suspended because a door was unlocked overnight.
+  mode: single
+  initial_state: true
+- id: '1779055014833'
+  alias: Alarmo - Re-arm night mode when doors are locked again
+  description: If night mode was temporarily suspended after an overnight door unlock,
+    re-arm once the doors are locked again and the house is still in the night window.
+  triggers:
+  - platform: state
+    entity_id:
+    - lock.aqara_smart_lock_a100
+    - lock.aqara_smart_lock_u100
+    to: locked
+  conditions:
+  - condition: time
+    after: '20:30:00'
+    before: 05:00:00
+  - condition: state
+    entity_id: input_boolean.alarmo_night_temporarily_suspended
+    state: 'on'
+  - condition: state
+    entity_id: alarm_control_panel.alarmo
+    state:
+    - disarmed
+    - armed_home
+  - condition: state
+    entity_id: lock.aqara_smart_lock_a100
+    state: locked
+  - condition: state
+    entity_id: lock.aqara_smart_lock_u100
+    state: locked
+  actions:
+  - action: alarm_control_panel.alarm_arm_night
+    target:
+      entity_id: alarm_control_panel.alarmo
+  - action: input_boolean.turn_on
+    target:
+      entity_id: input_boolean.alarmo_night_mode_latched
+  - action: input_boolean.turn_off
+    target:
+      entity_id: input_boolean.alarmo_night_temporarily_suspended
+  - action: input_text.set_value
+    target:
+      entity_id: input_text.alarmo_presence_mode_reason
+    data:
+      value: Night mode was re-armed after the overnight door unlock was resolved.
+  mode: single
+  initial_state: true
+- id: '1778618700001'
+  alias: Alarmo - Keep night latch aligned with alarm state
+  description: Keep the night-mode latch aligned with Alarmo so bedtime auto-arming
+    only re-arms after Alarmo has deliberately left armed_night.
+  triggers:
+  - platform: homeassistant
+    event: start
+    id: ha_start
+  - platform: state
+    entity_id: alarm_control_panel.alarmo
+    to: armed_night
+    id: entered_night
+  - platform: state
+    entity_id: alarm_control_panel.alarmo
+    from: armed_night
+    id: left_night
+  conditions: []
+  actions:
+  - choose:
+    - conditions:
+      - condition: state
+        entity_id: alarm_control_panel.alarmo
+        state: armed_night
+      sequence:
+      - action: input_boolean.turn_on
+        target:
+          entity_id: input_boolean.alarmo_night_mode_latched
+    - conditions:
+      - condition: state
+        entity_id: input_boolean.alarmo_night_temporarily_suspended
+        state: 'on'
+      sequence:
+      - action: input_boolean.turn_on
+        target:
+          entity_id: input_boolean.alarmo_night_mode_latched
+    default:
+    - action: input_boolean.turn_off
+      target:
+        entity_id: input_boolean.alarmo_night_mode_latched
+  mode: restart
+  initial_state: true
+- id: '1778615900001'
+  alias: EV Smart - keep smart charging enabled on startup
+  description: Turn EV smart charging back on when Home Assistant starts so restarts
+    do not quietly disable the EV control path.
+  triggers:
+  - platform: homeassistant
+    event: start
+  actions:
+  - action: input_boolean.turn_on
+    target:
+      entity_id: input_boolean.ev_smart_charging_enabled
+  mode: single
+  initial_state: true
+- id: '1778531474733'
+  alias: EV Smart - apply recommended charge current
+  description: Sole EV current writer. Apply the live target through number.eva_charge_current
+    (ceiling tracks the charger's live reported max dynamically, 2026-07-28 - was
+    a hardcoded 0-12A pending the dedicated circuit); 0 A pauses charging and switch.eva_charge
+    is deliberately neither controlled nor trusted for verification. Routine re-tuning
+    (setpoint_delta) is gated behind a minimum dwell (input_number.ev_amp_change_dwell_s)
+    to stop a feedback loop through the car's own measured current re-triggering an
+    immediate re-command; zero-crossing, unexpected-draw, and measured-divergence
+    corrections stay instant.
+  triggers:
+  - platform: state
+    entity_id: sensor.ev_effective_charge_current
+    id: target_changed
+  - platform: state
+    entity_id: input_boolean.ev_smart_charging_enabled
+    id: enable_changed
+  - platform: state
+    entity_id: binary_sensor.ev_plugged_fused
+    id: plug_changed
+  - platform: state
+    entity_id: binary_sensor.ev_drawing_power
+    from: 'off'
+    to: 'on'
+    id: unexpected_draw
+  - platform: state
+    entity_id: number.eva_charge_current
+    id: setpoint_changed
+  - platform: state
+    entity_id: binary_sensor.teslamate_running
+    to: 'on'
+    id: teslamate_recovered
+  - platform: time_pattern
+    minutes: /5
+    id: five_minute_backstop
+  conditions:
+  - condition: state
+    entity_id: binary_sensor.teslamate_running
+    state: 'on'
+  - condition: state
+    entity_id: binary_sensor.ev_plugged_fused
+    state: 'on'
+  actions:
+  - variables:
+      runtime_max: '{{ state_attr(''number.eva_charge_current'', ''max'') | float(12)
+        }}'
+      target_raw: '{{ states(''sensor.ev_effective_charge_current'') | int(0) }}'
+      target_amps: '{{ [[target_raw | int(0), 0] | max, runtime_max] | min }}'
+      setpoint_raw: '{{ states(''number.eva_charge_current'') }}'
+      setpoint_amps: '{{ setpoint_raw | int(0) }}'
+      actual_raw: '{{ states(''sensor.eva_teslamate_charger_actual_current'') }}'
+      actual_valid: '{{ actual_raw not in [''unknown'', ''unavailable'', ''none'',
+        ''None'', ''''] }}'
+      actual_amps: '{{ actual_raw | int(0) }}'
+      zero_crossing: '{{ (target_amps == 0 and setpoint_amps != 0) or (target_amps
+        > 0 and setpoint_amps == 0) }}'
+      setpoint_delta: '{{ (target_amps - setpoint_amps) | abs }}'
+      unexpected_draw: '{{ target_amps == 0 and actual_valid and actual_amps > 0 }}'
+      measured_divergence: '{{ setpoint_amps > 0 and actual_valid and actual_amps
+        > 0 and ((setpoint_amps - actual_amps) | abs) > 2 }}'
+      dwell_s: '{{ states(''input_number.ev_amp_change_dwell_s'') | float(90) }}'
+      last_action_raw: '{{ states(''input_datetime.ev_smart_last_action_at'') }}'
+      seconds_since_last: '{{ (as_timestamp(now()) - as_timestamp(last_action_raw))
+        if last_action_raw not in [''unknown'', ''unavailable'', ''none'', ''''] else
+        99999 }}'
+      dwell_elapsed: '{{ seconds_since_last >= dwell_s }}'
+      routine_change: '{{ setpoint_delta >= 2 and dwell_elapsed }}'
+      write_needed: '{{ zero_crossing or unexpected_draw or measured_divergence or
+        routine_change }}'
+      action_summary: 'target {{ target_amps }}A; setpoint {{ setpoint_amps }}A; measured
+        {{ actual_amps if actual_valid else ''unknown'' }}A; branch {{ state_attr(''sensor.ev_shadow_target_amps'',
+        ''branch'') }}; trigger {{ trigger.id | default(''manual'') }}{{ '''' if write_needed
+        else '' (held: dwell '' ~ (dwell_s - seconds_since_last) | int ~ ''s remaining)''
+        }}'
+  - if:
+    - condition: template
+      value_template: '{{ write_needed }}'
+    then:
+    - action: number.set_value
+      target:
+        entity_id: number.eva_charge_current
+      data:
+        value: '{{ target_amps }}'
+    - action: input_text.set_value
+      target:
+        entity_id: input_text.ev_smart_last_action
+      data:
+        value: '{{ action_summary }}'
+    - action: input_datetime.set_datetime
+      target:
+        entity_id: input_datetime.ev_smart_last_action_at
+      data:
+        datetime: '{{ now().strftime(''%Y-%m-%d %H:%M:%S'') }}'
+    - action: counter.increment
+      target:
+        entity_id: counter.ev_smart_apply_count
+    - action: logbook.log
+      data:
+        name: EV Smart
+        message: '{{ action_summary }}'
+        entity_id: automation.ev_smart_apply_recommended_charge_current
+    - action: system_log.write
+      data:
+        level: info
+        message: 'EV Smart: {{ action_summary }}'
+  mode: single
+  initial_state: true
+- id: '1778708267786'
+  alias: Hot Water - reset daily state
+  description: Clear the daily hot-water completion flag overnight and force the mains
+    switch off so the thermostat cannot run outside the next planned daytime windows.
+  triggers:
+  - trigger: time
+    at: 00:05:00
+  conditions: []
+  actions:
+  - action: input_boolean.turn_off
+    target:
+      entity_id: input_boolean.hot_water_heated_today
+  - action: switch.turn_off
+    target:
+      entity_id: switch.garage_hotwatersystem
+  - action: input_text.set_value
+    target:
+      entity_id: input_text.hot_water_last_decision
+    data:
+      value: Hot-water daily state reset overnight and the mains switch was turned
+        off pending the next daytime window.
+  mode: single
+  initial_state: true
+- id: '1778708274657'
+  alias: Hot Water - mark heating detected
+  description: Mark the hot-water system as satisfied for the day once real heating
+    has been detected for long enough to confirm the thermostat actually drew power.
+  triggers:
+  - trigger: numeric_state
+    entity_id: sensor.garage_hotwatersystem_power
+    above: 1000
+    for:
+      minutes: 10
+  conditions:
+  - condition: state
+    entity_id: input_boolean.hot_water_heated_today
+    state: 'off'
+  actions:
+  - action: input_boolean.turn_on
+    target:
+      entity_id: input_boolean.hot_water_heated_today
+  - action: input_text.set_value
+    target:
+      entity_id: input_text.hot_water_last_decision
+    data:
+      value: Hot-water heating was detected for 10 minutes, so today's hot-water requirement
+        is considered satisfied.
+  mode: single
+  initial_state: true
+- id: '1778708280163'
+  alias: Hot Water - control mains window
+  description: Keep the hot-water mains switch available only during the planned solar
+    window and, if needed, a late fallback window. This is restart-safe and avoids
+    leaving the thermostat energised overnight.
+  triggers:
+  - trigger: homeassistant
+    event: start
+  - trigger: time_pattern
+    minutes: /10
+  - trigger: time
+    at: input_datetime.hot_water_primary_start
+  - trigger: time
+    at: input_datetime.hot_water_primary_end
+  - trigger: time
+    at: input_datetime.hot_water_fallback_start
+  - trigger: time
+    at: input_datetime.hot_water_fallback_end
+  - trigger: state
+    entity_id: input_boolean.hot_water_heated_today
+  conditions: []
+  actions:
+  - variables:
+      now_ts: '{{ now().timestamp() | float(0) }}'
+      primary_start_ts: '{{ as_timestamp(states(''input_datetime.hot_water_primary_start''))
+        | float(0) }}'
+      primary_end_ts: '{{ as_timestamp(states(''input_datetime.hot_water_primary_end''))
+        | float(0) }}'
+      fallback_start_ts: '{{ as_timestamp(states(''input_datetime.hot_water_fallback_start''))
+        | float(0) }}'
+      fallback_end_ts: '{{ as_timestamp(states(''input_datetime.hot_water_fallback_end''))
+        | float(0) }}'
+      in_primary: '{{ primary_start_ts > 0 and primary_end_ts > 0 and primary_start_ts
+        <= now_ts < primary_end_ts }}'
+      in_fallback: '{{ fallback_start_ts > 0 and fallback_end_ts > 0 and fallback_start_ts
+        <= now_ts < fallback_end_ts }}'
+      heated_today: '{{ is_state(''input_boolean.hot_water_heated_today'', ''on'')
+        }}'
+  - choose:
+    - conditions:
+      - condition: template
+        value_template: '{{ in_primary }}'
+      sequence:
+      - action: switch.turn_on
+        target:
+          entity_id: switch.garage_hotwatersystem
+      - action: input_text.set_value
+        target:
+          entity_id: input_text.hot_water_last_decision
+        data:
+          value: Hot-water mains enabled for the primary solar window centred on the
+            forecast peak.
+    - conditions:
+      - condition: template
+        value_template: '{{ in_fallback and not heated_today }}'
+      sequence:
+      - action: switch.turn_on
+        target:
+          entity_id: switch.garage_hotwatersystem
+      - action: input_text.set_value
+        target:
+          entity_id: input_text.hot_water_last_decision
+        data:
+          value: Hot-water mains enabled for the fallback window because no confirmed
+            heating had happened yet today.
+    default:
+    - action: switch.turn_off
+      target:
+        entity_id: switch.garage_hotwatersystem
+    - action: input_text.set_value
+      target:
+        entity_id: input_text.hot_water_last_decision
+      data:
+        value: Hot-water mains disabled outside the planned daytime windows to avoid
+          overnight thermostat reheating.
+  mode: single
+  initial_state: true
+- id: zigbee_watchdog_mobile_alert_10m
+  alias: Zigbee2MQTT - alert iPhone after 10m down
+  description: Send Rich an iPhone notification when the Zigbee2MQTT bridge has remained
+    down for 10 minutes. Reuses the existing watchdog bridge-down helper and reports
+    the last watchdog action context.
+  triggers:
+  - platform: state
+    entity_id: binary_sensor.zigbee2mqtt_bridge_down
+    to: 'on'
+    for:
+      minutes: 10
+  conditions: []
+  actions:
+  - action: notify.mobile_app_iphone17pro
+    data:
+      title: Zigbee stack down
+      message: 'Zigbee2MQTT has been down for more than 10 minutes. Coordinator reachable:
+        {{ states(''binary_sensor.zigbee_coordinator_reachable'') }}. Last watchdog
+        action: {{ states(''input_text.zigbee_watchdog_last_action_kind'') or ''unknown''
+        }} at {{ states(''input_datetime.zigbee_watchdog_last_action'') }}.'
+      data:
+        push:
+          interruption-level: time-sensitive
+        tag: zigbee-stack-down
+  mode: single
+- id: hot_water_temp_sensor_restart_shelly_on_fault
+  alias: Hot Water - restart Shelly when temp sensor drops out
+  description: If the hot-water Shelly temperature sensor stays unknown/unavailable
+    for 5 minutes, try a Shelly restart first. Only notify Rich if the sensor still
+    has not recovered after the restart attempt.
+  triggers:
+  - platform: state
+    entity_id: sensor.garage_hotwatersystem_device_temperature
+    to: unknown
+    for:
+      minutes: 5
+  - platform: state
+    entity_id: sensor.garage_hotwatersystem_device_temperature
+    to: unavailable
+    for:
+      minutes: 5
+  conditions: []
+  actions:
+  - action: button.press
+    target:
+      entity_id: button.shellyplus1pm_a0dd6c2a5b94_restart
+  - wait_for_trigger:
+    - trigger: state
+      entity_id: sensor.garage_hotwatersystem_device_temperature
+    timeout:
+      minutes: 2
+    continue_on_timeout: true
+  - condition: template
+    value_template: '{{ states(''sensor.garage_hotwatersystem_device_temperature'')
+      in [''unknown'', ''unavailable'', ''none'', ''''] }}'
+  - action: notify.mobile_app_iphone17pro
+    data:
+      title: Hot water Shelly temp sensor still down
+      message: Restarted the hot-water Shelly after the temperature sensor stayed
+        offline for 5 minutes, but `sensor.garage_hotwatersystem_device_temperature`
+        is still {{ states('sensor.garage_hotwatersystem_device_temperature') }} after
+        the recovery wait.
+      data:
+        push:
+          interruption-level: time-sensitive
+        tag: hot-water-temp-sensor-down
+  mode: single
+- id: hot_water_shelly_overtemp_shutdown
+  alias: Hot Water - shut down Shelly on sustained high temperature
+  description: Protect the hot-water Shelly from a sustained device over-temperature
+    condition. If the Shelly device temperature stays high for long enough, turn off
+    the hot-water mains switch and alert Rich on iPhone.
+  triggers:
+  - trigger: numeric_state
+    entity_id: sensor.garage_hotwatersystem_device_temperature
+    above: 95
+    for:
+      minutes: 10
+  conditions: []
+  actions:
+  - action: switch.turn_off
+    target:
+      entity_id: switch.garage_hotwatersystem
+  - action: notify.mobile_app_iphone17pro
+    data:
+      title: Hot water Shelly shut down on temperature
+      message: The hot-water Shelly device temperature reached {{ states('sensor.garage_hotwatersystem_device_temperature')
+        }} C for 10 minutes, so Home Assistant turned off `switch.garage_hotwatersystem`
+        to let it cool down.
+      data:
+        push:
+          interruption-level: time-sensitive
+        tag: hot-water-shelly-overtemp
+  mode: single
+- id: '1784788800001'
+  alias: Garage - Open when Eva shifts into gear at home
+  description: Car parked at home behind a closed roller door; driver shifts into
+    D or R -> open the roller door. Explicit from-states (P or empty) so restart or
+    retained-MQTT restoration cannot fire it, and so a car arriving home already in
+    D never matches. Gated on TeslaMate running per the retained-MQTT trap; shift
+    vocabulary D/R observed in recorder before use. Gated on Frigate-confirmed garage
+    car presence (added 25 Jul) so a driveway-parked departure no longer opens the
+    door - location==home alone can't distinguish garage from driveway.
+  triggers:
+  - trigger: state
+    entity_id: sensor.eva_teslamate_shift_state
+    from:
+    - P
+    - ''
+    to:
+    - D
+    - R
+  conditions:
+  - condition: state
+    entity_id: binary_sensor.teslamate_running
+    state: 'on'
+  - condition: state
+    entity_id: device_tracker.eva_teslamate_location
+    state: home
+  - condition: state
+    entity_id: cover.door_garage_roller_switch
+    state: closed
+  - condition: state
+    entity_id: binary_sensor.garage_car_present
+    state: 'on'
+  actions:
+  - action: cover.open_cover
+    target:
+      entity_id: cover.door_garage_roller_switch
+  mode: single
+- id: halloween_front_porch_trigger
+  alias: Halloween when front porch light turns on
+  description: Run the spooky lightning effect when the front porch switch changes
+    from off to on.
+  triggers:
+  - trigger: state
+    entity_id: switch.frontdoor_light
+    from: 'off'
+    to: 'on'
+  conditions: []
+  actions:
+  - action: script.turn_on
+    target:
+      entity_id: script.spooky_lightning_flash
+  mode: single
+- id: '1795835203173'
+  alias: Kitchen bench light - keep Shelly relay on
+  description: The kitchen benchtop Shelly (switch.kitchen_benchlight) runs in detached
+    mode and must always be powering the Aqara Zigbee bulbs. If the relay turns off
+    (e.g. it came back up off after a power cut) the bulbs go unavailable and the
+    wall rocker can't fix it. This turns the relay back on whenever it is off, including
+    at HA startup.
+  triggers:
+  - trigger: state
+    entity_id: switch.kitchen_benchlight
+    to: 'off'
+    for:
+      seconds: 5
+    id: relay_off
+  - trigger: homeassistant
+    event: start
+    id: ha_start
+  conditions:
+  - condition: state
+    entity_id: switch.kitchen_benchlight
+    state: 'off'
+  actions:
+  - action: switch.turn_on
+    target:
+      entity_id: switch.kitchen_benchlight
+  mode: single

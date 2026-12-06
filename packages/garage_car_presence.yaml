@@ -1,0 +1,98 @@
+garage_car_presence:
+  # ────────────────────────────────────────────────────────────────────
+  # Garage car presence — "end state" detector (2026-07-19)  [SHADOW]
+  #
+  # Purpose: a restart-safe "is the Tesla physically in the garage" signal.
+  # This is the missing anchor for (a) suppressing the shift-into-gear
+  # opener when the car is parked in the driveway rather than the garage,
+  # and (b) any future auto-close. NOTHING CONSUMES IT YET — observe first.
+  #
+  # Why not the Frigate count sensor (sensor.garage_garage_car_count)?
+  # Confirmed in Frigate 0.17 source: frigate/<cam>/<label> publishes the
+  # all-objects count (correctly INCLUDING stationary objects), but
+  # activity_manager.compare_camera_activity publishes ONLY ON CHANGE and
+  # dispatcher.publish defaults to retain=False. So after any HA restart or
+  # Frigate integration reload the count sensor reads 0 while the car sits
+  # demonstrably parked, until the count next changes. That is a FALSE ZERO
+  # that looks exactly like "no car" — the inverse of the retained-MQTT
+  # trap, and a fail-OPEN if a door automation ever trusted it.
+  #
+  # This detector instead polls the Frigate API for in-progress car events,
+  # which is authoritative state rather than a missed edge, so it is correct
+  # immediately after a restart.
+  #
+  # FAIL DIRECTION (house rule: audit defaults by fail direction):
+  #   curl fails / Frigate down -> non-zero exit -> raw sensor unavailable
+  #                             -> binary_sensor UNAVAILABLE, never "off".
+  #   "unavailable" must never be read as "no car in the garage".
+  #
+  # Implemented as command_line rather than the rest platform deliberately:
+  # the rest integration has never been loaded on this instance, so it would
+  # need a full HA restart to come up, and a restart resets every input_number
+  # carrying an initial: (the documented biggest operational gotcha here).
+  # command_line is already loaded and supports command_line.reload.
+  # ────────────────────────────────────────────────────────────────────
+
+  command_line:
+    - sensor:
+        name: "Garage Car Detector Raw"
+        unique_id: garage_car_detector_raw
+        # Frigate returns a JSON array of in-progress car events.
+        # curl -f exits non-zero on HTTP error, so Frigate being down gives
+        # unavailable rather than a confident 0.
+        command: 'curl -sf --max-time 8 "http://ccab4aaf-frigate-fa:5000/api/events?camera=garage&label=car&in_progress=1"'
+        value_template: "{{ value_json | count }}"
+        scan_interval: 30
+        icon: mdi:car-search
+
+  template:
+    - binary_sensor:
+        - name: "Garage Car Present"
+          unique_id: garage_car_present
+          device_class: occupancy
+          icon: mdi:garage-variant
+          availability: >
+            {{ states("sensor.garage_car_detector_raw")
+               not in ["unknown", "unavailable", "none", ""] }}
+          state: >
+            {{ states("sensor.garage_car_detector_raw") | int(-1) > 0 }}
+          attributes:
+            source: "frigate_api_in_progress"
+            detector_raw: >
+              {{ states("sensor.garage_car_detector_raw") }}
+
+    - sensor:
+        # Watch instrument for the shadow period: compares the API detector
+        # against the Frigate count sensor and the plugged-in proxy, so a
+        # false zero (or a false positive) is visible in history rather than
+        # having to be inferred later.
+        - name: "Garage Car Signal Compare"
+          unique_id: garage_car_signal_compare
+          icon: mdi:scale-balance
+          state: >
+            {% set api = states("binary_sensor.garage_car_present") %}
+            {% set cnt = states("sensor.garage_garage_car_count") %}
+            {% if api in ["unknown", "unavailable"] %}
+              detector_unavailable
+            {% elif cnt in ["unknown", "unavailable"] %}
+              count_unavailable
+            {% else %}
+              {% set a = api == "on" %}
+              {% set c = cnt | int(0) > 0 %}
+              {% if a and c %} agree_present
+              {% elif not a and not c %} agree_absent
+              {% elif a and not c %} count_false_zero
+              {% else %} count_false_positive
+              {% endif %}
+            {% endif %}
+          attributes:
+            api_detector: >
+              {{ states("binary_sensor.garage_car_present") }}
+            frigate_count: >
+              {{ states("sensor.garage_garage_car_count") }}
+            plugged_in: >
+              {{ states("binary_sensor.eva_teslamate_plugged_in") }}
+            teslamate_location: >
+              {{ states("device_tracker.eva_teslamate_location") }}
+            roller_door: >
+              {{ states("cover.door_garage_roller_switch") }}

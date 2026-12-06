@@ -1,0 +1,83 @@
+---
+type: "vertical-stack"
+view_layout:
+  grid-area: "direction"
+cards:
+  - type: "custom:button-card"
+    template: "card_title"
+    name: "Deck Journey Monitor"
+    label: "Laundry -> Deck Stairs -> Back Deck -> Back Door/Kitchen"
+
+  - type: "entity"
+    entity: sensor.frigate_deck_last_action
+    name: "Last Deck Action"
+    icon: mdi:timeline-clock
+
+  - type: "entities"
+    title: "Deck Journey Signals (Live)"
+    state_color: true
+    show_header_toggle: false
+    entities:
+      - entity: sensor.frigate_deck_last_action
+        name: Last Action
+        secondary_info: last-changed
+      - entity: sensor.frigate_direction_deck_stairs
+        name: Deck Stairs Direction
+        secondary_info: last-changed
+      - entity: sensor.frigate_direction_deck
+        name: Back Deck Direction
+        secondary_info: last-changed
+      - entity: binary_sensor.deck_stairs_person_occupancy
+        name: Person on Deck Stairs
+        secondary_info: last-changed
+      - entity: binary_sensor.deck_person_occupancy
+        name: Person on Back Deck
+        secondary_info: last-changed
+      - entity: lock.aqara_smart_lock_u100
+        name: Back Door Lock
+        secondary_info: last-changed
+
+  - type: "history-graph"
+    title: "Deck Journey Timeline (4h)"
+    hours_to_show: 4
+    refresh_interval: 30
+    entities:
+      - entity: sensor.frigate_deck_last_action
+        name: Last Action
+      - entity: sensor.frigate_direction_deck
+        name: Back Deck Direction
+      - entity: sensor.frigate_direction_deck_stairs
+        name: Deck Stairs Direction
+      - entity: binary_sensor.deck_stairs_person_occupancy
+        name: Stairs Occupancy
+      - entity: binary_sensor.deck_person_occupancy
+        name: Deck Occupancy
+      - entity: lock.aqara_smart_lock_u100
+        name: Back Door Lock
+
+  - type: "entities"
+    title: "Garage Trace Flags (Reference)"
+    state_color: true
+    show_header_toggle: false
+    entities:
+      - entity: binary_sensor.pm_traced_into_garage
+        name: Traced Into Garage
+        secondary_info: last-changed
+      - entity: binary_sensor.pm_traced_outside_to_garage_via_driveway
+        name: Outside -> Garage (Driveway)
+        secondary_info: last-changed
+      - entity: binary_sensor.pm_traced_garage_to_outside_via_laundry_deck
+        name: Garage -> Outside (Laundry Deck)
+        secondary_info: last-changed
+
+  - type: "history-graph"
+    title: "Garage Trace Timeline (2h)"
+    hours_to_show: 2
+    refresh_interval: 30
+    entities:
+      - entity: binary_sensor.pm_traced_into_garage
+        name: Into Garage
+      - entity: binary_sensor.pm_traced_outside_to_garage_via_driveway
+        name: Outside -> Garage
+      - entity: binary_sensor.pm_traced_garage_to_outside_via_laundry_deck
+        name: Garage -> Outside

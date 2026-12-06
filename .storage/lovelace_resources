@@ -1,0 +1,79 @@
+{
+  "version": 1,
+  "minor_version": 1,
+  "key": "lovelace_resources",
+  "data": {
+    "items": [
+      {
+        "id": "c3d65a03f3d841ed8d489aab472c5265",
+        "url": "/local/community/apexcharts-card/apexcharts-card.js?v=331701152-v2.2.4",
+        "type": "module"
+      },
+      {
+        "id": "c197b0d495e048d6a0f1dbc3bdb91560",
+        "url": "/local/icloud3/icloud3-event-log-card.js",
+        "type": "module"
+      },
+      {
+        "id": "4ff1492f71ac46f7aad3fb3eca97b891",
+        "url": "/local/community/flex-horseshoe-card/flex-horseshoe-card.js?v=207292725547",
+        "type": "module"
+      },
+      {
+        "id": "7f36025415f542b393fd6abc230b0db2",
+        "url": "/local/community/mini-climate-card/mini-climate-card-bundle.js?v=268163975340",
+        "type": "module"
+      },
+      {
+        "id": "73a6bbd24eb444a8a993daf77d913df2",
+        "url": "/local/community/power-flow-card-plus/power-flow-card-plus.js?v=618081815-v0.6.1",
+        "type": "module"
+      },
+      {
+        "id": "19ebfa0ae9574a3caa3ddd58a05200df",
+        "url": "/local/community/energy-flow-card-plus/energy-flow-card-plus.js?v=638230244-v0.5.1",
+        "type": "module"
+      },
+      {
+        "id": "42f37bb41d084815b6625c06b67f3d65",
+        "url": "/mammotion_webrtc/agora-client.js",
+        "type": "module"
+      },
+      {
+        "id": "7a2def2da46a44839c32ab4f8c178891",
+        "url": "/local/community/alarmo-card/alarmo-card.js?v=391372854169",
+        "type": "module"
+      },
+      {
+        "id": "1a5529d5a99e4c9a927bfb32238e057c",
+        "url": "/local/community/custom-sidebar/custom-sidebar.js?v=737780218-v18.0.0",
+        "type": "module"
+      },
+      {
+        "id": "82e2f377863f48379203ff5e67d34a5d",
+        "url": "/local/community/lovelace-card-mod/card-mod.js?v=190927524421",
+        "type": "module"
+      },
+      {
+        "id": "25a350742853418a8024d879f886c8aa",
+        "url": "/local/community/minmax-avg-bar-card/minmax-avg-bar-card.js?v=1137055113136",
+        "type": "module"
+      },
+      {
+        "id": "ff117e3eba774c21bda292af1ed9b5c2",
+        "url": "/local/community/lovelace-mushroom/mushroom.js?v=444350375-v5.4.0",
+        "type": "module"
+      },
+      {
+        "id": "6dfc4ffe1f614f128d471b33bfbd2e7d",
+        "url": "/local/community/mini-media-player/mini-media-player-bundle.js?v=148520838-v1.17.0",
+        "type": "module"
+      },
+      {
+        "id": "28b3296bf7f649aeadefa66ad83d84d6",
+        "url": "/local/community/map-card/map-card.js?v=1.16.0",
+        "type": "module"
+      }
+    ]
+  }
+}

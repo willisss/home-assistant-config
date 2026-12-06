@@ -1,0 +1,330 @@
+# Garage Lighting V2 — observation-only promotion scaffold.
+#
+# Safety contract:
+# - This package MUST NOT call light.* or switch.* services.
+# - PM Mirror - Garage remains the sole automatic garage-light writer.
+# - garage_lighting_v2_shadow_active is the observation kill switch.
+# - garage_lighting_v2_promotion_armed is only a visible readiness breadcrumb;
+#   it does not and must never enable an actuator.
+
+garage_lighting_v2_shadow:
+  input_boolean:
+    garage_lighting_v2_shadow_active:
+      name: "Garage Lighting V2 - Shadow Active"
+      icon: mdi:flask-outline
+      initial: false
+    garage_lighting_v2_promotion_armed:
+      name: "Garage Lighting V2 - Promotion Armed"
+      icon: mdi:shield-check-outline
+      initial: false
+
+  input_datetime:
+    garage_lighting_v2_last_entry:
+      name: "Garage Lighting V2 - Last Certified Entry"
+      has_date: true
+      has_time: true
+    garage_lighting_v2_last_external_action:
+      name: "Garage Lighting V2 - Last External Light Action"
+      has_date: true
+      has_time: true
+
+  input_text:
+    garage_lighting_v2_last_entry_source:
+      name: "Garage Lighting V2 - Last Entry Source"
+      max: 64
+    garage_lighting_v2_last_external_source:
+      name: "Garage Lighting V2 - Last External Source"
+      max: 64
+    # Populate only after a controlled HomeKit on/off test identifies a stable
+    # Home Assistant context user ID. Blank means source remains observational.
+    garage_lighting_v2_homekit_context_user_id:
+      name: "Garage Lighting V2 - HomeKit Context User ID"
+      max: 128
+
+  input_select:
+    garage_lighting_v2_external_source_class:
+      name: "Garage Lighting V2 - External Source Class"
+      options:
+        - NONE
+        - HOMEKIT
+        - EXTERNAL_USER
+        - EXTERNAL_CONTEXTLESS
+        - AUTOMATION_OR_INTEGRATION
+      initial: NONE
+
+  input_number:
+    garage_lighting_v2_shadow_entry_events:
+      name: "Garage Lighting V2 - Shadow Entry Events"
+      icon: mdi:door-open
+      min: 0
+      max: 10000
+      step: 1
+      initial: 0
+    garage_lighting_v2_shadow_external_actions:
+      name: "Garage Lighting V2 - Shadow External Actions"
+      icon: mdi:home-analytics
+      min: 0
+      max: 10000
+      step: 1
+      initial: 0
+    garage_lighting_v2_shadow_decisions:
+      name: "Garage Lighting V2 - Shadow Decisions"
+      icon: mdi:counter
+      min: 0
+      max: 10000
+      step: 1
+      initial: 0
+
+  template:
+    - binary_sensor:
+        - name: "Garage Lighting V2 - Radar 1 Config OK"
+          unique_id: garage_lighting_v2_radar_1_config_ok
+          state: >-
+            {% set timeout = states('number.garage_presence_radar_1_presence_timeout') | int(-1) %}
+            {{ timeout >= 5 and timeout <= 30 }}
+          attributes:
+            timeout_seconds: "{{ states('number.garage_presence_radar_1_presence_timeout') }}"
+            occupancy: "{{ states('binary_sensor.garage_presence_radar_1_occupancy') }}"
+            reason: >-
+              {% set timeout = states('number.garage_presence_radar_1_presence_timeout') | int(-1) %}
+              {% if timeout < 5 or timeout > 30 %}timeout_outside_5_to_30_seconds
+              {% else %}ok{% endif %}
+
+        - name: "Garage Lighting V2 - Radar 2 Config OK"
+          unique_id: garage_lighting_v2_radar_2_config_ok
+          state: >-
+            {% set timeout = states('number.garage_presence_radar_2_presence_timeout') | int(-1) %}
+            {{ timeout >= 5 and timeout <= 30 }}
+          attributes:
+            timeout_seconds: "{{ states('number.garage_presence_radar_2_presence_timeout') }}"
+            occupancy: "{{ states('binary_sensor.garage_presence_radar_2_occupancy') }}"
+            reason: >-
+              {% set timeout = states('number.garage_presence_radar_2_presence_timeout') | int(-1) %}
+              {% if timeout < 5 or timeout > 30 %}timeout_outside_5_to_30_seconds
+              {% else %}ok{% endif %}
+
+        - name: "Garage Lighting V2 - Night Gate"
+          unique_id: garage_lighting_v2_night_gate
+          state: >-
+            {{ now().hour >= 22 or (now().hour * 60 + now().minute) < 330 }}
+
+        - name: "Garage Lighting V2 - Entry Session Active"
+          unique_id: garage_lighting_v2_entry_session_active
+          state: >-
+            {% set started = as_timestamp(states('input_datetime.garage_lighting_v2_last_entry'), 0) %}
+            {% set age = as_timestamp(now()) - started %}
+            {{ is_state('input_boolean.garage_lighting_v2_shadow_active','on')
+               and started > 0 and age >= 0 and age < 600 }}
+          attributes:
+            source: "{{ states('input_text.garage_lighting_v2_last_entry_source') }}"
+            age_seconds: >-
+              {% set started = as_timestamp(states('input_datetime.garage_lighting_v2_last_entry'), 0) %}
+              {{ [as_timestamp(now()) - started, 0] | max | round(0) }}
+            expires_after_seconds: 600
+
+        - name: "Garage Lighting V2 - Door Open Too Long"
+          unique_id: garage_lighting_v2_door_open_too_long
+          device_class: problem
+          state: >-
+            {% set roller = states.cover.door_garage_roller_switch %}
+            {% set laundry = states.binary_sensor.sensor_door_laundry_contact %}
+            {% set now_ts = as_timestamp(now()) %}
+            {% set roller_open = roller is not none and roller.state not in ['closed', 'unknown', 'unavailable'] %}
+            {% set laundry_open = laundry is not none and laundry.state == 'on' %}
+            {% set roller_minutes = ((now_ts - as_timestamp(roller.last_changed)) / 60) if roller_open else 0 %}
+            {% set laundry_minutes = ((now_ts - as_timestamp(laundry.last_changed)) / 60) if laundry_open else 0 %}
+            {{ roller_minutes >= 15 or laundry_minutes >= 15 }}
+          attributes:
+            roller_state: "{{ states('cover.door_garage_roller_switch') }}"
+            laundry_contact: "{{ states('binary_sensor.sensor_door_laundry_contact') }}"
+            threshold_minutes: 15
+            action: notify_only_no_automatic_close_or_light_hold
+
+      sensor:
+        - name: "Garage Lighting V2 - Shadow Decision"
+          unique_id: garage_lighting_v2_shadow_decision
+          icon: mdi:lightbulb-question-outline
+          state: >-
+            {% set active = is_state('input_boolean.garage_lighting_v2_shadow_active','on') %}
+            {% set entry = is_state('binary_sensor.garage_lighting_v2_entry_session_active','on') %}
+            {% set night = is_state('binary_sensor.garage_lighting_v2_night_gate','on') %}
+            {% set r1_ok = is_state('binary_sensor.garage_lighting_v2_radar_1_config_ok','on') %}
+            {% set r2_ok = is_state('binary_sensor.garage_lighting_v2_radar_2_config_ok','on') %}
+            {% set present = is_state('binary_sensor.pm_presence_garage','on') %}
+            {% set external = states('input_select.garage_lighting_v2_external_source_class') %}
+            {% set external_manual = external in ['HOMEKIT', 'EXTERNAL_USER', 'EXTERNAL_CONTEXTLESS'] %}
+            {% if not active %}SHADOW_DISABLED
+            {% elif is_state('input_boolean.garage_lights_hold','on') %}HOLD
+            {% elif entry %}ENTRY_WOULD_ON
+            {% elif external_manual %}EXTERNAL_MANUAL
+            {% elif night and present %}NIGHT_RADAR_WOULD_SUPPRESS
+            {% elif not r1_ok and not r2_ok %}BLOCKED_ALL_RADARS_UNHEALTHY
+            {% elif present %}SENSOR_WOULD_ON
+            {% else %}IDLE
+            {% endif %}
+          attributes:
+            live_proposed_state: "{{ states('sensor.pm_garage_proposed_state') }}"
+            night_gate: "{{ states('binary_sensor.garage_lighting_v2_night_gate') }}"
+            entry_session: "{{ states('binary_sensor.garage_lighting_v2_entry_session_active') }}"
+            radar_1_config_ok: "{{ states('binary_sensor.garage_lighting_v2_radar_1_config_ok') }}"
+            radar_2_config_ok: "{{ states('binary_sensor.garage_lighting_v2_radar_2_config_ok') }}"
+            external_source_class: "{{ states('input_select.garage_lighting_v2_external_source_class') }}"
+            actuator_contract: PM_Mirror_Garage_only
+
+        - name: "Garage Lighting V2 - Promotion Status"
+          unique_id: garage_lighting_v2_promotion_status
+          icon: mdi:traffic-light-outline
+          state: >-
+            {% set active = is_state('input_boolean.garage_lighting_v2_shadow_active','on') %}
+            {% set r1_ok = is_state('binary_sensor.garage_lighting_v2_radar_1_config_ok','on') %}
+            {% set r2_ok = is_state('binary_sensor.garage_lighting_v2_radar_2_config_ok','on') %}
+            {% set entry_count = states('input_number.garage_lighting_v2_shadow_entry_events') | int(0) %}
+            {% set external_count = states('input_number.garage_lighting_v2_shadow_external_actions') | int(0) %}
+            {% if not active %}SHADOW_OFF
+            {% elif not r1_ok %}BLOCKED_RADAR_1_CONFIG
+            {% elif not r2_ok %}BLOCKED_RADAR_2_CONFIG
+            {% elif entry_count < 1 %}SOAKING_NEEDS_ENTRY_EVENT
+            {% elif external_count < 1 %}SOAKING_NEEDS_EXTERNAL_ACTION
+            {% else %}SOAKING_READY_FOR_REVIEW
+            {% endif %}
+          attributes:
+            promotion_armed: "{{ states('input_boolean.garage_lighting_v2_promotion_armed') }}"
+            required: >-
+              radar_config_ok + certified_entry + external_action + seven_night_soak + explicit_review
+            writes_lights: false
+
+  automation:
+    - id: garage_lighting_v2_shadow_entry_observer
+      alias: "Garage Lighting V2 - Shadow Observe Certified Entry"
+      mode: queued
+      max: 20
+      trigger:
+        - platform: state
+          entity_id: binary_sensor.sensor_door_laundry_contact
+          from: "off"
+          to: "on"
+          id: laundry_open
+        - platform: state
+          entity_id: cover.door_garage_roller_switch
+          from: "closed"
+          to: "opening"
+          id: roller_opening
+        - platform: state
+          entity_id: cover.door_garage_roller_switch
+          from: "closed"
+          to: "open"
+          id: roller_open_direct
+      condition:
+        - condition: state
+          entity_id: input_boolean.garage_lighting_v2_shadow_active
+          state: "on"
+      action:
+        - service: input_datetime.set_datetime
+          target:
+            entity_id: input_datetime.garage_lighting_v2_last_entry
+          data:
+            datetime: "{{ now().strftime('%Y-%m-%d %H:%M:%S') }}"
+        - service: input_text.set_value
+          target:
+            entity_id: input_text.garage_lighting_v2_last_entry_source
+          data:
+            value: "{{ trigger.id }}"
+        - service: input_number.set_value
+          target:
+            entity_id: input_number.garage_lighting_v2_shadow_entry_events
+          data:
+            value: >-
+              {{ [states('input_number.garage_lighting_v2_shadow_entry_events') | int(0) + 1, 10000] | min }}
+
+    - id: garage_lighting_v2_shadow_external_observer
+      alias: "Garage Lighting V2 - Shadow Observe External Light Action"
+      mode: queued
+      max: 50
+      trigger:
+        - platform: state
+          entity_id:
+            - switch.garage_ceilinglight
+            - switch.garage_benchlight
+            - switch.light_garage_bikes
+      condition:
+        - condition: state
+          entity_id: input_boolean.garage_lighting_v2_shadow_active
+          state: "on"
+      action:
+        - choose:
+            - conditions: "{{ trigger.to_state.state == 'on' }}"
+              sequence:
+                - service: input_datetime.set_datetime
+                  target:
+                    entity_id: input_datetime.garage_lighting_v2_last_external_action
+                  data:
+                    datetime: "{{ now().strftime('%Y-%m-%d %H:%M:%S') }}"
+                - service: input_select.select_option
+                  target:
+                    entity_id: input_select.garage_lighting_v2_external_source_class
+                  data:
+                    option: >-
+                      {% set configured_homekit = states('input_text.garage_lighting_v2_homekit_context_user_id') %}
+                      {% set user = trigger.to_state.context.user_id | default('', true) %}
+                      {% set parent = trigger.to_state.context.parent_id | default('', true) %}
+                      {% if configured_homekit not in ['', 'unknown', 'unavailable'] and user == configured_homekit %}HOMEKIT
+                      {% elif user != '' %}EXTERNAL_USER
+                      {% elif parent != '' %}AUTOMATION_OR_INTEGRATION
+                      {% else %}EXTERNAL_CONTEXTLESS
+                      {% endif %}
+                - service: input_text.set_value
+                  target:
+                    entity_id: input_text.garage_lighting_v2_last_external_source
+                  data:
+                    value: >-
+                      {% set user = trigger.to_state.context.user_id | default('', true) %}
+                      {% set parent = trigger.to_state.context.parent_id | default('', true) %}
+                      {% if user != '' %}user_context
+                      {% elif parent != '' %}parent_context
+                      {% else %}contextless
+                      {% endif %}
+                # A context with a parent is an automation/integration candidate,
+                # not evidence of a user/manual action. Retain the source class
+                # but do not let it satisfy the promotion evidence gate.
+                - choose:
+                    - conditions: >-
+                        {% set user = trigger.to_state.context.user_id | default('', true) %}
+                        {% set parent = trigger.to_state.context.parent_id | default('', true) %}
+                        {{ user != '' or parent == '' }}
+                      sequence:
+                        - service: input_number.set_value
+                          target:
+                            entity_id: input_number.garage_lighting_v2_shadow_external_actions
+                          data:
+                            value: >-
+                              {{ [states('input_number.garage_lighting_v2_shadow_external_actions') | int(0) + 1, 10000] | min }}
+            - conditions: >-
+                {{ trigger.to_state.state == 'off'
+                   and is_state('switch.garage_ceilinglight','off')
+                   and is_state('switch.garage_benchlight','off')
+                   and is_state('switch.light_garage_bikes','off') }}
+              sequence:
+                - service: input_select.select_option
+                  target:
+                    entity_id: input_select.garage_lighting_v2_external_source_class
+                  data:
+                    option: NONE
+
+    - id: garage_lighting_v2_shadow_decision_counter
+      alias: "Garage Lighting V2 - Shadow Decision Counter"
+      mode: queued
+      max: 100
+      trigger:
+        - platform: state
+          entity_id: sensor.garage_lighting_v2_shadow_decision
+      condition:
+        - condition: state
+          entity_id: input_boolean.garage_lighting_v2_shadow_active
+          state: "on"
+      action:
+        - service: input_number.set_value
+          target:
+            entity_id: input_number.garage_lighting_v2_shadow_decisions
+          data:
+            value: >-
+              {{ [states('input_number.garage_lighting_v2_shadow_decisions') | int(0) + 1, 10000] | min }}

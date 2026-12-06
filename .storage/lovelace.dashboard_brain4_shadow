@@ -1,0 +1,1366 @@
+{
+  "version": 1,
+  "minor_version": 1,
+  "key": "lovelace.dashboard_brain4_shadow",
+  "data": {
+    "config": {
+      "title": "Brain v4",
+      "views": [
+        {
+          "title": "Overview",
+          "path": "overview",
+          "icon": "mdi:view-dashboard-variant",
+          "type": "sections",
+          "max_columns": 3,
+          "sections": [
+            {
+              "type": "grid",
+              "cards": [
+                {
+                  "type": "heading",
+                  "heading": "Brain v4 \u00e2\u20ac\u201d at a glance",
+                  "heading_style": "title",
+                  "icon": "mdi:brain"
+                },
+                {
+                  "type": "custom:mushroom-template-card",
+                  "primary": "{{ states('sensor.brain4_decision') }}",
+                  "secondary": "Effective: {{ states('sensor.brain4_effective_desired_mode') }} \u00c2\u00b7 Fox: {{ states('select.fox_work_mode') }}",
+                  "icon": "mdi:brain",
+                  "icon_color": "{% set d = states('sensor.brain4_decision') %}{% if d == 'Force Charge' %}red{% elif d in ['Self Use','Feed-in First'] %}green{% elif d == 'Backup Mode' %}orange{% else %}grey{% endif %}",
+                  "fill_container": true,
+                  "entity": "sensor.brain4_decision",
+                  "tap_action": {
+                    "action": "more-info"
+                  }
+                },
+                {
+                  "type": "custom:mushroom-chips-card",
+                  "chips": [
+                    {
+                      "type": "template",
+                      "content": "Armed",
+                      "icon": "mdi:shield-check",
+                      "icon_color": "{% if is_state('input_boolean.brain4_controller_armed','on') %}green{% else %}red{% endif %}",
+                      "tap_action": {
+                        "action": "toggle"
+                      }
+                    },
+                    {
+                      "type": "template",
+                      "content": "Data Fresh",
+                      "icon": "mdi:database-check",
+                      "icon_color": "{% if is_state('sensor.brain4_data_fresh','True') %}green{% else %}orange{% endif %}"
+                    },
+                    {
+                      "type": "template",
+                      "content": "Write Gate",
+                      "icon": "mdi:gate",
+                      "icon_color": "{% if is_state('sensor.brain4_write_gate_open','True') %}green{% else %}grey{% endif %}"
+                    },
+                    {
+                      "type": "template",
+                      "content": "Cost Basis",
+                      "icon": "mdi:currency-usd",
+                      "icon_color": "{% if is_state('input_boolean.brain4_cost_basis_valid','on') %}green{% else %}red{% endif %}"
+                    },
+                    {
+                      "type": "template",
+                      "content": "Grid",
+                      "icon": "mdi:transmission-tower",
+                      "icon_color": "{% if is_state('binary_sensor.brain4_grid_health_problem','off') %}green{% else %}red{% endif %}"
+                    }
+                  ]
+                },
+                {
+                  "type": "markdown",
+                  "content": "### Current reasoning\n**{{ states('sensor.brain4_reason') }}**\n\n_Last action:_ `{{ states('input_text.brain4_last_action') }}` at {{ states('input_datetime.brain4_last_action_at') }}\n\n_Last reason:_ {{ states('input_text.brain4_last_reason') }}\n\n_Last mode change:_ {{ states('input_datetime.brain4_last_mode_change') }}"
+                }
+              ]
+            },
+            {
+              "type": "grid",
+              "cards": [
+                {
+                  "type": "entities",
+                  "title": "Now state",
+                  "show_header_toggle": false,
+                  "state_color": true,
+                  "entities": [
+                    {
+                      "entity": "sensor.brain4_fast_soc_pct",
+                      "name": "Battery SoC"
+                    },
+                    {
+                      "entity": "sensor.brain4_battery_soc_kwh",
+                      "name": "Battery kWh"
+                    },
+                    {
+                      "entity": "sensor.brain4_house_load_rolling_kw",
+                      "name": "House load (rolling)"
+                    },
+                    {
+                      "entity": "sensor.brain4_grid_draw_kw",
+                      "name": "Grid draw"
+                    },
+                    {
+                      "entity": "sensor.solcast_pv_forecast_power_now",
+                      "name": "Solar power now"
+                    },
+                    {
+                      "entity": "sensor.amber_general_price",
+                      "name": "Buy price"
+                    },
+                    {
+                      "entity": "sensor.amber_feed_in_price",
+                      "name": "Sell price"
+                    }
+                  ]
+                }
+              ]
+            },
+            {
+              "type": "grid",
+              "cards": [
+                {
+                  "type": "history-graph",
+                  "title": "Decision (last 12h)",
+                  "hours_to_show": 12,
+                  "entities": [
+                    {
+                      "entity": "sensor.brain4_decision"
+                    },
+                    {
+                      "entity": "sensor.brain4_effective_desired_mode"
+                    },
+                    {
+                      "entity": "select.fox_work_mode"
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "title": "Forecasting",
+          "path": "forecasting",
+          "icon": "mdi:chart-line",
+          "type": "sections",
+          "max_columns": 3,
+          "sections": [
+            {
+              "type": "grid",
+              "cards": [
+                {
+                  "type": "heading",
+                  "heading": "Amber + Solcast forecast",
+                  "heading_style": "title",
+                  "icon": "mdi:weather-sunny"
+                },
+                {
+                  "type": "custom:apexcharts-card",
+                  "header": {
+                    "show": true,
+                    "title": "Amber price forecast (next ~24h)",
+                    "show_states": true,
+                    "colorize_states": true
+                  },
+                  "graph_span": "24h",
+                  "span": {
+                    "start": "minute"
+                  },
+                  "yaxis": [
+                    {
+                      "id": "price",
+                      "decimals": 2,
+                      "min": "~0",
+                      "apex_config": {
+                        "title": {
+                          "text": "$/kWh"
+                        }
+                      }
+                    }
+                  ],
+                  "series": [
+                    {
+                      "entity": "sensor.amber_general_price",
+                      "name": "Buy",
+                      "yaxis_id": "price",
+                      "stroke_width": 2,
+                      "color": "red",
+                      "data_generator": "return entity.attributes.forecasts.map((f) => [new Date(f.start_time).getTime(), f.per_kwh]);",
+                      "show": {
+                        "in_header": "raw"
+                      }
+                    },
+                    {
+                      "entity": "sensor.amber_feed_in_price",
+                      "name": "Sell",
+                      "yaxis_id": "price",
+                      "stroke_width": 2,
+                      "color": "green",
+                      "data_generator": "return entity.attributes.forecasts.map((f) => [new Date(f.start_time).getTime(), Math.abs(f.per_kwh)]);",
+                      "show": {
+                        "in_header": "raw"
+                      }
+                    },
+                    {
+                      "entity": "input_number.brain4_buy_limit",
+                      "name": "Buy limit",
+                      "yaxis_id": "price",
+                      "stroke_width": 1,
+                      "stroke_dash": 5,
+                      "color": "orange",
+                      "show": {
+                        "in_header": false
+                      }
+                    },
+                    {
+                      "entity": "input_number.brain4_sell_hard_limit",
+                      "name": "Sell hard limit",
+                      "yaxis_id": "price",
+                      "stroke_width": 1,
+                      "stroke_dash": 5,
+                      "color": "blue",
+                      "show": {
+                        "in_header": false
+                      }
+                    }
+                  ]
+                }
+              ]
+            },
+            {
+              "type": "grid",
+              "cards": [
+                {
+                  "type": "custom:apexcharts-card",
+                  "header": {
+                    "show": true,
+                    "title": "Solcast PV forecast (today)",
+                    "show_states": true,
+                    "colorize_states": true
+                  },
+                  "graph_span": "30h",
+                  "span": {
+                    "start": "day"
+                  },
+                  "yaxis": [
+                    {
+                      "id": "kw",
+                      "decimals": 1,
+                      "min": 0,
+                      "apex_config": {
+                        "title": {
+                          "text": "kW"
+                        }
+                      }
+                    }
+                  ],
+                  "series": [
+                    {
+                      "entity": "sensor.solcast_pv_forecast_forecast_today",
+                      "name": "PV estimate",
+                      "yaxis_id": "kw",
+                      "type": "area",
+                      "stroke_width": 2,
+                      "color": "yellow",
+                      "opacity": 0.4,
+                      "data_generator": "return entity.attributes.detailedForecast.map((f) => [new Date(f.period_start).getTime(), f.pv_estimate]);",
+                      "show": {
+                        "in_header": "raw"
+                      }
+                    }
+                  ]
+                }
+              ]
+            },
+            {
+              "type": "grid",
+              "cards": [
+                {
+                  "type": "entities",
+                  "title": "Price now",
+                  "show_header_toggle": false,
+                  "state_color": true,
+                  "entities": [
+                    {
+                      "entity": "sensor.amber_general_price",
+                      "name": "Buy now"
+                    },
+                    {
+                      "entity": "sensor.amber_general_price_descriptor",
+                      "name": "Buy descriptor"
+                    },
+                    {
+                      "entity": "sensor.amber_feed_in_price",
+                      "name": "Sell now"
+                    },
+                    {
+                      "entity": "sensor.amber_feed_in_price_descriptor",
+                      "name": "Sell descriptor"
+                    },
+                    {
+                      "entity": "sensor.amber_renewables",
+                      "name": "Renewables %"
+                    },
+                    {
+                      "entity": "sensor.brain4_import_price_avg",
+                      "name": "Buy 24h avg"
+                    }
+                  ]
+                },
+                {
+                  "type": "entities",
+                  "title": "Solar outlook",
+                  "show_header_toggle": false,
+                  "state_color": true,
+                  "entities": [
+                    {
+                      "entity": "sensor.solcast_pv_forecast_forecast_today",
+                      "name": "Today total"
+                    },
+                    {
+                      "entity": "sensor.solcast_pv_forecast_forecast_tomorrow",
+                      "name": "Tomorrow total"
+                    },
+                    {
+                      "entity": "sensor.solcast_pv_forecast_forecast_remaining_today",
+                      "name": "Remaining today"
+                    },
+                    {
+                      "entity": "sensor.solcast_pv_forecast_peak_forecast_today",
+                      "name": "Peak today"
+                    },
+                    {
+                      "entity": "sensor.solcast_pv_forecast_peak_time_today",
+                      "name": "Peak time today"
+                    },
+                    {
+                      "entity": "sensor.solcast_pv_forecast_power_now",
+                      "name": "Power now"
+                    },
+                    {
+                      "entity": "sensor.solcast_pv_forecast_power_in_30_minutes",
+                      "name": "Power in 30m"
+                    },
+                    {
+                      "entity": "sensor.solcast_pv_forecast_power_in_1_hour",
+                      "name": "Power in 1h"
+                    },
+                    {
+                      "entity": "sensor.solcast_pv_forecast_api_used",
+                      "name": "Solcast API used today"
+                    },
+                    {
+                      "entity": "sensor.solcast_pv_forecast_api_limit",
+                      "name": "Solcast API limit"
+                    }
+                  ]
+                }
+              ]
+            },
+            {
+              "type": "grid",
+              "cards": [
+                {
+                  "type": "entities",
+                  "title": "Brain forecast outputs",
+                  "show_header_toggle": false,
+                  "state_color": true,
+                  "entities": [
+                    {
+                      "entity": "sensor.brain4_solar_forecast_next_4h_kwh",
+                      "name": "Solar next 4h"
+                    },
+                    {
+                      "entity": "sensor.brain4_conservative_solar_until_refill_kwh",
+                      "name": "Conservative solar until refill"
+                    },
+                    {
+                      "entity": "sensor.brain4_hours_until_refill",
+                      "name": "Hours until refill"
+                    },
+                    {
+                      "entity": "sensor.brain4_ranked_buy_window",
+                      "name": "Ranked buy slots"
+                    },
+                    {
+                      "entity": "sensor.brain4_ranked_sell_window",
+                      "name": "Ranked sell slots"
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "title": "Reasoning",
+          "path": "reasoning",
+          "icon": "mdi:head-cog-outline",
+          "type": "sections",
+          "max_columns": 3,
+          "sections": [
+            {
+              "type": "grid",
+              "cards": [
+                {
+                  "type": "heading",
+                  "heading": "Deep reasoning",
+                  "heading_style": "title",
+                  "icon": "mdi:head-cog-outline"
+                },
+                {
+                  "type": "markdown",
+                  "content": "## Why is Brain in `{{ states('sensor.brain4_decision') }}`?\n\n**Reason:** {{ states('sensor.brain4_reason') }}\n\n**Effective desired mode:** {{ states('sensor.brain4_effective_desired_mode') }}\n\n**Bridge:** `{{ states('sensor.brain4_bridge_status') }}` (gap {{ states('sensor.brain4_bridge_gap_kwh') }} kWh, required {{ states('sensor.brain4_bridge_required_kwh') }} kWh, available {{ states('sensor.brain4_bridge_available_kwh') }} kWh)\n\n**SoC:** {{ states('sensor.brain4_fast_soc_pct') }}% ({{ states('sensor.brain4_battery_soc_kwh') }} kWh) \u00e2\u20ac\u201d floor {{ states('sensor.brain4_dynamic_floor_soc') }}% / {{ states('sensor.brain4_dynamic_reserve_floor_kwh') }} kWh\n\n**Prices:** buy ${{ states('sensor.brain4_import_price') }} \u00c2\u00b7 sell ${{ states('sensor.brain4_export_price') }} \u00c2\u00b7 break-even ${{ states('sensor.brain4_effective_sell_break_even') }} \u00c2\u00b7 required-sell ${{ states('sensor.brain4_required_profitable_sell_price') }}"
+                }
+              ]
+            },
+            {
+              "type": "grid",
+              "cards": [
+                {
+                  "type": "entities",
+                  "title": "Bridge maths",
+                  "show_header_toggle": false,
+                  "state_color": true,
+                  "entities": [
+                    {
+                      "entity": "sensor.brain4_bridge_status",
+                      "name": "Status"
+                    },
+                    {
+                      "entity": "sensor.brain4_bridge_required_kwh",
+                      "name": "Required kWh"
+                    },
+                    {
+                      "entity": "sensor.brain4_bridge_available_kwh",
+                      "name": "Available kWh"
+                    },
+                    {
+                      "entity": "sensor.brain4_bridge_gap_kwh",
+                      "name": "Gap kWh"
+                    },
+                    {
+                      "entity": "sensor.brain4_usable_battery_kwh",
+                      "name": "Usable battery"
+                    },
+                    {
+                      "entity": "sensor.brain4_hours_until_refill",
+                      "name": "Hours until refill"
+                    },
+                    {
+                      "entity": "sensor.brain4_dynamic_floor_soc",
+                      "name": "Dynamic floor SoC %"
+                    },
+                    {
+                      "entity": "sensor.brain4_dynamic_reserve_floor_kwh",
+                      "name": "Reserve floor kWh"
+                    },
+                    {
+                      "entity": "sensor.brain4_house_load_rolling_kw",
+                      "name": "House load rolling"
+                    }
+                  ]
+                },
+                {
+                  "type": "entities",
+                  "title": "Slot ranking & replacement",
+                  "show_header_toggle": false,
+                  "state_color": true,
+                  "entities": [
+                    {
+                      "entity": "sensor.brain4_ranked_buy_window",
+                      "name": "Buy slots"
+                    },
+                    {
+                      "entity": "sensor.brain4_ranked_sell_window",
+                      "name": "Sell slots"
+                    },
+                    {
+                      "entity": "sensor.brain4_replacement_risk_acceptable",
+                      "name": "Replacement risk acceptable"
+                    },
+                    {
+                      "entity": "sensor.brain4_expected_replacement_price",
+                      "name": "Expected replacement price"
+                    },
+                    {
+                      "entity": "sensor.brain4_required_profitable_sell_price",
+                      "name": "Required profit sell price"
+                    },
+                    {
+                      "entity": "sensor.brain4_effective_sell_break_even",
+                      "name": "Effective break-even"
+                    },
+                    {
+                      "entity": "sensor.brain4_sell_floor_soc",
+                      "name": "Sell floor SoC"
+                    }
+                  ]
+                }
+              ]
+            },
+            {
+              "type": "grid",
+              "cards": [
+                {
+                  "type": "entities",
+                  "title": "Gates & freshness",
+                  "show_header_toggle": false,
+                  "state_color": true,
+                  "entities": [
+                    {
+                      "entity": "sensor.brain4_data_fresh",
+                      "name": "Data fresh"
+                    },
+                    {
+                      "entity": "sensor.brain4_write_gate_open",
+                      "name": "Write gate open"
+                    },
+                    {
+                      "entity": "input_boolean.brain4_cost_basis_valid",
+                      "name": "Cost basis valid"
+                    },
+                    {
+                      "entity": "input_boolean.brain4_feed_in_first_validated",
+                      "name": "Feed-in First validated"
+                    },
+                    {
+                      "entity": "input_boolean.brain4_battery_sell_allowed",
+                      "name": "Battery sell allowed"
+                    },
+                    {
+                      "entity": "sensor.brain4_shadow_snapshot",
+                      "name": "Shadow snapshot ts"
+                    },
+                    {
+                      "entity": "sensor.brain4_weather_forecast_hourly_snapshot",
+                      "name": "Weather hourly snapshot"
+                    }
+                  ]
+                },
+                {
+                  "type": "entities",
+                  "title": "Brain v4 vs Brain v2 agreement",
+                  "show_header_toggle": false,
+                  "state_color": true,
+                  "entities": []
+                }
+              ]
+            },
+            {
+              "type": "grid",
+              "cards": [
+                {
+                  "type": "entities",
+                  "title": "Apply tracking",
+                  "show_header_toggle": false,
+                  "state_color": true,
+                  "entities": [
+                    {
+                      "entity": "counter.brain4_apply_count",
+                      "name": "Mode-apply count"
+                    },
+                    {
+                      "entity": "counter.brain4_apply_safety_block_count",
+                      "name": "Safety-block count"
+                    },
+                    {
+                      "entity": "input_datetime.brain4_last_action_at",
+                      "name": "Last apply at"
+                    },
+                    {
+                      "entity": "input_datetime.brain4_last_mode_change",
+                      "name": "Last mode change"
+                    },
+                    {
+                      "entity": "input_text.brain4_last_action",
+                      "name": "Last action"
+                    },
+                    {
+                      "entity": "input_text.brain4_last_reason",
+                      "name": "Last reason"
+                    }
+                  ]
+                }
+              ]
+            },
+            {
+              "type": "grid",
+              "cards": [
+                {
+                  "type": "history-graph",
+                  "title": "Decision & price history (24h)",
+                  "hours_to_show": 24,
+                  "entities": [
+                    {
+                      "entity": "sensor.brain4_decision"
+                    },
+                    {
+                      "entity": "sensor.brain4_effective_desired_mode"
+                    },
+                    {
+                      "entity": "sensor.brain4_bridge_gap_kwh"
+                    },
+                    {
+                      "entity": "sensor.brain4_import_price"
+                    },
+                    {
+                      "entity": "sensor.brain4_export_price"
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "title": "Solar",
+          "path": "solar",
+          "icon": "mdi:solar-power",
+          "type": "sections",
+          "max_columns": 3,
+          "sections": [
+            {
+              "type": "grid",
+              "cards": [
+                {
+                  "type": "heading",
+                  "heading": "Solar \u00e2\u20ac\u201d live & forecast",
+                  "heading_style": "title",
+                  "icon": "mdi:solar-power"
+                },
+                {
+                  "type": "custom:mushroom-template-card",
+                  "primary": "{{ ((states('sensor.fox_pv1_power')|float(0) + states('sensor.fox_pv2_power')|float(0) + states('sensor.fox_pv3_power')|float(0) + states('sensor.fox_pv4_power')|float(0)) ) | round(2) }} kW",
+                  "secondary": "Live PV across all strings",
+                  "icon": "mdi:solar-power-variant",
+                  "icon_color": "amber",
+                  "fill_container": true
+                },
+                {
+                  "type": "custom:apexcharts-card",
+                  "header": {
+                    "show": true,
+                    "title": "Solcast PV forecast (today)",
+                    "show_states": true,
+                    "colorize_states": true
+                  },
+                  "graph_span": "30h",
+                  "span": {
+                    "start": "day"
+                  },
+                  "yaxis": [
+                    {
+                      "id": "kw",
+                      "decimals": 1,
+                      "min": 0,
+                      "apex_config": {
+                        "title": {
+                          "text": "kW"
+                        }
+                      }
+                    }
+                  ],
+                  "series": [
+                    {
+                      "entity": "sensor.solcast_pv_forecast_forecast_today",
+                      "name": "PV estimate",
+                      "yaxis_id": "kw",
+                      "type": "area",
+                      "stroke_width": 2,
+                      "color": "yellow",
+                      "opacity": 0.4,
+                      "data_generator": "return entity.attributes.detailedForecast.map((f) => [new Date(f.period_start).getTime(), f.pv_estimate]);",
+                      "show": {
+                        "in_header": "raw"
+                      }
+                    }
+                  ]
+                }
+              ]
+            },
+            {
+              "type": "grid",
+              "cards": [
+                {
+                  "type": "entities",
+                  "title": "Per-string PV",
+                  "show_header_toggle": false,
+                  "state_color": true,
+                  "entities": [
+                    {
+                      "entity": "sensor.fox_pv1_power",
+                      "name": "PV1 power"
+                    },
+                    {
+                      "entity": "sensor.fox_pv1_voltage",
+                      "name": "PV1 voltage"
+                    },
+                    {
+                      "entity": "sensor.fox_pv1_current",
+                      "name": "PV1 current"
+                    },
+                    {
+                      "entity": "sensor.fox_pv2_power",
+                      "name": "PV2 power"
+                    },
+                    {
+                      "entity": "sensor.fox_pv2_voltage",
+                      "name": "PV2 voltage"
+                    },
+                    {
+                      "entity": "sensor.fox_pv2_current",
+                      "name": "PV2 current"
+                    },
+                    {
+                      "entity": "sensor.fox_pv3_power",
+                      "name": "PV3 power"
+                    },
+                    {
+                      "entity": "sensor.fox_pv4_power",
+                      "name": "PV4 power"
+                    }
+                  ]
+                },
+                {
+                  "type": "entities",
+                  "title": "Today's solar",
+                  "show_header_toggle": false,
+                  "state_color": true,
+                  "entities": [
+                    {
+                      "entity": "sensor.solcast_pv_forecast_forecast_today",
+                      "name": "Solcast forecast today"
+                    },
+                    {
+                      "entity": "sensor.solcast_pv_forecast_forecast_remaining_today",
+                      "name": "Remaining today"
+                    },
+                    {
+                      "entity": "sensor.solcast_pv_forecast_peak_forecast_today",
+                      "name": "Peak today"
+                    },
+                    {
+                      "entity": "sensor.solcast_pv_forecast_peak_time_today",
+                      "name": "Peak time today"
+                    },
+                    {
+                      "entity": "sensor.fox_feed_in_energy_today",
+                      "name": "Feed-in energy today"
+                    },
+                    {
+                      "entity": "sensor.fox_feed_in_energy_today_compensation",
+                      "name": "Feed-in $ today"
+                    }
+                  ]
+                }
+              ]
+            },
+            {
+              "type": "grid",
+              "cards": [
+                {
+                  "type": "entities",
+                  "title": "Brain solar logic",
+                  "show_header_toggle": false,
+                  "state_color": true,
+                  "entities": [
+                    {
+                      "entity": "sensor.brain4_solar_forecast_next_4h_kwh",
+                      "name": "Solar next 4h"
+                    },
+                    {
+                      "entity": "sensor.brain4_conservative_solar_until_refill_kwh",
+                      "name": "Conservative solar until refill"
+                    },
+                    {
+                      "entity": "sensor.brain4_solar_spill_recommended",
+                      "name": "Spill recommended?"
+                    },
+                    {
+                      "entity": "input_number.brain4_solar_haircut_pct",
+                      "name": "Solar haircut %"
+                    },
+                    {
+                      "entity": "input_number.brain4_solar_spill_min_export_price",
+                      "name": "Spill min export price"
+                    },
+                    {
+                      "entity": "input_number.brain4_solar_spill_soc",
+                      "name": "Spill SoC threshold"
+                    }
+                  ]
+                }
+              ]
+            },
+            {
+              "type": "grid",
+              "cards": [
+                {
+                  "type": "history-graph",
+                  "title": "PV strings (24h)",
+                  "hours_to_show": 24,
+                  "entities": [
+                    {
+                      "entity": "sensor.fox_pv1_power"
+                    },
+                    {
+                      "entity": "sensor.fox_pv2_power"
+                    },
+                    {
+                      "entity": "sensor.fox_pv3_power"
+                    },
+                    {
+                      "entity": "sensor.fox_pv4_power"
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "title": "Costs",
+          "path": "costs",
+          "icon": "mdi:cash-multiple",
+          "type": "sections",
+          "max_columns": 3,
+          "sections": [
+            {
+              "type": "grid",
+              "cards": [
+                {
+                  "type": "heading",
+                  "heading": "Costs & profit",
+                  "heading_style": "title",
+                  "icon": "mdi:cash-multiple"
+                },
+                {
+                  "type": "custom:mushroom-template-card",
+                  "primary": "${{ states('sensor.brain4_cost_basis_per_kwh') }} / kWh",
+                  "secondary": "Stored: ${{ states('input_number.brain4_stored_cost_total') }} \u00c2\u00b7 {{ states('input_number.brain4_costed_energy_kwh') }} kWh",
+                  "icon": "mdi:cash-multiple",
+                  "icon_color": "{% if is_state('input_boolean.brain4_cost_basis_valid','on') %}green{% else %}red{% endif %}",
+                  "fill_container": true,
+                  "entity": "sensor.brain4_cost_basis_per_kwh",
+                  "tap_action": {
+                    "action": "more-info"
+                  }
+                }
+              ]
+            },
+            {
+              "type": "grid",
+              "cards": [
+                {
+                  "type": "entities",
+                  "title": "Trade economics",
+                  "show_header_toggle": false,
+                  "state_color": true,
+                  "entities": [
+                    {
+                      "entity": "sensor.brain4_cost_basis_per_kwh",
+                      "name": "Cost basis"
+                    },
+                    {
+                      "entity": "sensor.brain4_effective_sell_break_even",
+                      "name": "Effective break-even"
+                    },
+                    {
+                      "entity": "sensor.brain4_required_profitable_sell_price",
+                      "name": "Required profit sell"
+                    },
+                    {
+                      "entity": "sensor.brain4_expected_replacement_price",
+                      "name": "Expected replacement"
+                    },
+                    {
+                      "entity": "input_number.brain4_min_profitable_spread",
+                      "name": "Min profitable spread"
+                    },
+                    {
+                      "entity": "input_number.brain4_round_trip_efficiency",
+                      "name": "Round-trip efficiency"
+                    },
+                    {
+                      "entity": "input_number.brain4_battery_friction_aud_per_kwh",
+                      "name": "Battery friction"
+                    }
+                  ]
+                },
+                {
+                  "type": "entities",
+                  "title": "Today's $ flow",
+                  "show_header_toggle": false,
+                  "state_color": true,
+                  "entities": [
+                    {
+                      "entity": "sensor.fox_grid_consumption_energy_today",
+                      "name": "Grid import today"
+                    },
+                    {
+                      "entity": "sensor.fox_grid_consumption_energy_today_cost",
+                      "name": "Grid import $ today"
+                    },
+                    {
+                      "entity": "sensor.fox_feed_in_energy_today",
+                      "name": "Feed-in today"
+                    },
+                    {
+                      "entity": "sensor.fox_feed_in_energy_today_compensation",
+                      "name": "Feed-in $ today"
+                    },
+                    {
+                      "entity": "sensor.amber_general_price",
+                      "name": "Buy now"
+                    },
+                    {
+                      "entity": "sensor.amber_feed_in_price",
+                      "name": "Sell now"
+                    }
+                  ]
+                }
+              ]
+            },
+            {
+              "type": "grid",
+              "cards": [
+                {
+                  "type": "entities",
+                  "title": "Cost basis state",
+                  "show_header_toggle": false,
+                  "state_color": true,
+                  "entities": [
+                    {
+                      "entity": "input_number.brain4_stored_cost_total",
+                      "name": "Stored cost total"
+                    },
+                    {
+                      "entity": "input_number.brain4_costed_energy_kwh",
+                      "name": "Costed energy"
+                    },
+                    {
+                      "entity": "input_number.brain4_last_battery_charge_total_kwh",
+                      "name": "Last charge total"
+                    },
+                    {
+                      "entity": "input_number.brain4_last_battery_discharge_total_kwh",
+                      "name": "Last discharge total"
+                    },
+                    {
+                      "entity": "input_datetime.brain4_last_cost_basis_update",
+                      "name": "Last update"
+                    },
+                    {
+                      "entity": "input_number.brain4_max_charge_delta_kwh",
+                      "name": "Max charge delta"
+                    },
+                    {
+                      "entity": "input_boolean.brain4_cost_basis_valid",
+                      "name": "Cost basis valid"
+                    },
+                    {
+                      "entity": "input_boolean.brain4_cost_basis_reanchor_request",
+                      "name": "Re-anchor requested"
+                    }
+                  ]
+                }
+              ]
+            },
+            {
+              "type": "grid",
+              "cards": [
+                {
+                  "type": "history-graph",
+                  "title": "Cost basis & prices (48h)",
+                  "hours_to_show": 48,
+                  "entities": [
+                    {
+                      "entity": "sensor.brain4_cost_basis_per_kwh"
+                    },
+                    {
+                      "entity": "sensor.amber_general_price"
+                    },
+                    {
+                      "entity": "sensor.amber_feed_in_price"
+                    },
+                    {
+                      "entity": "sensor.brain4_required_profitable_sell_price"
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "title": "Controls",
+          "path": "controls",
+          "icon": "mdi:tune-vertical",
+          "type": "sections",
+          "max_columns": 3,
+          "sections": [
+            {
+              "type": "grid",
+              "cards": [
+                {
+                  "type": "heading",
+                  "heading": "Controls \u00e2\u20ac\u201d switches & tunables",
+                  "heading_style": "title",
+                  "icon": "mdi:tune-vertical"
+                },
+                {
+                  "type": "entities",
+                  "title": "Master switches",
+                  "show_header_toggle": false,
+                  "state_color": true,
+                  "entities": [
+                    {
+                      "entity": "input_boolean.brain4_controller_armed",
+                      "name": "Controller armed"
+                    },
+                    {
+                      "entity": "input_boolean.brain4_shadow_mode",
+                      "name": "Shadow mode"
+                    },
+                    {
+                      "entity": "input_boolean.brain4_battery_sell_allowed",
+                      "name": "Battery sell allowed"
+                    },
+                    {
+                      "entity": "input_boolean.brain4_feed_in_first_validated",
+                      "name": "Feed-in First validated"
+                    },
+                    {
+                      "entity": "input_boolean.brain4_cost_basis_valid",
+                      "name": "Cost basis valid"
+                    },
+                    {
+                      "entity": "input_boolean.brain4_cost_basis_reanchor_request",
+                      "name": "Re-anchor request"
+                    }
+                  ]
+                }
+              ]
+            },
+            {
+              "type": "grid",
+              "cards": [
+                {
+                  "type": "entities",
+                  "title": "Manual override & power",
+                  "show_header_toggle": false,
+                  "state_color": true,
+                  "entities": [
+                    {
+                      "entity": "input_select.brain4_manual_override",
+                      "name": "Manual override"
+                    },
+                    {
+                      "entity": "input_number.brain4_charge_kw",
+                      "name": "Charge kW"
+                    },
+                    {
+                      "entity": "input_number.brain4_discharge_kw",
+                      "name": "Discharge kW"
+                    },
+                    {
+                      "entity": "input_number.brain4_max_grid_draw_kw",
+                      "name": "Max grid draw kW"
+                    },
+                    {
+                      "entity": "input_number.brain4_min_mode_hold_min",
+                      "name": "Min mode hold (min)"
+                    },
+                    {
+                      "entity": "input_number.brain4_mode_change_cooldown_min",
+                      "name": "Mode-change cooldown (min)"
+                    },
+                    {
+                      "entity": "input_number.brain4_min_power_delta_kw",
+                      "name": "Min power delta kW"
+                    },
+                    {
+                      "entity": "input_number.brain4_min_energy_delta_kwh",
+                      "name": "Min energy delta kWh"
+                    }
+                  ]
+                },
+                {
+                  "type": "entities",
+                  "title": "Price thresholds",
+                  "show_header_toggle": false,
+                  "state_color": true,
+                  "entities": [
+                    {
+                      "entity": "input_number.brain4_buy_limit",
+                      "name": "Buy limit"
+                    },
+                    {
+                      "entity": "input_number.brain4_aggressive_buy_limit",
+                      "name": "Aggressive buy limit"
+                    },
+                    {
+                      "entity": "input_number.brain4_sell_hard_limit",
+                      "name": "Sell hard limit"
+                    },
+                    {
+                      "entity": "input_number.brain4_sell_soft_limit",
+                      "name": "Sell soft limit"
+                    },
+                    {
+                      "entity": "input_number.brain4_min_profitable_spread",
+                      "name": "Min profitable spread"
+                    },
+                    {
+                      "entity": "input_number.brain4_min_price_delta",
+                      "name": "Min price delta"
+                    },
+                    {
+                      "entity": "input_number.brain4_solar_spill_min_export_price",
+                      "name": "Spill min export"
+                    }
+                  ]
+                }
+              ]
+            },
+            {
+              "type": "grid",
+              "cards": [
+                {
+                  "type": "entities",
+                  "title": "Battery & bridge model",
+                  "show_header_toggle": false,
+                  "state_color": true,
+                  "entities": [
+                    {
+                      "entity": "input_number.brain4_battery_capacity_kwh",
+                      "name": "Battery capacity"
+                    },
+                    {
+                      "entity": "input_number.brain4_safety_buffer_kwh",
+                      "name": "Safety buffer"
+                    },
+                    {
+                      "entity": "input_number.brain4_large_load_allowance_kwh",
+                      "name": "Large load allowance"
+                    },
+                    {
+                      "entity": "input_number.brain4_solar_haircut_pct",
+                      "name": "Solar haircut %"
+                    },
+                    {
+                      "entity": "input_number.brain4_max_refill_horizon_h",
+                      "name": "Max refill horizon"
+                    },
+                    {
+                      "entity": "input_number.brain4_round_trip_efficiency",
+                      "name": "Round-trip eff"
+                    },
+                    {
+                      "entity": "input_number.brain4_battery_friction_aud_per_kwh",
+                      "name": "Battery friction"
+                    },
+                    {
+                      "entity": "input_number.brain4_hot_water_default_kwh",
+                      "name": "Hot water default"
+                    },
+                    {
+                      "entity": "input_number.brain4_house_load_default_kw",
+                      "name": "House load default"
+                    }
+                  ]
+                },
+                {
+                  "type": "entities",
+                  "title": "Other tunables & defaults",
+                  "show_header_toggle": false,
+                  "state_color": true,
+                  "entities": [
+                    {
+                      "entity": "input_number.brain4_data_max_age_min",
+                      "name": "Data max age (min)"
+                    },
+                    {
+                      "entity": "input_number.brain4_forecast_max_age_min",
+                      "name": "Forecast max age (min)"
+                    },
+                    {
+                      "entity": "input_number.brain4_replacement_lookback_hours",
+                      "name": "Replacement lookback (h)"
+                    },
+                    {
+                      "entity": "input_number.brain4_replacement_margin",
+                      "name": "Replacement margin"
+                    },
+                    {
+                      "entity": "input_number.brain4_rank_buy_slots",
+                      "name": "Rank buy slots"
+                    },
+                    {
+                      "entity": "input_number.brain4_rank_sell_slots",
+                      "name": "Rank sell slots"
+                    },
+                    {
+                      "entity": "input_number.brain4_trade_target_soc",
+                      "name": "Trade target SoC"
+                    },
+                    {
+                      "entity": "input_number.brain4_sell_buffer_soc",
+                      "name": "Sell buffer SoC"
+                    },
+                    {
+                      "entity": "input_number.brain4_solar_spill_soc",
+                      "name": "Spill SoC"
+                    }
+                  ]
+                }
+              ]
+            },
+            {
+              "type": "grid",
+              "cards": [
+                {
+                  "type": "entities",
+                  "title": "Diagnostic actions",
+                  "show_header_toggle": false,
+                  "entities": [
+                    {
+                      "type": "call-service",
+                      "name": "Run nightly CSV export now",
+                      "icon": "mdi:file-export-outline",
+                      "service": "shell_command.brain4_export_csv",
+                      "action_name": "Run"
+                    },
+                    {
+                      "type": "call-service",
+                      "name": "Reload all YAML",
+                      "icon": "mdi:reload",
+                      "service": "homeassistant.reload_all",
+                      "action_name": "Reload"
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "title": "Grid",
+          "path": "grid",
+          "icon": "mdi:transmission-tower",
+          "type": "sections",
+          "max_columns": 3,
+          "sections": [
+            {
+              "type": "grid",
+              "cards": [
+                {
+                  "type": "heading",
+                  "heading": "Grid health & DNSP evidence",
+                  "heading_style": "title",
+                  "icon": "mdi:transmission-tower"
+                },
+                {
+                  "type": "custom:mushroom-template-card",
+                  "primary": "{{ states('sensor.fox_rvolt') }} V",
+                  "secondary": "Live grid voltage (Fox)",
+                  "icon": "mdi:transmission-tower",
+                  "icon_color": "{% set v = states('sensor.fox_rvolt')|float(230) %}{% if v > 253 %}red{% elif v > 250 %}orange{% else %}green{% endif %}",
+                  "fill_container": true,
+                  "entity": "sensor.fox_rvolt",
+                  "tap_action": {
+                    "action": "more-info"
+                  }
+                }
+              ]
+            },
+            {
+              "type": "grid",
+              "cards": [
+                {
+                  "type": "entities",
+                  "title": "DNSP voltage evidence",
+                  "show_header_toggle": false,
+                  "state_color": true,
+                  "entities": [
+                    {
+                      "entity": "sensor.fox_rvolt",
+                      "name": "Voltage now"
+                    },
+                    {
+                      "entity": "sensor.brain4_volt_max_24h",
+                      "name": "Peak 24h"
+                    },
+                    {
+                      "entity": "sensor.brain4_volt_max_7d",
+                      "name": "Peak 7d"
+                    },
+                    {
+                      "entity": "sensor.brain4_hours_over_253v_7d",
+                      "name": "Hours >253V (7d)"
+                    },
+                    {
+                      "entity": "sensor.brain4_hours_over_253v_90d",
+                      "name": "Hours >253V (90d)"
+                    },
+                    {
+                      "entity": "counter.brain4_volt_minutes_above_253",
+                      "name": "Minutes >253V today"
+                    }
+                  ]
+                },
+                {
+                  "type": "entities",
+                  "title": "Grid state",
+                  "show_header_toggle": false,
+                  "state_color": true,
+                  "entities": [
+                    {
+                      "entity": "sensor.brain4_grid_lost",
+                      "name": "Grid lost?"
+                    },
+                    {
+                      "entity": "sensor.brain4_grid_draw_kw",
+                      "name": "Grid draw"
+                    },
+                    {
+                      "entity": "input_number.brain4_max_grid_draw_kw",
+                      "name": "Max grid draw kW"
+                    },
+                    {
+                      "entity": "binary_sensor.brain4_grid_health_problem",
+                      "name": "Grid health problem?"
+                    }
+                  ]
+                }
+              ]
+            },
+            {
+              "type": "grid",
+              "cards": [
+                {
+                  "type": "history-graph",
+                  "title": "Grid voltage (24h)",
+                  "hours_to_show": 24,
+                  "entities": [
+                    {
+                      "entity": "sensor.fox_rvolt"
+                    },
+                    {
+                      "entity": "sensor.fox_eps_rvolt"
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    }
+  }
+}

@@ -1,0 +1,54 @@
+# amber_forecast_archive.yaml
+# -----------------------------------------------------------------------------
+# Long-term archive of Amber's FORWARD price forecast (buy + sell curves).
+#
+# Why: the forward `forecasts` list lives only in the recorder `states` table,
+# which purges at 30 days — so forecast-vs-actual accuracy can never be studied
+# beyond a rolling month. This captures the full forward curve every 30 min into
+# a dedicated MariaDB table `amber_forecast_archive` in the homeassistant DB.
+#
+# The recorder only purges its own known tables (states/events/statistics/...),
+# so this custom table is invisible to it and kept forever, while still riding
+# along in the normal MariaDB backup.
+#
+# Engine: /config/scripts/amber_forecast_archive.py — reads the latest forecast
+# snapshot straight from the recorder DB (reusing recorder_db_url; no token, no
+# arg-passing) and INSERT IGNOREs it (UNIQUE key = idempotent). Read-only on
+# recorder tables; the only write is the append to its own table. ZERO decision
+# impact — nothing in Brain4 reads this table.
+#
+# Analyse later, e.g.:
+#   SELECT kind, ROUND(horizon_min/60) h, AVG(ABS(predicted_price-actual_now))
+#   FROM amber_forecast_archive ... GROUP BY kind, h;
+# (proper accuracy joins predicted@horizon vs the horizon~0 row for the slot.)
+# -----------------------------------------------------------------------------
+
+amber_forecast_archive:
+  shell_command:
+    amber_forecast_archive: "python3 /config/scripts/amber_forecast_archive.py"
+
+  automation:
+    - id: amber_forecast_archive_tick
+      alias: "Amber - archive forecast curve (30 min)"
+      description: >
+        Snapshot Amber's forward buy+sell forecast into the amber_forecast_archive
+        MariaDB table every 30 minutes, and once at startup. Idempotent.
+      mode: single
+      max_exceeded: silent
+      triggers:
+        - trigger: time_pattern
+          minutes: "/30"
+        - trigger: homeassistant
+          event: start
+      conditions: []
+      actions:
+        - action: shell_command.amber_forecast_archive
+          response_variable: archive_result
+        - if:
+            - condition: template
+              value_template: "{{ archive_result.returncode | default(1) != 0 }}"
+          then:
+            - action: logbook.log
+              data:
+                name: "Amber forecast archive"
+                message: "archiver FAILED rc={{ archive_result.returncode }} {{ archive_result.stderr | default('') }}"

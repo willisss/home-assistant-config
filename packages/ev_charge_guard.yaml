@@ -1,0 +1,610 @@
+ev_charge_guard:
+  # ────────────────────────────────────────────────────────────────────
+  # EV charge current guard (2026-07-15)
+  #
+  # Bug found: the apply automation "EV Smart - apply recommended charge
+  # current" obeyed sensor.ev_recommended_charge_current, whose ENTIRE logic
+  # was "at home + cable + laundry not heavy -> 16A, else 0". It ignored
+  # price, SoC/target, solar, and the sophisticated sensor.ev_charge_
+  # recommendation. Result: whenever plugged in, the Tesla charged at 16A
+  # past its 80% target (to the car's own limit) at any price, from any
+  # source — on 2026-07-15 it charged 79->98% during the 37-39c evening peak,
+  # draining the FoxESS home battery 98%->66% (~13 kWh) with grid import ~0.
+  #
+  # Fix (policy: "also protect the home battery"): this sensor gates the
+  # charge current on BOTH the smart recommendation AND the power source, so
+  # the car only draws when it will NOT drain the home battery:
+  #   - recommendation must be a "Charge ..." state (respects price/SoC/
+  #     target/reserve/laundry/trip logic already in ev_charge_recommendation),
+  #   AND one of:
+  #   - trip mode (explicit user override — charge from any source), OR
+  #   - cheap grid (buy <= ev_cheap_charge_price), OR
+  #   - genuine LIVE solar surplus (brain4_solar_surplus_power_kw), with
+  #     the current throttled to roughly what the surplus supports (light
+  #     PV-follow; ~0.24 kW/A single phase, quantised to 3A steps, min 6A).
+  #   - otherwise 0 (this is what blocks the peak-time battery drain).
+  #
+  # The apply automation is repointed to this sensor. NOTE the residual: in
+  # FoxESS Self Use, cheap-grid car charging still pulls from the battery
+  # before grid until the FoxESS floor; fully eliminating that needs FoxESS
+  # coordination (documented follow-up, not done here).
+  # ────────────────────────────────────────────────────────────────────
+
+  input_number:
+    ev_min_solar_surplus_kw:
+      name: "EV Min Solar Surplus (kW)"
+      min: 0
+      max: 5
+      step: 0.1
+      initial: 1.4
+      unit_of_measurement: "kW"
+      mode: box
+      icon: mdi:solar-power
+
+  template:
+    # ─────────────────────────────────────────────────────────────────────
+    # FUSED EV SIGNALS (added 2026-07-17)
+    # ─────────────────────────────────────────────────────────────────────
+    # Two sources describe the same car:
+    #   tesla_fleet (`eva_*`)          — authoritative, polls the Tesla API
+    #   TeslaMate   (`eva_teslamate_*`) — MQTT, RETAINED, survives restarts
+    #
+    # tesla_fleet is NOT unreliable — measured time-weighted over 7 days it was
+    # unusable only 0.2% (cable) / 0.1% (SoC), and it repopulated one minute
+    # after the 15 Jul restart. So this is FAILOVER, not replacement, and fleet
+    # always wins when it has a value.
+    #
+    # The gap it covers is narrow but sharp: **HA restart while the car is
+    # asleep**. The Fleet API cannot repopulate until the car wakes, so all 12
+    # `eva_*` entities sit at `unknown` — possibly all night. That is exactly
+    # the state at 20:16 on 2026-07-17 when this was written. The brain's
+    # `ev_valid` needs BOTH a plugged signal and a numeric SoC, so it goes
+    # EV-blind and under-reserves the overnight bridge.
+    #
+    # ─── THE RETAINED-MQTT TRAP ───
+    # TeslaMate's messages are retained: if TeslaMate DIES, its last values
+    # persist on the broker forever and still look healthy, because HA's
+    # `last_changed` only moves when a value CHANGES. A dead feed is
+    # indistinguishable from a parked car.
+    #
+    # So every fallback below is gated on `binary_sensor.teslamate_running`
+    # (the addon health entity — it ships disabled_by: integration and was
+    # enabled via the entity-registry websocket API on 2026-07-17).
+    #
+    # ─── FAILURE DIRECTION ───
+    # A false "plugged in" makes the brain reserve energy for a car that is not
+    # there, and buy it. A false "not plugged in" makes it under-reserve. Both
+    # cost money, so when BOTH sources are unusable these report `unknown`
+    # rather than guessing — the brain's existing `ev_valid` check then zeroes
+    # EV demand, which is today's behaviour and the safe default.
+    - sensor:
+        # ─── FUSED EV SoC ───
+        - name: "EV SoC Fused"
+          unique_id: ev_soc_fused
+          unit_of_measurement: "%"
+          device_class: battery
+          state_class: measurement
+          # ⚠️ PATCH E1 (2026-07-20): fleet must now also be FRESH, not merely
+          # a valid value — same root cause as EV Plugged Fused (see its comment
+          # for why the freshness test is asymmetric between the two sources).
+          #
+          # DELIBERATELY NO DISAGREEMENT RULE HERE, unlike the plug signal. SoC is
+          # continuous and the two sources routinely differ by a percent or two
+          # from rounding and poll lag, so "they disagree" is not a meaningful
+          # trigger — it would fire constantly. Plug state is boolean and a
+          # disagreement is unambiguous. For SoC a ~10 min lag is worth well under
+          # 1 kWh of EV-demand sizing, so the staleness backstop alone is enough.
+          state: >
+            {% set f = states.sensor.eva_battery_level %}
+            {% set t = states.sensor.eva_teslamate_battery_level %}
+            {% set tm_ok = is_state('binary_sensor.teslamate_running', 'on') %}
+            {% set bad = ['unknown','unavailable','none',''] %}
+            {% set f_age = (now() - f.last_reported).total_seconds() if f is not none else 99999 %}
+            {% set f_ok = f is not none and f.state not in bad and f_age <= 1800 %}
+            {% set t_ok = tm_ok and t is not none and t.state not in bad %}
+            {% if f_ok %}
+              {{ f.state | float }}
+            {% elif t_ok %}
+              {{ t.state | float }}
+            {% else %}
+              unknown
+            {% endif %}
+          availability: >
+            {% set f = states.sensor.eva_battery_level %}
+            {% set t = states.sensor.eva_teslamate_battery_level %}
+            {% set tm_ok = is_state('binary_sensor.teslamate_running', 'on') %}
+            {% set bad = ['unknown','unavailable','none',''] %}
+            {% set f_age = (now() - f.last_reported).total_seconds() if f is not none else 99999 %}
+            {{ (f is not none and f.state not in bad and f_age <= 1800)
+               or (tm_ok and t is not none and t.state not in bad) }}
+          attributes:
+            source: >
+              {% set f = states.sensor.eva_battery_level %}
+              {% set t = states.sensor.eva_teslamate_battery_level %}
+              {% set tm_ok = is_state('binary_sensor.teslamate_running', 'on') %}
+              {% set bad = ['unknown','unavailable','none',''] %}
+              {% set f_age = (now() - f.last_reported).total_seconds() if f is not none else 99999 %}
+              {% if f is not none and f.state not in bad and f_age <= 1800 %}fleet
+              {% elif tm_ok and t is not none and t.state not in bad %}teslamate
+              {% else %}none{% endif %}
+            fleet_raw: "{{ states('sensor.eva_battery_level') }}"
+            fleet_age_s: >
+              {% set f = states.sensor.eva_battery_level %}
+              {{ ((now() - f.last_reported).total_seconds() | round(0)) if f is not none else -1 }}
+            teslamate_raw: "{{ states('sensor.eva_teslamate_battery_level') }}"
+            teslamate_running: "{{ states('binary_sensor.teslamate_running') }}"
+
+        # ─── EFFECTIVE CHARGE LIMIT (what the car will ACTUALLY charge to) ───
+        # Not the brain's aspiration (`ev_smart_target_soc`) — the car's own
+        # limit. On 2026-07-17 the car's limit was 100 while the brain targeted
+        # 80, so the brain sized EV demand to 80% while the car would pull to
+        # 100%: the bridge under-reserved by ~14 kWh on a low car SoC.
+        #
+        # The sync automation below pushes the brain's target INTO the car, but
+        # it can only do that while the car is awake. Until they agree, demand
+        # must be sized against this — what the car will really do.
+        - name: "EV Charge Limit Effective"
+          unique_id: ev_charge_limit_effective
+          unit_of_measurement: "%"
+          state: >
+            {% set fleet = states('number.eva_charge_limit') %}
+            {% set tm = states('sensor.eva_teslamate_charge_limit_soc') %}
+            {% set tm_ok = is_state('binary_sensor.teslamate_running', 'on') %}
+            {% if fleet not in ['unknown','unavailable','none',''] %}
+              {{ fleet | float }}
+            {% elif tm_ok and tm not in ['unknown','unavailable','none',''] %}
+              {{ tm | float }}
+            {% else %}
+              unknown
+            {% endif %}
+          availability: >
+            {% set fleet = states('number.eva_charge_limit') %}
+            {% set tm = states('sensor.eva_teslamate_charge_limit_soc') %}
+            {% set tm_ok = is_state('binary_sensor.teslamate_running', 'on') %}
+            {{ fleet not in ['unknown','unavailable','none','']
+               or (tm_ok and tm not in ['unknown','unavailable','none','']) }}
+          attributes:
+            source: >
+              {% set fleet = states('number.eva_charge_limit') %}
+              {% set tm = states('sensor.eva_teslamate_charge_limit_soc') %}
+              {% set tm_ok = is_state('binary_sensor.teslamate_running', 'on') %}
+              {% if fleet not in ['unknown','unavailable','none',''] %}fleet
+              {% elif tm_ok and tm not in ['unknown','unavailable','none',''] %}teslamate
+              {% else %}none{% endif %}
+            brain_target: "{{ states('sensor.ev_smart_target_soc') }}"
+
+        # ─── CANONICAL UNLATCHED EV TOP-UP ───
+        # Re-homed from UI template-helper entry
+        # 01KRA5DW3RC8NFFJYKWJ66MZW4 after an isolated live shadow proved the
+        # formula. The former helper read `arb_ev_expected_kwh_today`, while
+        # automation 1778457788438 copied this sensor back into that same
+        # helper. Any high value therefore became a self-latching floor.
+        #
+        # The compatibility register remains one-way output for the incumbent
+        # Brain4/Arb surfaces. It is visible as a diagnostic attribute but is
+        # deliberately excluded from the state calculation.
+        - name: "EV Smart Expected Topup kWh"
+          unique_id: ev_smart_expected_topup_kwh_pkg
+          unit_of_measurement: "kWh"
+          state_class: measurement
+          icon: mdi:battery-arrow-up
+          availability: >
+            {% set bad = ['unknown','unavailable','none','None',''] %}
+            {% set fleet_range = states('sensor.eva_battery_range') %}
+            {% set tm_range = states('sensor.eva_teslamate_est_battery_range_km') %}
+            {% set range_ok = fleet_range not in bad
+                 or (is_state('binary_sensor.teslamate_running', 'on')
+                     and tm_range not in bad) %}
+            {{ states('sensor.ev_soc_fused') not in bad
+               and states('sensor.ev_smart_target_soc') not in bad
+               and states('input_number.ev_minimum_reserve_soc') not in bad
+               and states('input_number.ev_battery_capacity_estimate') not in bad
+               and states('input_number.ev_weekly_km_safety_buffer') not in bad
+               and states('input_number.ev_energy_per_km_estimate') not in bad
+               and range_ok }}
+          state: >
+            {% set bad = ['unknown','unavailable','none','None',''] %}
+            {% set soc = states('sensor.ev_soc_fused') | float(0) %}
+            {% set target = states('sensor.ev_smart_target_soc') | float(80) %}
+            {% set min_soc = states('input_number.ev_minimum_reserve_soc') | float(55) %}
+            {% set capacity = states('input_number.ev_battery_capacity_estimate') | float(70) %}
+            {% set fleet_range = states('sensor.eva_battery_range') %}
+            {% set tm_range = states('sensor.eva_teslamate_est_battery_range_km') %}
+            {% set range = fleet_range | float(0)
+                 if fleet_range not in bad else tm_range | float(0) %}
+            {% set km_buffer = states('input_number.ev_weekly_km_safety_buffer') | float(75) %}
+            {% set kwh_per_km = states('input_number.ev_energy_per_km_estimate') | float(0.17) %}
+            {% set target_topup = [0, (target - soc) * capacity / 100] | max %}
+            {% set reserve_topup = [0, (min_soc - soc) * capacity / 100] | max %}
+            {% set km_topup = [0, (km_buffer - range) * kwh_per_km] | max %}
+            {{ [target_topup, reserve_topup, km_topup] | max | round(2) }}
+          attributes:
+            formula_version: unlatched_v1
+            feedback_input_used: false
+            soc_pct: "{{ states('sensor.ev_soc_fused') }}"
+            soc_source: "{{ state_attr('sensor.ev_soc_fused', 'source') }}"
+            target_soc_pct: "{{ states('sensor.ev_smart_target_soc') }}"
+            reserve_soc_pct: "{{ states('input_number.ev_minimum_reserve_soc') }}"
+            battery_capacity_kwh: "{{ states('input_number.ev_battery_capacity_estimate') }}"
+            range_km: >
+              {% set bad = ['unknown','unavailable','none','None',''] %}
+              {% set fleet = states('sensor.eva_battery_range') %}
+              {{ fleet if fleet not in bad
+                 else states('sensor.eva_teslamate_est_battery_range_km') }}
+            range_source: >
+              {% set bad = ['unknown','unavailable','none','None',''] %}
+              {{ 'fleet' if states('sensor.eva_battery_range') not in bad
+                 else 'teslamate' }}
+            target_topup_kwh: >
+              {% set soc = states('sensor.ev_soc_fused') | float(0) %}
+              {% set target = states('sensor.ev_smart_target_soc') | float(80) %}
+              {% set capacity = states('input_number.ev_battery_capacity_estimate') | float(70) %}
+              {{ [0, (target - soc) * capacity / 100] | max | round(2) }}
+            reserve_topup_kwh: >
+              {% set soc = states('sensor.ev_soc_fused') | float(0) %}
+              {% set reserve = states('input_number.ev_minimum_reserve_soc') | float(55) %}
+              {% set capacity = states('input_number.ev_battery_capacity_estimate') | float(70) %}
+              {{ [0, (reserve - soc) * capacity / 100] | max | round(2) }}
+            km_buffer_topup_kwh: >
+              {% set bad = ['unknown','unavailable','none','None',''] %}
+              {% set fleet = states('sensor.eva_battery_range') %}
+              {% set range = fleet | float(0) if fleet not in bad
+                   else states('sensor.eva_teslamate_est_battery_range_km') | float(0) %}
+              {% set buffer = states('input_number.ev_weekly_km_safety_buffer') | float(75) %}
+              {% set kwh_per_km = states('input_number.ev_energy_per_km_estimate') | float(0.17) %}
+              {{ [0, (buffer - range) * kwh_per_km] | max | round(2) }}
+            charging_continuity_floor_kwh: >
+              {% set fleet_kw = states('sensor.eva_charger_power') | float(0) %}
+              {% set tm_kw = states('sensor.eva_teslamate_charger_power') | float(0)
+                   if is_state('binary_sensor.teslamate_running', 'on') else 0 %}
+              {{ (([fleet_kw, tm_kw] | max) * 2) | round(2) }}
+            compatibility_register_kwh: "{{ states('input_number.arb_ev_expected_kwh_today') }}"
+
+        # ─── EV CHARGE RECOMMENDATION ───
+        # ⚠️ RE-HOMED FROM `.storage` 2026-07-20 (phase E2). This sensor was a
+        # UI-created template helper living in `.storage/core.config_entries`
+        # (entry 01KRA5EJ7NY7KJP0T51X55PM7B) — invisible to git, absent from every
+        # YAML file, and therefore never reviewed. It is the FIRST gate in
+        # `ev_effective_charge_current` (`rec.startswith('Charge')`), so it
+        # overrides trip mode and everything else. That is far too load-bearing to
+        # live outside version control.
+        #
+        # TWO DEFECTS FIXED IN THE MOVE (logic otherwise byte-for-byte identical;
+        # parity verified by rendering old and new side by side — same output under
+        # current conditions, differing only in the two cases below):
+        #
+        # 1. READS THE FUSED SENSORS, NOT RAW FLEET. Was
+        #    `binary_sensor.eva_charge_cable` / `sensor.eva_battery_level`.
+        #    On 2026-07-20 the car auto-started charging on plug-in at 15:45 while
+        #    the fleet cable signal sat stale at `off` until ~15:58, so this sensor
+        #    reported "Plug in when convenient" and the guard was blind for ~13 min
+        #    at 3 kW. Phase E1 made `ev_plugged_fused` handle that correctly, but
+        #    E1 ALONE CHANGED NOTHING HERE because this sensor never consumed it.
+        #    Proven by injection: fleet `off` + TeslaMate `on` -> old "Plug in when
+        #    convenient", new "Wait for solar or cheap price".
+        #
+        # 2. UNKNOWN SoC WAS A FAIL-OPEN. `states('sensor.eva_battery_level')|float(0)`
+        #    turned an unknown SoC into 0, which is `<= ev_minimum_reserve_soc` (55),
+        #    which selects "Charge - below reserve" — i.e. CHARGE AT ANY PRICE,
+        #    including a 37c peak. All 12 `eva_*` entities go `unknown` whenever the
+        #    car sleeps, so this was reachable in normal operation. Proven by
+        #    injection: raw SoC `unknown` -> old "Charge - below reserve".
+        #    Now `soc_known` is tested explicitly and fails closed to "Hold".
+        #
+        # KNOWN REMAINING WART (deliberately not changed here — one thing at a
+        # time): the "Charge - absorb solar" branch gates on
+        # `sensor.arb_solar_pressure_kwh`, a 24 h FORECAST that reads high at night.
+        # The runbook warns against gating live decisions on forecasts. It is
+        # backstopped downstream — `ev_effective_charge_current` re-gates on the
+        # LIVE `brain4_solar_surplus_power_kw` — so it cannot actually deliver
+        # current on a forecast alone. Fold into the E5 controller.
+        # AB#521 (2026-11-23): below reserve now charges only at buy <=
+        # ev_peak_defer_price, or below ev_hard_minimum_soc, or in trip mode.
+        # Mirrors the control law in ev_modulation_shadow.yaml (which is what
+        # actually sets the amps); see the rationale on those helpers there.
+        - name: "EV Charge Recommendation"
+          unique_id: ev_charge_recommendation_pkg
+          icon: mdi:ev-station
+          state: >
+            {% set enabled = is_state('input_boolean.ev_smart_charging_enabled','on') %}
+            {% set at_home = is_state('device_tracker.eva_location','home') %}
+            {% set cable = is_state('binary_sensor.ev_plugged_fused','on') %}
+            {% set laundry = states('sensor.ev_laundry_circuit_status') %}
+            {% set soc_raw = states('sensor.ev_soc_fused') %}
+            {% set soc_known = soc_raw not in ['unknown','unavailable','none','None',''] %}
+            {% set soc = soc_raw | float(-1) %}
+            {% set target = states('sensor.ev_smart_target_soc') | float(80) %}
+            {% set min_soc = states('input_number.ev_minimum_reserve_soc') | float(55) %}
+            {% set hard_min = states('input_number.ev_hard_minimum_soc') | float(25) %}
+            {% set peak_price = states('input_number.ev_peak_defer_price') | float(0.25) %}
+            {% set topup = states('sensor.ev_smart_expected_topup_kwh') | float(0) %}
+            {% set buy = states('sensor.amber_general_price') | float(999) %}
+            {% set cheap = states('input_number.ev_cheap_charge_price') | float(0.06) %}
+            {% set solar_pressure = states('sensor.arb_solar_pressure_kwh') | float(0) %}
+            {% set solar_buffer = states('input_number.arbitrage_brain_solar_headroom_buffer') | float(2) %}
+            {% if not enabled %}Observe only
+            {% elif not at_home %}Away
+            {% elif not cable %}Plug in when convenient
+            {% elif not soc_known %}Hold - SoC unknown
+            {% elif laundry == 'Heavy' %}Pause - laundry heavy
+            {% elif soc >= target %}Hold - enough charge
+            {% elif soc < hard_min %}Charge - below hard minimum
+            {% elif soc <= min_soc and buy <= peak_price %}Charge - below reserve
+            {% elif soc <= min_soc and not is_state('input_boolean.ev_trip_mode','on') %}Wait - below reserve, peak price
+            {% elif laundry == 'Active' %}Charge low amps
+            {% elif is_state('input_boolean.ev_trip_mode','on') and soc < target %}Charge - trip mode
+            {% elif buy <= cheap %}Charge - cheap import
+            {% elif solar_pressure >= solar_buffer and topup > 0 %}Charge - absorb solar
+            {% elif topup > 0 %}Wait for solar or cheap price
+            {% else %}Hold{% endif %}
+          attributes:
+            plug_source: "{{ state_attr('binary_sensor.ev_plugged_fused','source') }}"
+            soc_source: "{{ state_attr('sensor.ev_soc_fused','source') }}"
+            soc_used: "{{ states('sensor.ev_soc_fused') }}"
+            cable_fused: "{{ states('binary_sensor.ev_plugged_fused') }}"
+            cable_fleet_raw: "{{ states('binary_sensor.eva_charge_cable') }}"
+            buy_price: "{{ states('sensor.amber_general_price') }}"
+            cheap_line: "{{ states('input_number.ev_cheap_charge_price') }}"
+            hard_minimum_soc: "{{ states('input_number.ev_hard_minimum_soc') }}"
+            peak_defer_price: "{{ states('input_number.ev_peak_defer_price') }}"
+
+        - name: "EV Effective Charge Current"
+          unique_id: ev_effective_charge_current
+          unit_of_measurement: "A"
+          device_class: current
+          state_class: measurement
+          icon: mdi:ev-station
+          state: >
+            {# 2026-07-28: this second clamp is a deliberate independent
+               safety net behind the control law's own ceiling in
+               ev_modulation_shadow.yaml — NOT a duplicate literal. It reads
+               number.eva_charge_current's max fresh, on its own, so a bug in
+               the control law can't exceed what the hardware currently
+               reports as safe. Dedicated 32A circuit installed 2026-07-28;
+               was a hardcoded 12 pending that circuit. #}
+            {% set raw = states('sensor.ev_shadow_target_amps') %}
+            {% set runtime_max = state_attr('number.eva_charge_current','max') | float(12) %}
+            {% if raw in ['unknown','unavailable','none','None',''] %}
+              0
+            {% else %}
+              {{ [[raw | int(0), 0] | max, runtime_max] | min }}
+            {% endif %}
+          attributes:
+            reason: "{{ state_attr('sensor.ev_shadow_target_amps', 'branch') }}"
+            control_law_entity: sensor.ev_shadow_target_amps
+            requested_amps: "{{ states('sensor.ev_shadow_target_amps') }}"
+            hard_max_amps: "{{ state_attr('number.eva_charge_current','max') | float(12) }}"
+            measured_actual_amps: "{{ states('sensor.eva_teslamate_charger_actual_current') }}"
+            recommendation_legacy_observer: "{{ states('sensor.ev_charge_recommendation') }}"
+
+    - binary_sensor:
+        # ─── FUSED "IS THE CABLE IN?" ───
+        # `unknown` when neither source is usable — the brain's ev_valid then
+        # zeroes EV demand, which is the safe default.
+        #
+        # ⚠️ PATCH E1 (2026-07-20): DISAGREEMENT NOW GOES TO THE EVENT-DRIVEN
+        # SOURCE. The old rule was "prefer fleet whenever it holds a valid value",
+        # which cannot survive a STALE fleet reading — and a stale-but-valid `off`
+        # is not `unknown`, so the old fallback never engaged.
+        #
+        # Observed 2026-07-20: the car auto-started charging on plug-in at 15:45.
+        # TeslaMate published plugged_in=on immediately; tesla_fleet still read
+        # `off` from its previous poll until ~15:58. ev_plugged_fused therefore
+        # read `off`, ev_charge_recommendation said "Plug in when convenient", and
+        # the guard was blind for ~13 min while the car pulled 3 kW out of the
+        # home battery. ~24c per event if it lands in the 37c evening peak.
+        #
+        # WHY THE RULE IS ASYMMETRIC (this is the load-bearing detail):
+        #   tesla_fleet POLLS  -> it re-writes state each poll, so `last_reported`
+        #                         genuinely tracks freshness and can be age-tested.
+        #   TeslaMate is MQTT  -> it publishes ONLY on change, so last_reported ==
+        #                         last_changed and a live-but-unchanged feed is
+        #                         indistinguishable from a dead one. Its liveness
+        #                         gate must stay binary_sensor.teslamate_running
+        #                         (proven by addon-stop fault injection, 17 Jul).
+        # Verified live before writing this: fleet reported 544 s ago having last
+        # CHANGED 1146 s ago; TeslaMate's two timestamps were identical at 1456 s.
+        #
+        # So: when both are usable and they DISAGREE, believe TeslaMate — it knows
+        # within a second of the event, while fleet lags up to a poll interval
+        # (~10 min observed when the car is idle). FLEET_MAX_AGE is a fail-closed
+        # backstop for a fleet feed that has stopped polling entirely; it is NOT
+        # the mechanism that fixes the bug above.
+        - name: "EV Plugged Fused"
+          unique_id: ev_plugged_fused
+          device_class: plug
+          icon: mdi:ev-plug-type2
+          state: >
+            {% set f = states.binary_sensor.eva_charge_cable %}
+            {% set t = states.binary_sensor.eva_teslamate_plugged_in %}
+            {% set tm_ok = is_state('binary_sensor.teslamate_running', 'on') %}
+            {% set f_age = (now() - f.last_reported).total_seconds() if f is not none else 99999 %}
+            {% set f_ok = f is not none and f.state in ['on','off'] and f_age <= 1800 %}
+            {% set t_ok = tm_ok and t is not none and t.state in ['on','off'] %}
+            {% if f_ok and t_ok and f.state != t.state %}
+              {{ t.state }}
+            {% elif f_ok %}
+              {{ f.state }}
+            {% elif t_ok %}
+              {{ t.state }}
+            {% else %}
+              unknown
+            {% endif %}
+          availability: >
+            {% set f = states.binary_sensor.eva_charge_cable %}
+            {% set t = states.binary_sensor.eva_teslamate_plugged_in %}
+            {% set tm_ok = is_state('binary_sensor.teslamate_running', 'on') %}
+            {% set f_age = (now() - f.last_reported).total_seconds() if f is not none else 99999 %}
+            {{ (f is not none and f.state in ['on','off'] and f_age <= 1800)
+               or (tm_ok and t is not none and t.state in ['on','off']) }}
+          attributes:
+            source: >
+              {% set f = states.binary_sensor.eva_charge_cable %}
+              {% set t = states.binary_sensor.eva_teslamate_plugged_in %}
+              {% set tm_ok = is_state('binary_sensor.teslamate_running', 'on') %}
+              {% set f_age = (now() - f.last_reported).total_seconds() if f is not none else 99999 %}
+              {% set f_ok = f is not none and f.state in ['on','off'] and f_age <= 1800 %}
+              {% set t_ok = tm_ok and t is not none and t.state in ['on','off'] %}
+              {% if f_ok and t_ok and f.state != t.state %}teslamate_disagreement
+              {% elif f_ok %}fleet
+              {% elif t_ok %}teslamate
+              {% else %}none{% endif %}
+            fleet_raw: "{{ states('binary_sensor.eva_charge_cable') }}"
+            fleet_age_s: >
+              {% set f = states.binary_sensor.eva_charge_cable %}
+              {{ ((now() - f.last_reported).total_seconds() | round(0)) if f is not none else -1 }}
+            teslamate_raw: "{{ states('binary_sensor.eva_teslamate_plugged_in') }}"
+            disagreement: >
+              {% set f = states.binary_sensor.eva_charge_cable %}
+              {% set t = states.binary_sensor.eva_teslamate_plugged_in %}
+              {{ f is not none and t is not none
+                 and f.state in ['on','off'] and t.state in ['on','off']
+                 and f.state != t.state }}
+            car_state: "{{ states('sensor.eva_teslamate_state') }}"
+
+        # ─── IS THE CAR ACTUALLY DRAWING POWER RIGHT NOW? ───
+        # The signal the brain never had. Used by the Brain4 Decision tree to
+        # stop the car draining the home battery (see brain4_shadow.yaml, the
+        # `ev_protect` branch).
+        #
+        # Requires THREE independent signals to agree, deliberately: TeslaMate's
+        # values are RETAINED, so a dead feed keeps asserting its last state.
+        # A stale "0 kW" is harmless (no action). A stale ">0" would cause a
+        # spurious Force Charge and buy power for nothing — so it must be hard
+        # to trigger by accident.
+        #   1. teslamate_running -> the feed is alive at all
+        #   2. charger_power > 0.5 kW  -> real measured draw, not a rounding ghost
+        #   3. charger_actual_current > 0 A -> independent confirmation
+        #
+        # ─── WHY NOT `charging_state == 'Charging'` ───
+        # These sensors are DAYS-NEW and the car has not charged since they were
+        # exposed. Checked against the recorder AND the live broker on
+        # 2026-07-17: `charging_state` has only ever held **`Stopped`**, and
+        # `charger_power` has only ever held **0**. The exact string `'Charging'`
+        # is an ASSUMPTION about TeslaMate's vocabulary, never observed here. If
+        # it were wrong (case, spacing, a different token), this sensor would
+        # silently never fire and `ev_protect` would be dead code that looks
+        # healthy — the worst kind of bug, and untestable until the car happens
+        # to charge.
+        #
+        # `charger_power` and `charger_actual_current` are NUMBERS. `7.2 > 0.5`
+        # cannot be wrong about vocabulary. If the car draws power it is
+        # charging, whatever TeslaMate chooses to call it. charging_state is kept
+        # as an ATTRIBUTE for diagnostics only, so it can be observed for free
+        # the first time a real charge happens — and the string confirmed then,
+        # rather than trusted now.
+        - name: "EV Drawing Power"
+          unique_id: ev_drawing_power
+          device_class: battery_charging
+          icon: mdi:ev-station
+          state: >
+            {% set tm_ok = is_state('binary_sensor.teslamate_running', 'on') %}
+            {% set kw = states('sensor.eva_teslamate_charger_power') | float(0) %}
+            {% set amps = states('sensor.eva_teslamate_charger_actual_current') | float(0) %}
+            {{ tm_ok and kw > 0.5 and amps > 0 }}
+          attributes:
+            charger_power_kw: "{{ states('sensor.eva_teslamate_charger_power') }}"
+            charger_amps: "{{ states('sensor.eva_teslamate_charger_actual_current') }}"
+            # Diagnostic only — deliberately NOT in the state expression. Watch
+            # this the first time the car charges: if it does NOT read exactly
+            # 'Charging', that confirms why the string was never trusted.
+            charging_state: "{{ states('sensor.eva_teslamate_charging_state') }}"
+            teslamate_running: "{{ states('binary_sensor.teslamate_running') }}"
+            # Values actually OBSERVED so far, for the next person: charging_state
+            # has only ever been 'Stopped'; charger_power/amps only ever 0.
+            vocabulary_verified: "false — car has not charged since TeslaMate was exposed"
+
+        # ─── DOES THE CAR'S LIMIT MATCH THE BRAIN'S TARGET? ───
+        # Visibility for the sync automation below. 'off' is not an error while
+        # the car is asleep — the push is opportunistic and waits for a natural
+        # wake. Persistently 'off' with the car awake means the push is failing.
+        - name: "EV Charge Limit Synced"
+          unique_id: ev_charge_limit_synced
+          icon: mdi:check-decagram
+          state: >
+            {% set limit = states('sensor.ev_charge_limit_effective') | float(-1) %}
+            {% set target = states('sensor.ev_smart_target_soc') | float(-1) %}
+            {{ limit >= 0 and target >= 0 and (limit - target) | abs < 0.5 }}
+          attributes:
+            car_limit: "{{ states('sensor.ev_charge_limit_effective') }}"
+            brain_target: "{{ states('sensor.ev_smart_target_soc') }}"
+            car_awake: "{{ states('number.eva_charge_limit') not in ['unknown','unavailable','none',''] }}"
+
+  automation:
+    # ─── PUSH THE BRAIN'S TARGET INTO THE CAR ───
+    # Added 2026-07-17. On that date the car's charge limit was 100% while
+    # ev_smart_target_soc was 80%. The brain sized overnight EV demand to 80%,
+    # but the car pulls to its OWN limit whenever current is allowed — so the
+    # bridge under-reserved. Nothing in the config wrote the limit; the orphan
+    # `input_boolean.set_daily_car_charge_limit` referenced nothing.
+    #
+    # Making the car agree with the brain is better than modelling around the
+    # disagreement: it also means that if the amps guard ever fails open, the
+    # car still stops at the brain's target instead of running to 100%.
+    #
+    # NEVER wakes the car. `number.eva_charge_limit` is only writable while the
+    # car is awake; waking costs range and Tesla discourages polling wakes. This
+    # is opportunistic — it fires on a natural wake, on plug-in, or on a target
+    # change, and otherwise waits. `sensor.ev_charge_limit_effective` keeps the
+    # bridge honest in the meantime.
+    - id: ev_sync_charge_limit_to_brain_target
+      alias: "EV - sync car charge limit to Brain4 target"
+      description: >
+        Writes ev_smart_target_soc into the car's charge limit when the car is
+        awake and the two disagree. Opportunistic; never wakes the car. Skipped
+        in trip mode so a road trip can still charge to 100%.
+      mode: single
+      max_exceeded: silent
+      triggers:
+        - trigger: state
+          entity_id: sensor.ev_smart_target_soc
+        - trigger: state
+          entity_id: binary_sensor.ev_plugged_fused
+          to: "on"
+        # Any car-state transition — a wake is when the write can land.
+        # Deliberately NOT `to: ["online","charging"]`: TeslaMate's state
+        # vocabulary is unverified here (only 'offline' and 'suspended' have ever
+        # been observed since these sensors were exposed), so matching specific
+        # strings risks a trigger that never fires. Any change is enough — the
+        # real gate is the numeric condition below.
+        - trigger: state
+          entity_id: sensor.eva_teslamate_state
+        # Backstop: the conditions below are the real gate, so a plain poll works
+        # even if every trigger above is wrong about vocabulary.
+        - trigger: time_pattern
+          minutes: "/15"
+      conditions:
+        # Trip mode owns the limit — do not fight the user's road-trip charge.
+        - condition: state
+          entity_id: input_boolean.ev_trip_mode
+          state: "off"
+        # Car must be awake: the fleet number is `unknown` when it is asleep,
+        # and writing to it then either fails or silently wakes the car.
+        - condition: template
+          value_template: >
+            {{ states('number.eva_charge_limit') not in
+               ['unknown', 'unavailable', 'none', ''] }}
+        - condition: template
+          value_template: >
+            {{ states('sensor.ev_smart_target_soc') not in
+               ['unknown', 'unavailable', 'none', ''] }}
+        # Only write on a real disagreement — avoids pointless API calls.
+        - condition: template
+          value_template: >
+            {% set limit = states('number.eva_charge_limit') | float(-1) %}
+            {% set target = states('sensor.ev_smart_target_soc') | float(-1) %}
+            {{ limit >= 0 and target >= 0 and (limit - target) | abs >= 0.5 }}
+      actions:
+        - variables:
+            target: "{{ states('sensor.ev_smart_target_soc') | float(80) }}"
+            was: "{{ states('number.eva_charge_limit') }}"
+        - action: number.set_value
+          target:
+            entity_id: number.eva_charge_limit
+          data:
+            value: "{{ target }}"
+        - action: logbook.log
+          data:
+            name: "EV charge limit sync"
+            message: "Car charge limit {{ was }}% -> {{ target }}% (Brain4 target)"
+            entity_id: number.eva_charge_limit

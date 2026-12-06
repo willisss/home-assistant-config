@@ -1,0 +1,677 @@
+# /config/packages/presence_model.yaml
+# Presence Model -- Path-aware lighting controller.
+#
+# Layers:
+#   1. Fused presence sensors (per zone, debounced).
+#   2. Path/state inference (traced in / out).
+#   3. Proposed-state signals + countdown helpers.
+#
+# Mirror automations are gated by input_boolean.presence_model_active.
+# Keep the master off during shadow soak. Promotion is a deliberate two-step
+# action: enable the mirror automations, then flip the master on.
+
+
+presence_model:
+  input_boolean:
+    presence_model_active:
+      name: "Presence Model - Active (master)"
+      icon: mdi:account-eye
+    garage_lights_entry_primed:
+      name: "Garage Lights - Entry Primed"
+      icon: mdi:door-open
+      initial: false
+    garage_lights_hold:
+      name: "Garage Lights - Hold (manual override)"
+      icon: mdi:lock
+      initial: false
+    garage_lights_cap_lockout:
+      name: "Garage Lights - Hard Cap Lockout"
+      icon: mdi:timer-lock
+      initial: false
+    deck_lights_hold:
+      name: "Deck Lights - Hold (manual override)"
+      icon: mdi:lock
+      initial: false
+    kitchen_outdoor_lights_hold:
+      name: "Kitchen Switch - Outdoor Lights Hold"
+      icon: mdi:lightbulb-group
+    presence_model_log_verbose:
+      name: "Presence Model - Verbose Log"
+      icon: mdi:text-search
+      initial: true
+
+  input_number:
+    garage_max_on_minutes:
+      name: "Garage Lights - Hard Cap (minutes)"
+      min: 5
+      max: 180
+      step: 5
+      initial: 30
+      unit_of_measurement: min
+      icon: mdi:timer-alert
+    garage_quiet_minutes:
+      name: "Garage Lights - Quiet Off (minutes)"
+      min: 2
+      max: 30
+      step: 1
+      initial: 5
+      unit_of_measurement: min
+      icon: mdi:timer-sand
+    garage_traced_out_minutes:
+      name: "Garage Lights - Traced-Out Off (minutes)"
+      min: 1
+      max: 10
+      step: 1
+      initial: 3
+      unit_of_measurement: min
+      icon: mdi:walk
+    deck_quiet_minutes:
+      name: "Deck Lights - Quiet Off (minutes)"
+      min: 2
+      max: 30
+      step: 1
+      initial: 6
+      unit_of_measurement: min
+      icon: mdi:timer-sand
+    deck_max_on_minutes:
+      name: "Deck Lights - Hard Cap (minutes)"
+      min: 5
+      max: 240
+      step: 5
+      initial: 90
+      unit_of_measurement: min
+      icon: mdi:timer-alert
+
+  counter:
+    presence_model_garage_would_change:
+      name: "Presence Model - Garage Would-Change (shadow)"
+      icon: mdi:counter
+      restore: true
+    presence_model_deck_would_change:
+      name: "Presence Model - Deck Would-Change (shadow)"
+      icon: mdi:counter
+      restore: true
+
+  timer:
+    garage_lights_hard_cap:
+      name: "Garage Lights - Hard Cap"
+      duration: "00:30:00"
+      restore: true
+    garage_lights_cap_cooldown:
+      name: "Garage Lights - Hard Cap Cooldown"
+      duration: "00:05:00"
+      restore: true
+
+  template:
+    - binary_sensor:
+        # Garage presence fusion (two Frigate person classifiers + dual radar only).
+        # 2026-06-06: removed Frigate frame-motion (binary_sensor.garage_motion)
+        # and UniFi G4 Bullet frame-motion (binary_sensor.garage_motion_2) after
+        # a 19:24 false-positive turned the lights on from a 32-second motion
+        # blip with no corroborating person/radar signal. Camera-level frame
+        # motion is too easily tripped by lighting/exposure changes, insects,
+        # vehicle headlights through the window, etc. Person-classifier and
+        # radar are the kept signals. The legacy entity
+        # binary_sensor.inside_garage_person_occupancy is dropped (does not
+        # exist in the registry).
+        # Camera-derived presence requires Frigate's active (non-stationary)
+        # person count for five seconds. This rejects fixed-object person tracks
+        # while both radars remain immediate and can retain a stationary person.
+        - name: "PM Garage - Frigate Person"
+          unique_id: pm_garage_frigate_person
+          device_class: occupancy
+          delay_on:
+            seconds: 5
+          state: >-
+            {{ states('sensor.garage_person_active_count') | int(0) > 0
+               or states('sensor.garage_2_person_active_count') | int(0) > 0 }}
+        - name: "PM Presence - Garage Raw"
+          unique_id: pm_presence_garage_raw
+          device_class: occupancy
+          state: >-
+            {{ is_state('binary_sensor.pm_garage_frigate_person','on')
+               or is_state('binary_sensor.garage_presence_radar_1_occupancy','on')
+               or is_state('binary_sensor.garage_presence_radar_2_occupancy','on')
+               or is_state('binary_sensor.pm_garage_door_event','on') }}
+        - name: "PM Presence - Garage"
+          unique_id: pm_presence_garage
+          device_class: occupancy
+          state: "{{ is_state('binary_sensor.pm_presence_garage_raw','on') }}"
+        - name: "PM Presence - Garage Radar"
+          unique_id: pm_presence_garage_radar
+          device_class: occupancy
+          state: >-
+            {{ is_state('binary_sensor.garage_presence_radar_1_occupancy','on')
+               or is_state('binary_sensor.garage_presence_radar_2_occupancy','on') }}
+        - name: "PM Presence - Laundry"
+          unique_id: pm_presence_laundry
+          device_class: occupancy
+          delay_off:
+            minutes: 1
+          state: >-
+            {{ is_state('binary_sensor.inside_laundry_person_occupancy','on') }}
+        - name: "PM Presence - Deck"
+          unique_id: pm_presence_deck
+          device_class: occupancy
+          delay_off:
+            minutes: 1
+          state: >-
+            {{ is_state('binary_sensor.deck_person_occupancy','on')
+               or is_state('binary_sensor.deck_entry_critical_person_occupancy','on')
+               or is_state('binary_sensor.deck_stairs_person_occupancy','on') }}
+        - name: "PM Presence - Backyard"
+          unique_id: pm_presence_backyard
+          device_class: occupancy
+          # AB#525: the backyard camera produced ~200 1-7 s false "person"
+          # blips overnight that re-lit the deck. Require 8 s of continuous
+          # detection before it counts as presence.
+          delay_on:
+            seconds: 8
+          delay_off:
+            minutes: 2
+          state: >-
+            {{ is_state('binary_sensor.backyard_person_occupancy','on') }}
+        - name: "PM Presence - Driveway"
+          unique_id: pm_presence_driveway
+          device_class: occupancy
+          delay_off:
+            minutes: 2
+          state: >-
+            {{ is_state('binary_sensor.front_driveway_person_occupancy','on')
+               or is_state('binary_sensor.driveway_perimeter_person_occupancy','on')
+               or is_state('binary_sensor.driveway_inner_person_occupancy','on')
+               or is_state('binary_sensor.driveway_entry_person_occupancy','on') }}
+        - name: "PM Traced - Garage to Outside via Laundry/Deck"
+          unique_id: pm_traced_out_of_garage
+          device_class: motion
+          delay_off:
+            minutes: 1
+          state: >-
+            {{ is_state('binary_sensor.pm_presence_laundry','on')
+               and (states('binary_sensor.pm_presence_garage') == 'off') }}
+        - name: "PM Traced - Outside to Garage via Driveway"
+          unique_id: pm_traced_into_garage
+          device_class: motion
+          delay_off:
+            minutes: 1
+          state: >-
+            {{ is_state('binary_sensor.pm_presence_garage','on')
+               and is_state('binary_sensor.pm_presence_driveway','on') }}
+        - name: "PM Vehicle - Likely in Garage"
+          unique_id: pm_vehicle_in_garage
+          device_class: occupancy
+          state: >-
+            {{ is_state('binary_sensor.garage_vehicle_detected','on') }}
+      sensor:
+        - name: "PM Garage - Proposed State"
+          unique_id: pm_garage_proposed_state
+          icon: mdi:lightbulb-question
+          state: >-
+            {% set p_g = is_state('binary_sensor.pm_presence_garage','on') %}
+            {% set p_radar = is_state('binary_sensor.pm_presence_garage_radar','on') %}
+            {% set hold = is_state('input_boolean.garage_lights_hold','on') %}
+            {% set capped = is_state('input_boolean.garage_lights_cap_lockout','on') %}
+            {% set traced = is_state('binary_sensor.pm_traced_garage_to_outside_via_laundry_deck','on') %}
+            {% set quiet = states('input_number.garage_quiet_minutes') | float(5) %}
+            {% set traced_t = states('input_number.garage_traced_out_minutes') | float(3) %}
+            {% set bs = states.binary_sensor.pm_presence_garage %}
+            {% set elapsed = ((now() - bs.last_changed).total_seconds() / 60) if bs is not none else quiet %}
+            {% set window = traced_t if traced else quiet %}
+            {% if hold %}HOLD
+            {% elif capped %}FORCE_OFF_CAP
+            {% elif (now().hour >= 22 or (now().hour * 60 + now().minute) < 330)
+                    and not is_state('input_boolean.garage_lights_entry_primed','on') %}OFF_ENTRY_REQUIRED
+            {% elif p_g %}ON
+            {% elif p_radar %}ON_QUIET_WINDOW
+            {% elif elapsed < window %}ON_QUIET_WINDOW
+            {% elif traced %}OFF_TRACED
+            {% else %}OFF_QUIET
+            {% endif %}
+          attributes:
+            entry_primed: "{{ states('input_boolean.garage_lights_entry_primed') }}"
+            entry_required: "{{ now().hour >= 22 or (now().hour * 60 + now().minute) < 330 }}"
+            presence_garage: "{{ states('binary_sensor.pm_presence_garage') }}"
+            presence_garage_raw: "{{ states('binary_sensor.pm_presence_garage_raw') }}"
+            presence_garage_radar: "{{ states('binary_sensor.pm_presence_garage_radar') }}"
+            traced_out: "{{ states('binary_sensor.pm_traced_garage_to_outside_via_laundry_deck') }}"
+            cap_minutes: "{{ states('input_number.garage_max_on_minutes') }}"
+
+        - name: "PM Garage - Countdown"
+          unique_id: pm_garage_countdown
+          icon: mdi:timer-outline
+          unit_of_measurement: "min"
+          state: >-
+            {% set p = is_state('binary_sensor.pm_presence_garage_radar','on') %}
+            {% set traced = is_state('binary_sensor.pm_traced_garage_to_outside_via_laundry_deck','on') %}
+            {% set quiet = states('input_number.garage_quiet_minutes') | float(5) %}
+            {% set traced_t = states('input_number.garage_traced_out_minutes') | float(3) %}
+            {% if (now().hour >= 22 or (now().hour * 60 + now().minute) < 330)
+                  and not is_state('input_boolean.garage_lights_entry_primed','on')
+                  and not is_state('input_boolean.garage_lights_hold','on') %}0
+            {% elif p %}{{ quiet | round(1) }}
+            {% else %}
+            {% set bs = states.binary_sensor.pm_presence_garage_radar %}
+            {% set elapsed = ((now() - bs.last_changed).total_seconds() / 60) if bs is not none else 0 %}
+            {% set window = traced_t if traced else quiet %}
+            {{ [ (window - elapsed) | round(1), 0 ] | max }}
+            {% endif %}
+
+        - name: "PM Deck - Proposed State"
+          unique_id: pm_deck_proposed_state
+          icon: mdi:lightbulb-question
+          state: >-
+            {% set p_d = is_state('binary_sensor.pm_presence_deck','on') %}
+            {% set p_b = is_state('binary_sensor.pm_presence_backyard','on') %}
+            {% set p_l = is_state('binary_sensor.pm_presence_laundry','on') %}
+            {% set hold = is_state('input_boolean.deck_lights_hold','on')
+              or is_state('input_boolean.kitchen_outdoor_lights_hold','on') %}
+            {% set after_dark = is_state('sun.sun','below_horizon') %}
+            {% set lk = states.lock.aqara_smart_lock_u100 %}
+            {% set lock_just_used = ((now() - lk.last_changed).total_seconds() < 120) if lk is not none else false %}
+            {% set sw = states.switch.deck_lights %}
+            {% set on_for_min = ((now() - sw.last_changed).total_seconds() / 60) if (sw is not none and sw.state == 'on') else 0 %}
+            {% set cap = states('input_number.deck_max_on_minutes') | float(90) %}
+            {% set quiet = states('input_number.deck_quiet_minutes') | float(6) %}
+            {% set bs_d = states.binary_sensor.pm_presence_deck %}
+            {% set bs_b = states.binary_sensor.pm_presence_backyard %}
+            {% set changed_d = as_timestamp(bs_d.last_changed) if bs_d is not none else 0 %}
+            {% set changed_b = as_timestamp(bs_b.last_changed) if bs_b is not none else 0 %}
+            {% set elapsed = (as_timestamp(now()) - [changed_d, changed_b] | max) / 60 %}
+            {% if hold %}HOLD
+            {% elif on_for_min > cap %}FORCE_OFF_CAP
+            {% elif after_dark and (p_d or p_b) %}ON
+            {% elif after_dark and (p_l or lock_just_used) %}ON_PREARRIVAL
+            {% elif elapsed < quiet %}ON_QUIET_WINDOW
+            {% else %}OFF_QUIET
+            {% endif %}
+          attributes:
+            presence_deck: "{{ states('binary_sensor.pm_presence_deck') }}"
+            presence_backyard: "{{ states('binary_sensor.pm_presence_backyard') }}"
+            presence_laundry: "{{ states('binary_sensor.pm_presence_laundry') }}"
+            back_door: "{{ states('lock.aqara_smart_lock_u100') }}"
+            cost_per_hour: "{{ states('sensor.deck_lights_cost_per_hour') }}"
+
+        - name: "PM Deck - Countdown"
+          unique_id: pm_deck_countdown
+          icon: mdi:timer-outline
+          unit_of_measurement: "min"
+          state: >-
+            {% set p = is_state('binary_sensor.pm_presence_deck','on') or is_state('binary_sensor.pm_presence_backyard','on') %}
+            {% set quiet = states('input_number.deck_quiet_minutes') | float(6) %}
+            {% if p %}{{ quiet | round(1) }}
+            {% else %}
+            {% set bs_d = states.binary_sensor.pm_presence_deck %}
+            {% set bs_b = states.binary_sensor.pm_presence_backyard %}
+            {% set changed_d = as_timestamp(bs_d.last_changed) if bs_d is not none else 0 %}
+            {% set changed_b = as_timestamp(bs_b.last_changed) if bs_b is not none else 0 %}
+            {% set elapsed = (as_timestamp(now()) - [changed_d, changed_b] | max) / 60 %}
+            {{ [ (quiet - elapsed) | round(1), 0 ] | max }}
+            {% endif %}
+
+        - name: "PM Last Decision"
+          unique_id: pm_last_decision
+          icon: mdi:history
+          state: >-
+            garage={{ states('sensor.pm_garage_proposed_state') }} | deck={{ states('sensor.pm_deck_proposed_state') }} | active={{ states('input_boolean.presence_model_active') }}
+
+    # Opening or closing either garage access point creates a short pulse into
+    # the raw fuse. Explicit from/to pairs ignore startup restoration and avoid
+    # holding presence merely because a door remains open.
+    - trigger:
+        - platform: state
+          id: laundry_open
+          entity_id: binary_sensor.sensor_door_laundry_contact
+          from: "off"
+          to: "on"
+        - platform: state
+          id: laundry_close
+          entity_id: binary_sensor.sensor_door_laundry_contact
+          from: "on"
+          to: "off"
+        - platform: state
+          id: roller_opening
+          entity_id: cover.door_garage_roller_switch
+          from: "closed"
+          to: "opening"
+        - platform: state
+          id: roller_open_direct
+          entity_id: cover.door_garage_roller_switch
+          from: "closed"
+          to: "open"
+        - platform: state
+          id: roller_closing
+          entity_id: cover.door_garage_roller_switch
+          from: "open"
+          to: "closing"
+        - platform: state
+          id: roller_close_direct
+          entity_id: cover.door_garage_roller_switch
+          from: "open"
+          to: "closed"
+      binary_sensor:
+        - name: "PM Garage - Door Event"
+          unique_id: pm_garage_door_event
+          device_class: motion
+          state: "on"
+          auto_off:
+            seconds: 1
+          attributes:
+            source: "{{ trigger.id }}"
+            from_state: "{{ trigger.from_state.state }}"
+            to_state: "{{ trigger.to_state.state }}"
+
+  automation:
+    # Prime one visit on a real opening, including daytime entries that span
+    # 22:00. Closing a door and unknown/unavailable recovery cannot prime it.
+    # Clearing on shutoff/cap prevents an evening entry enabling radar all night.
+    - id: pm_garage_entry_prime
+      alias: "PM Garage - Prime entry session"
+      mode: queued
+      trigger:
+        - platform: state
+          entity_id: binary_sensor.sensor_door_laundry_contact
+          from: "off"
+          to: "on"
+          id: entry
+        - platform: state
+          entity_id: cover.door_garage_roller_switch
+          from: "closed"
+          to: "opening"
+          id: entry
+        - platform: state
+          entity_id: cover.door_garage_roller_switch
+          from: "closed"
+          to: "open"
+          id: entry
+        - platform: state
+          entity_id: sensor.pm_garage_proposed_state
+          to:
+            - "OFF_QUIET"
+            - "OFF_TRACED"
+            - "FORCE_OFF_CAP"
+          id: end_visit
+        - platform: state
+          entity_id: switch.garage_ceilinglight
+          from: "on"
+          to: "off"
+          id: end_visit
+      action:
+        - choose:
+            - conditions: "{{ trigger.id == 'entry' }}"
+              sequence:
+                - service: input_boolean.turn_on
+                  target:
+                    entity_id: input_boolean.garage_lights_entry_primed
+          default:
+            - service: input_boolean.turn_off
+              target:
+                entity_id: input_boolean.garage_lights_entry_primed
+
+    - id: pm_shadow_log_garage
+      alias: "PM Shadow - Log Garage Proposed Change"
+      mode: queued
+      max: 50
+      trigger:
+        - platform: state
+          entity_id: sensor.pm_garage_proposed_state
+      condition: []
+      action:
+        - service: counter.increment
+          target:
+            entity_id: counter.presence_model_garage_would_change
+        - choose:
+            - conditions: "{{ is_state('input_boolean.presence_model_log_verbose','on') }}"
+              sequence:
+                - service: logbook.log
+                  data:
+                    name: PresenceModel
+                    message: >-
+                      Garage proposed: {{ trigger.from_state.state }} -> {{ trigger.to_state.state }} (live switch={{ states('switch.garage_ceilinglight') }})
+                    entity_id: sensor.pm_garage_proposed_state
+
+    - id: pm_shadow_log_deck
+      alias: "PM Shadow - Log Deck Proposed Change"
+      mode: queued
+      max: 50
+      trigger:
+        - platform: state
+          entity_id: sensor.pm_deck_proposed_state
+      condition: []
+      action:
+        - service: counter.increment
+          target:
+            entity_id: counter.presence_model_deck_would_change
+        - choose:
+            - conditions: "{{ is_state('input_boolean.presence_model_log_verbose','on') }}"
+              sequence:
+                - service: logbook.log
+                  data:
+                    name: PresenceModel
+                    message: >-
+                      Deck proposed: {{ trigger.from_state.state }} -> {{ trigger.to_state.state }} (live switch={{ states('switch.deck_lights') }})
+                    entity_id: sensor.pm_deck_proposed_state
+
+    - id: pm_garage_hard_cap
+      alias: "PM Garage - Enforce hard cap"
+      description: >-
+        Start a non-retriggering cap when the ceiling circuit turns on. At
+        expiry, latch the proposal to FORCE_OFF_CAP until fused presence clears.
+        PM Mirror - Garage remains the sole writer for garage light circuits;
+        manual hold cancels the cap and bypasses the lockout.
+      mode: restart
+      trigger:
+        - platform: state
+          entity_id: switch.garage_ceilinglight
+          from: "off"
+          to: "on"
+          id: ceiling_on
+        - platform: state
+          entity_id: switch.garage_ceilinglight
+          from: "on"
+          to: "off"
+          id: ceiling_off
+        - trigger: timer.finished
+          target:
+            entity_id: timer.garage_lights_hard_cap
+          id: cap_finished
+        - trigger: timer.finished
+          target:
+            entity_id: timer.garage_lights_cap_cooldown
+          id: cooldown_finished
+        - platform: state
+          entity_id:
+            - binary_sensor.pm_garage_frigate_person
+            - binary_sensor.pm_garage_door_event
+          to: "on"
+          id: trusted_reentry
+        - platform: state
+          entity_id: binary_sensor.pm_presence_garage
+          to: "off"
+          id: presence_cleared
+        - platform: state
+          entity_id: input_boolean.garage_lights_hold
+          to: "on"
+          id: hold_on
+        - platform: state
+          entity_id: input_boolean.garage_lights_hold
+          to: "off"
+          id: hold_off
+      action:
+        - choose:
+            - conditions:
+                - condition: trigger
+                  id:
+                    - ceiling_on
+                    - hold_off
+                - condition: state
+                  entity_id: switch.garage_ceilinglight
+                  state: "on"
+                - condition: state
+                  entity_id: input_boolean.garage_lights_hold
+                  state: "off"
+                - condition: state
+                  entity_id: input_boolean.garage_lights_cap_lockout
+                  state: "off"
+              sequence:
+                - service: timer.start
+                  target:
+                    entity_id: timer.garage_lights_hard_cap
+                  data:
+                    duration: >-
+                      {% set minutes = states('input_number.garage_max_on_minutes') | int(30) %}
+                      {{ '%02d:%02d:00' | format(minutes // 60, minutes % 60) }}
+            - conditions:
+                - condition: trigger
+                  id: cap_finished
+                - condition: state
+                  entity_id: switch.garage_ceilinglight
+                  state: "on"
+                - condition: state
+                  entity_id: input_boolean.garage_lights_hold
+                  state: "off"
+              sequence:
+                - service: input_boolean.turn_on
+                  target:
+                    entity_id: input_boolean.garage_lights_cap_lockout
+                - service: timer.start
+                  target:
+                    entity_id: timer.garage_lights_cap_cooldown
+                  data:
+                    duration: "00:05:00"
+            - conditions:
+                - condition: trigger
+                  id: cooldown_finished
+              sequence: []
+            - conditions:
+                - condition: trigger
+                  id: trusted_reentry
+                - condition: state
+                  entity_id: input_boolean.garage_lights_cap_lockout
+                  state: "on"
+                - condition: state
+                  entity_id: timer.garage_lights_cap_cooldown
+                  state: "idle"
+              sequence:
+                - service: input_boolean.turn_off
+                  target:
+                    entity_id: input_boolean.garage_lights_cap_lockout
+            - conditions:
+                - condition: trigger
+                  id: presence_cleared
+              sequence:
+                - service: input_boolean.turn_off
+                  target:
+                    entity_id: input_boolean.garage_lights_cap_lockout
+            - conditions:
+                - condition: trigger
+                  id: hold_on
+              sequence:
+                - service: timer.cancel
+                  target:
+                    entity_id: timer.garage_lights_hard_cap
+                - service: input_boolean.turn_off
+                  target:
+                    entity_id: input_boolean.garage_lights_cap_lockout
+            - conditions:
+                - condition: trigger
+                  id: ceiling_off
+              sequence:
+                - service: timer.cancel
+                  target:
+                    entity_id: timer.garage_lights_hard_cap
+
+    - id: pm_mirror_garage
+      alias: "PM Mirror - Garage (gated)"
+      mode: restart
+      trigger:
+        - platform: state
+          entity_id: sensor.pm_garage_proposed_state
+          id: proposal
+        - platform: state
+          entity_id: switch.garage_ceilinglight
+          to: "on"
+          id: ceiling_on
+        - platform: state
+          entity_id:
+            - switch.garage_ceilinglight
+            - switch.garage_benchlight
+            - switch.light_garage_bikes
+          from: "on"
+          to: "off"
+          for: "00:00:03"
+          id: external_off_candidate
+      condition:
+        - condition: state
+          entity_id: input_boolean.presence_model_active
+          state: "on"
+      action:
+        - choose:
+            # HomeKit can send one command per circuit. Wait for the burst to
+            # settle, then recover only a complete all-off while a visit still
+            # has recent trusted presence and the PM proposal says keep on.
+            - conditions:
+                - condition: trigger
+                  id: external_off_candidate
+                - condition: template
+                  value_template: >-
+                    {{ states('sensor.pm_garage_proposed_state') in
+                       ['ON', 'ON_QUIET_WINDOW'] }}
+              sequence:
+                - condition: template
+                  value_template: >-
+                    {{ is_state('switch.garage_ceilinglight','off')
+                       and is_state('switch.garage_benchlight','off')
+                       and is_state('switch.light_garage_bikes','off') }}
+                - condition: template
+                  value_template: >-
+                    {% set p = states.binary_sensor.pm_presence_garage %}
+                    {{ p is not none and
+                       (as_timestamp(now()) - as_timestamp(p.last_changed)) < 120 }}
+                - service: switch.turn_on
+                  target:
+                    entity_id:
+                      - switch.garage_ceilinglight
+                      - switch.garage_benchlight
+                      - switch.light_garage_bikes
+            - conditions: "{{ states('sensor.pm_garage_proposed_state') == 'ON' }}"
+              sequence:
+                - service: switch.turn_on
+                  target:
+                    entity_id:
+                      - switch.garage_ceilinglight
+                      - switch.garage_benchlight
+                      - switch.light_garage_bikes
+            - conditions: >-
+                {{ states('sensor.pm_garage_proposed_state') in
+                   ['OFF_QUIET', 'OFF_TRACED', 'FORCE_OFF_CAP', 'OFF_ENTRY_REQUIRED'] }}
+              sequence:
+                - service: switch.turn_off
+                  target:
+                    entity_id:
+                      - switch.garage_ceilinglight
+                      - switch.garage_benchlight
+                      - switch.light_garage_bikes
+
+    - id: pm_mirror_deck
+      alias: "PM Mirror - Deck (gated)"
+      mode: single
+      trigger:
+        - platform: state
+          entity_id: sensor.pm_deck_proposed_state
+      condition:
+        - condition: state
+          entity_id: input_boolean.presence_model_active
+          state: "on"
+      action:
+        - choose:
+            - conditions: "{{ trigger.to_state.state in ['ON','ON_PREARRIVAL'] }}"
+              sequence:
+                - service: switch.turn_on
+                  target:
+                    entity_id: switch.deck_lights
+            - conditions: "{{ trigger.to_state.state in ['OFF_QUIET','FORCE_OFF_CAP'] }}"
+              sequence:
+                - service: switch.turn_off
+                  target:
+                    entity_id: switch.deck_lights
+

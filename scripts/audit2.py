@@ -1,0 +1,11 @@
+import MySQLdb, MySQLdb.cursors, yaml
+s = yaml.safe_load(open('/config/secrets.yaml').read())
+c = MySQLdb.connect(host='core-mariadb', user='homeassistant', passwd=s['brain4_recorder_db_password'], db='homeassistant', cursorclass=MySQLdb.cursors.DictCursor)
+cur = c.cursor()
+cur.execute("SELECT COUNT(DISTINCT sm.entity_id) AS n FROM states s JOIN states_meta sm ON s.metadata_id=sm.metadata_id WHERE sm.entity_id LIKE '%brain4_%' AND s.last_updated_ts > UNIX_TIMESTAMP(NOW())-3600")
+print('distinct brain4 entities recorded last 1h:', cur.fetchone()['n'])
+cur.execute("SELECT COUNT(*) AS n FROM states s JOIN states_meta sm ON s.metadata_id=sm.metadata_id WHERE sm.entity_id LIKE '%brain4_%' AND s.last_updated_ts > UNIX_TIMESTAMP(NOW())-3600")
+print('brain4 state rows last 1h:', cur.fetchone()['n'])
+cur.execute("SELECT et.event_type, et.event_type_id FROM event_types et WHERE et.event_type LIKE 'brain4_%'")
+print('all brain4 event types ever seen:')
+for r in cur.fetchall(): print(' ', r)

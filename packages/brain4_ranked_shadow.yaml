@@ -1,0 +1,112 @@
+# /config/packages/brain4_ranked_shadow.yaml
+# ─────────────────────────────────────────────────────────────────────────────
+# Brain4 ranked buy/sell window — SHADOW (2026-07-23, Step 4).
+# Observed only by the unified scorecard and EV-recovery comparison surface;
+# FEEDS NO LIVE DECISION OR ACTUATOR.
+#
+# The incumbent ranked windows in brain4_economics.yaml have never asserted in
+# 30 retained days (nem_date is an interval END with mixed 5/30-min durations,
+# and the forecasts array excludes the current interval, so containment tests
+# cannot match "now"). This package runs the replacement — a stateful engine
+# with a day-anchored minute budget, spent-minute accounting and enter/exit
+# hysteresis — in parallel, feeding no live control, for a soak of at least THREE
+# complete local days including one eligible and one zero-eligible day, plus a
+# 30-day Recorder replay, before Step 6b may wire the BUY side into the live
+# templates. The SELL side additionally requires the separate Step 6c approval
+# and is flagged advisory_only in every output.
+#
+# Engine:  /config/scripts/brain4_ranked_engine.py   (oracle-tested: ties,
+#          5-min rows, rollover, restart-mid-latch, corrupt state, bootstrap,
+#          zero-eligible days, hysteresis, hard B+30 bound)
+# State:   /config/brain4_ranked_state.json  (atomic locked writes; corrupt
+#          files are set aside as .corrupt-<ts>, never overwritten)
+# Replay:  scripts/ranked_window_replay.py (repo) — same engine code.
+#
+# ISOLATION — verify any time (both must return NOTHING):
+#   grep -rn "brain4_ranked_shadow" /config/packages/*.yaml /config/automations.yaml | grep -v brain4_ranked_shadow.yaml
+#   grep -rn "brain4_ranked_state" /config/packages/*.yaml | grep -v brain4_ranked_shadow.yaml
+#
+# ⚠️ The surface binary_sensors below are ALSO shadow entities. They exist so
+# the eventual Step 6b consumer reads a signal that ALREADY enforces the two
+# freshness rules (engine liveness + interval containment) — a dead engine can
+# never pin "on". Nothing may consume them before Step 6b lands.
+# ─────────────────────────────────────────────────────────────────────────────
+
+brain4_ranked_shadow_pkg:
+  command_line:
+    - sensor:
+        name: "Brain4 Ranked Shadow"
+        unique_id: brain4_ranked_shadow
+        command: "python3 /config/scripts/brain4_ranked_engine.py"
+        # 60 s: a stale assertion must not survive a 5-minute Amber interval.
+        scan_interval: 60
+        command_timeout: 30
+        value_template: >-
+          {{ value_json.state_summary if value_json.state_summary is defined
+             else 'unknown' }}
+        json_attributes:
+          - generated_at
+          - generated_ts
+          - day
+          - status
+          - reason
+          - forecast_age_s
+          - buy
+          - sell
+          - current_buy
+          - current_sell
+          - state_set_aside
+
+  template:
+    - binary_sensor:
+        # Freshness-enforcing surfaces. State logic per the reviewed spec:
+        # engine says in_window AND generated_ts is <= 120 s old AND `now` is
+        # inside the exact interval the engine evaluated (90 s start tolerance
+        # for Amber's :00:01 starts). Independent of the engine's own health.
+        - name: "Brain4 Ranked Shadow In Buy"
+          unique_id: brain4_ranked_shadow_in_buy
+          icon: mdi:basket-plus-outline
+          state: >
+            {% set a = states.sensor.brain4_ranked_shadow %}
+            {% if a is none %} off
+            {% else %}
+              {% set buy = a.attributes.get('buy') or {} %}
+              {% set cur = a.attributes.get('current_buy') or {} %}
+              {% set gts = a.attributes.get('generated_ts') %}
+              {% set nowts = as_timestamp(now()) %}
+              {{ buy.get('in_window') == true
+                 and gts is not none and (nowts - gts) <= 120
+                 and cur.get('start_ts') is not none
+                 and (cur.get('start_ts') - 90) <= nowts
+                 and nowts < cur.get('end_ts', 0) }}
+            {% endif %}
+          attributes:
+            rank: "{{ ((state_attr('sensor.brain4_ranked_shadow','buy') or {}).get('rank')) }}"
+            spent_min: "{{ ((state_attr('sensor.brain4_ranked_shadow','buy') or {}).get('spent_min')) }}"
+            budget_min: "{{ ((state_attr('sensor.brain4_ranked_shadow','buy') or {}).get('budget_min')) }}"
+            engine_status: "{{ state_attr('sensor.brain4_ranked_shadow','status') }}"
+            engine_reason: "{{ state_attr('sensor.brain4_ranked_shadow','reason') }}"
+
+        - name: "Brain4 Ranked Shadow In Sell"
+          unique_id: brain4_ranked_shadow_in_sell
+          icon: mdi:basket-minus-outline
+          # ADVISORY ONLY — Step 6c approval required before any consumer.
+          state: >
+            {% set a = states.sensor.brain4_ranked_shadow %}
+            {% if a is none %} off
+            {% else %}
+              {% set sell = a.attributes.get('sell') or {} %}
+              {% set cur = a.attributes.get('current_sell') or {} %}
+              {% set gts = a.attributes.get('generated_ts') %}
+              {% set nowts = as_timestamp(now()) %}
+              {{ sell.get('in_window') == true
+                 and gts is not none and (nowts - gts) <= 120
+                 and cur.get('start_ts') is not none
+                 and (cur.get('start_ts') - 90) <= nowts
+                 and nowts < cur.get('end_ts', 0) }}
+            {% endif %}
+          attributes:
+            advisory_only: "true"
+            rank: "{{ ((state_attr('sensor.brain4_ranked_shadow','sell') or {}).get('rank')) }}"
+            spent_min: "{{ ((state_attr('sensor.brain4_ranked_shadow','sell') or {}).get('spent_min')) }}"
+            engine_status: "{{ state_attr('sensor.brain4_ranked_shadow','status') }}"

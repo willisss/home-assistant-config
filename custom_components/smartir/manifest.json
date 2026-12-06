@@ -1,0 +1,24 @@
+{
+  "domain": "smartir",
+  "name": "SmartIR",
+  "documentation": "https://github.com/smartHomeHub/SmartIR",
+  "dependencies": [],
+  "codeowners": ["@smartHomeHub"],
+  "requirements": ["aiofiles>=0.6.0"],
+  "homeassistant": "2026.11.0",
+  "version": "1.18.2",
+  "updater": {
+    "version": "1.18.2",
+    "releaseNotes": "-- Remove unused async_track_state_change",
+    "files": [
+      "__init__.py",
+      "climate.py",
+      "media_player.py",
+      "fan.py",
+      "light.py",  
+      "controller.py",
+      "manifest.json",
+      "services.yaml"
+    ]
+  }
+}

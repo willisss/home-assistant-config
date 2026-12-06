@@ -1,0 +1,514 @@
+# =============================================================================
+# centroid_direction_shadow.yaml
+# -----------------------------------------------------------------------------
+# SHADOW package: passively tracks Frigate object trajectories by computing
+# centroid deltas from the `frigate/events` MQTT stream.
+#
+# Purpose
+#   Build a few days of trajectory history per camera so we can decide whether
+#   to promote a "direction-aware" trigger into actuation logic (e.g. only
+#   firing the laundry light when motion is *toward* the laundry door).
+#
+# Mechanism
+#   Each tracked camera has a trigger-based template sensor that:
+#     1. Subscribes to `frigate/events`.
+#     2. Filters to that camera + `person`/`car`/`animal` labels.
+#     3. Extracts the bounding box (`after.box` = [x1, y1, x2, y2]).
+#     4. Computes the centroid (cx, cy).
+#     5. Reads the previous centroid from `this.attributes` to compute x, y.
+#     6. Classifies direction (north/south/east/west/stationary) based on the
+#        dominant axis of motion in image space.
+#
+#   State of each sensor = the latest direction label.
+#   Attributes carry full trajectory data (cx, cy, prev_cx, prev_cy, dx, dy,
+#   label, score, event_type, current_zones, entered_zones, frame_time).
+#
+#   The recorder retains state changes for the default ~10 days, so attributes
+#   at every frame transition are queryable for offline analysis.
+#
+# IMPORTANT
+#   * No actuation. No automations triggered from these sensors. Pure shadow.
+#   * Direction labels are in *image-space* coordinates, not world-space.
+#     Camera orientation determines what "north" means for each feed.
+#   * If Frigate is unavailable or no person is in any frame, sensors hold
+#     their last value (state will go stale, which is fine for shadow use).
+#
+# Camera orientation cheat-sheet (from physical layout, 2026-06-06)
+#   deck             : faces approach to laundry from house side
+#                      east  toward laundry door, west  toward back door
+#   deck_stairs      : faces approach to laundry from yard / stairs side
+#                      north  up the stairs (toward laundry door)
+#                      south  down the stairs (toward yard)
+#   front_door       : reolink doorbell, faces street
+#                      south  approach (toward door)
+#                      north  leaving (toward street)
+#   cornford_gate    : Frigate cam over the cornford-side fence gate
+#                      west  entering property, east  leaving toward street
+#   cornford_side    : side approach view, complements cornford_gate
+#   front_driveway   : driveway view from house
+#                      south  approaching house, north  leaving toward street
+#
+# Created: 2026-06-06
+# =============================================================================
+
+centroid_direction_shadow:
+  template:
+
+    # ---------------------------------------------------------------------------
+    # Deck
+    # ---------------------------------------------------------------------------
+    - trigger:
+        - platform: mqtt
+          topic: frigate/events
+      condition:
+        - condition: template
+          value_template: >-
+            {{ trigger.payload_json is mapping
+               and trigger.payload_json.get('after', {}).get('camera') == 'deck'
+               and trigger.payload_json.get('type') in ['new', 'update']
+               and trigger.payload_json.after.get('label') in ['person', 'car', 'dog']
+               and trigger.payload_json.after.get('box') is not none }}
+      sensor:
+        - name: "Frigate Direction Deck"
+          unique_id: frigate_direction_deck
+          icon: mdi:directions-fork
+          state: >-
+            {% set b = trigger.payload_json.after.box %}
+            {% set cx = ((b[0] | float + b[2] | float) / 2) %}
+            {% set cy = ((b[1] | float + b[3] | float) / 2) %}
+            {% set pcx = (this.attributes.get('cx') if this is not none and this.attributes is mapping else none) | float(cx) %}
+            {% set pcy = (this.attributes.get('cy') if this is not none and this.attributes is mapping else none) | float(cy) %}
+            {% set dx = cx - pcx %}
+            {% set dy = cy - pcy %}
+            {% set mag = (dx * dx + dy * dy) ** 0.5 %}
+            {% if mag < 8 %}stationary
+            {% elif (dx | abs) > (dy | abs) %}{{ 'east' if dx > 0 else 'west' }}
+            {% else %}{{ 'south' if dy > 0 else 'north' }}{% endif %}
+          attributes:
+            camera: "{{ trigger.payload_json.after.camera }}"
+            event_id: "{{ trigger.payload_json.after.id }}"
+            event_type: "{{ trigger.payload_json.type }}"
+            label: "{{ trigger.payload_json.after.label }}"
+            score: "{{ trigger.payload_json.after.score | float(0) | round(3) }}"
+            box: "{{ trigger.payload_json.after.box }}"
+            cx: >-
+              {% set b = trigger.payload_json.after.box %}
+              {{ ((b[0] | float + b[2] | float) / 2) | round(1) }}
+            cy: >-
+              {% set b = trigger.payload_json.after.box %}
+              {{ ((b[1] | float + b[3] | float) / 2) | round(1) }}
+            prev_cx: "{{ this.attributes.get('cx') if this is not none and this.attributes is mapping else none }}"
+            prev_cy: "{{ this.attributes.get('cy') if this is not none and this.attributes is mapping else none }}"
+            dx: >-
+              {% set b = trigger.payload_json.after.box %}
+              {% set cx = ((b[0] | float + b[2] | float) / 2) %}
+              {% set pcx = (this.attributes.get('cx') if this is not none and this.attributes is mapping else none) | float(cx) %}
+              {{ (cx - pcx) | round(1) }}
+            dy: >-
+              {% set b = trigger.payload_json.after.box %}
+              {% set cy = ((b[1] | float + b[3] | float) / 2) %}
+              {% set pcy = (this.attributes.get('cy') if this is not none and this.attributes is mapping else none) | float(cy) %}
+              {{ (cy - pcy) | round(1) }}
+            frame_time: "{{ trigger.payload_json.after.frame_time }}"
+            current_zones: "{{ trigger.payload_json.after.current_zones }}"
+            entered_zones: "{{ trigger.payload_json.after.entered_zones }}"
+
+    # ---------------------------------------------------------------------------
+    # Deck Flow Journey - classifies four directional flows in a 90s window:
+    #   - Back door -> Back gate     (door unlock -> deck east -> stairs south)
+    #   - Back gate -> Back door     (stairs north -> deck west -> door unlock)
+    #   - Back door -> Deck stairs   (door unlock -> deck east, no stairs leg yet)
+    #   - Deck stairs -> Back door   (stairs north -> deck west, no door unlock yet)
+    # ---------------------------------------------------------------------------
+    - trigger:
+        - platform: state
+          entity_id:
+            - sensor.frigate_direction_deck
+            - sensor.frigate_direction_deck_stairs
+            - lock.aqara_smart_lock_u100
+      sensor:
+        - name: "Deck Flow Journey"
+          unique_id: deck_flow_journey
+          icon: mdi:map-marker-path
+          state: >-
+            {% set window = 90 %}
+            {% set now_ts = now().timestamp() %}
+            {% set deck_state = states('sensor.frigate_direction_deck') %}
+            {% set stairs_state = states('sensor.frigate_direction_deck_stairs') %}
+            {% set door_state = states('lock.aqara_smart_lock_u100') %}
+            {% set door_ts = states.lock.aqara_smart_lock_u100.last_changed.timestamp()
+                              if door_state == 'unlocked' else 0 %}
+            {% set deck_ts = states.sensor.frigate_direction_deck.last_changed.timestamp()
+                              if deck_state in ['east','west'] else 0 %}
+            {% set stairs_ts = states.sensor.frigate_direction_deck_stairs.last_changed.timestamp()
+                                if stairs_state in ['north','south'] else 0 %}
+            {% set door_recent = door_ts > 0 and (now_ts - door_ts) < window %}
+            {% set deck_recent = deck_ts > 0 and (now_ts - deck_ts) < window %}
+            {% set stairs_recent = stairs_ts > 0 and (now_ts - stairs_ts) < window %}
+            {% if door_recent and deck_recent and stairs_recent
+                  and deck_state == 'east' and stairs_state == 'south'
+                  and door_ts <= deck_ts <= stairs_ts %}
+              Back door -> Back gate
+            {% elif door_recent and deck_recent and stairs_recent
+                    and stairs_state == 'north' and deck_state == 'west'
+                    and stairs_ts <= deck_ts <= door_ts %}
+              Back gate -> Back door
+            {% elif door_recent and deck_recent
+                    and deck_state == 'east' and door_ts <= deck_ts %}
+              Back door -> Deck stairs
+            {% elif stairs_recent and deck_recent
+                    and stairs_state == 'north' and deck_state == 'west'
+                    and stairs_ts <= deck_ts %}
+              Deck stairs -> Back door
+            {% else %}
+              {{ this.state if this is not none and this.state not in ['unknown','unavailable'] else 'idle' }}
+            {% endif %}
+          attributes:
+            deck_dir: "{{ states('sensor.frigate_direction_deck') }}"
+            stairs_dir: "{{ states('sensor.frigate_direction_deck_stairs') }}"
+            back_door_lock: "{{ states('lock.aqara_smart_lock_u100') }}"
+            deck_changed: "{{ states.sensor.frigate_direction_deck.last_changed }}"
+            stairs_changed: "{{ states.sensor.frigate_direction_deck_stairs.last_changed }}"
+            door_changed: "{{ states.lock.aqara_smart_lock_u100.last_changed }}"
+            updated_at: "{{ now().isoformat() }}"
+
+    # ---------------------------------------------------------------------------
+    # Deck Journey - simple, human-readable last action
+    # ---------------------------------------------------------------------------
+    - trigger:
+        - platform: state
+          entity_id:
+            - binary_sensor.deck_stairs_person_occupancy
+            - binary_sensor.deck_person_occupancy
+            - sensor.frigate_direction_deck_stairs
+            - sensor.frigate_direction_deck
+            - lock.aqara_smart_lock_u100
+      sensor:
+        - name: "Frigate Deck Last Action"
+          unique_id: frigate_deck_last_action
+          icon: mdi:walk
+          state: >-
+            {% set ent = trigger.entity_id if trigger is defined else '' %}
+            {% set to_state = trigger.to_state.state if trigger is defined and trigger.to_state is not none else none %}
+            {% set prev = this.state if this is not none else 'idle' %}
+            {% if ent == 'binary_sensor.deck_stairs_person_occupancy' and to_state == 'on' %}
+              Person seen on deck stairs
+            {% elif ent == 'sensor.frigate_direction_deck_stairs'
+                    and state_attr('sensor.frigate_direction_deck_stairs','label') == 'person'
+                    and to_state not in ['unknown','unavailable','none','stationary'] %}
+              Stairs movement: {{ to_state }}
+            {% elif ent == 'binary_sensor.deck_person_occupancy' and to_state == 'on' %}
+              Person seen on back deck
+            {% elif ent == 'sensor.frigate_direction_deck'
+                    and state_attr('sensor.frigate_direction_deck','label') == 'person'
+                    and to_state not in ['unknown','unavailable','none','stationary'] %}
+              Deck movement: {{ to_state }}
+            {% elif ent == 'lock.aqara_smart_lock_u100' and to_state == 'unlocked' %}
+              Back door unlocked (kitchen entry)
+            {% else %}
+              {{ prev }}
+            {% endif %}
+          attributes:
+            source_entity: "{{ trigger.entity_id if trigger is defined else none }}"
+            source_state: "{{ trigger.to_state.state if trigger is defined and trigger.to_state is not none else none }}"
+            stairs_direction: "{{ states('sensor.frigate_direction_deck_stairs') }}"
+            deck_direction: "{{ states('sensor.frigate_direction_deck') }}"
+            stairs_occupancy: "{{ states('binary_sensor.deck_stairs_person_occupancy') }}"
+            deck_occupancy: "{{ states('binary_sensor.deck_person_occupancy') }}"
+            back_door_lock: "{{ states('lock.aqara_smart_lock_u100') }}"
+            updated_at: "{{ now().isoformat() }}"
+
+    # ---------------------------------------------------------------------------
+    # Deck Stairs
+    # ---------------------------------------------------------------------------
+    - trigger:
+        - platform: mqtt
+          topic: frigate/events
+      condition:
+        - condition: template
+          value_template: >-
+            {{ trigger.payload_json is mapping
+               and trigger.payload_json.get('after', {}).get('camera') == 'deck_stairs'
+               and trigger.payload_json.get('type') in ['new', 'update']
+               and trigger.payload_json.after.get('label') in ['person', 'car', 'dog']
+               and trigger.payload_json.after.get('box') is not none }}
+      sensor:
+        - name: "Frigate Direction Deck Stairs"
+          unique_id: frigate_direction_deck_stairs
+          icon: mdi:directions-fork
+          state: >-
+            {% set b = trigger.payload_json.after.box %}
+            {% set cx = ((b[0] | float + b[2] | float) / 2) %}
+            {% set cy = ((b[1] | float + b[3] | float) / 2) %}
+            {% set pcx = (this.attributes.get('cx') if this is not none and this.attributes is mapping else none) | float(cx) %}
+            {% set pcy = (this.attributes.get('cy') if this is not none and this.attributes is mapping else none) | float(cy) %}
+            {% set dx = cx - pcx %}
+            {% set dy = cy - pcy %}
+            {% set mag = (dx * dx + dy * dy) ** 0.5 %}
+            {% if mag < 8 %}stationary
+            {% elif (dx | abs) > (dy | abs) %}{{ 'east' if dx > 0 else 'west' }}
+            {% else %}{{ 'south' if dy > 0 else 'north' }}{% endif %}
+          attributes:
+            camera: "{{ trigger.payload_json.after.camera }}"
+            event_id: "{{ trigger.payload_json.after.id }}"
+            event_type: "{{ trigger.payload_json.type }}"
+            label: "{{ trigger.payload_json.after.label }}"
+            score: "{{ trigger.payload_json.after.score | float(0) | round(3) }}"
+            box: "{{ trigger.payload_json.after.box }}"
+            cx: >-
+              {% set b = trigger.payload_json.after.box %}
+              {{ ((b[0] | float + b[2] | float) / 2) | round(1) }}
+            cy: >-
+              {% set b = trigger.payload_json.after.box %}
+              {{ ((b[1] | float + b[3] | float) / 2) | round(1) }}
+            prev_cx: "{{ this.attributes.get('cx') if this is not none and this.attributes is mapping else none }}"
+            prev_cy: "{{ this.attributes.get('cy') if this is not none and this.attributes is mapping else none }}"
+            dx: >-
+              {% set b = trigger.payload_json.after.box %}
+              {% set cx = ((b[0] | float + b[2] | float) / 2) %}
+              {% set pcx = (this.attributes.get('cx') if this is not none and this.attributes is mapping else none) | float(cx) %}
+              {{ (cx - pcx) | round(1) }}
+            dy: >-
+              {% set b = trigger.payload_json.after.box %}
+              {% set cy = ((b[1] | float + b[3] | float) / 2) %}
+              {% set pcy = (this.attributes.get('cy') if this is not none and this.attributes is mapping else none) | float(cy) %}
+              {{ (cy - pcy) | round(1) }}
+            frame_time: "{{ trigger.payload_json.after.frame_time }}"
+            current_zones: "{{ trigger.payload_json.after.current_zones }}"
+            entered_zones: "{{ trigger.payload_json.after.entered_zones }}"
+
+    # ---------------------------------------------------------------------------
+    # Front Door (Reolink doorbell, Frigate camera name: front_door)
+    # ---------------------------------------------------------------------------
+    - trigger:
+        - platform: mqtt
+          topic: frigate/events
+      condition:
+        - condition: template
+          value_template: >-
+            {{ trigger.payload_json is mapping
+               and trigger.payload_json.get('after', {}).get('camera') == 'front_door'
+               and trigger.payload_json.get('type') in ['new', 'update']
+               and trigger.payload_json.after.get('label') in ['person', 'car', 'dog']
+               and trigger.payload_json.after.get('box') is not none }}
+      sensor:
+        - name: "Frigate Direction Front Door"
+          unique_id: frigate_direction_front_door
+          icon: mdi:directions-fork
+          state: >-
+            {% set b = trigger.payload_json.after.box %}
+            {% set cx = ((b[0] | float + b[2] | float) / 2) %}
+            {% set cy = ((b[1] | float + b[3] | float) / 2) %}
+            {% set pcx = (this.attributes.get('cx') if this is not none and this.attributes is mapping else none) | float(cx) %}
+            {% set pcy = (this.attributes.get('cy') if this is not none and this.attributes is mapping else none) | float(cy) %}
+            {% set dx = cx - pcx %}
+            {% set dy = cy - pcy %}
+            {% set mag = (dx * dx + dy * dy) ** 0.5 %}
+            {% if mag < 8 %}stationary
+            {% elif (dx | abs) > (dy | abs) %}{{ 'east' if dx > 0 else 'west' }}
+            {% else %}{{ 'south' if dy > 0 else 'north' }}{% endif %}
+          attributes:
+            camera: "{{ trigger.payload_json.after.camera }}"
+            event_id: "{{ trigger.payload_json.after.id }}"
+            event_type: "{{ trigger.payload_json.type }}"
+            label: "{{ trigger.payload_json.after.label }}"
+            score: "{{ trigger.payload_json.after.score | float(0) | round(3) }}"
+            box: "{{ trigger.payload_json.after.box }}"
+            cx: >-
+              {% set b = trigger.payload_json.after.box %}
+              {{ ((b[0] | float + b[2] | float) / 2) | round(1) }}
+            cy: >-
+              {% set b = trigger.payload_json.after.box %}
+              {{ ((b[1] | float + b[3] | float) / 2) | round(1) }}
+            prev_cx: "{{ this.attributes.get('cx') if this is not none and this.attributes is mapping else none }}"
+            prev_cy: "{{ this.attributes.get('cy') if this is not none and this.attributes is mapping else none }}"
+            dx: >-
+              {% set b = trigger.payload_json.after.box %}
+              {% set cx = ((b[0] | float + b[2] | float) / 2) %}
+              {% set pcx = (this.attributes.get('cx') if this is not none and this.attributes is mapping else none) | float(cx) %}
+              {{ (cx - pcx) | round(1) }}
+            dy: >-
+              {% set b = trigger.payload_json.after.box %}
+              {% set cy = ((b[1] | float + b[3] | float) / 2) %}
+              {% set pcy = (this.attributes.get('cy') if this is not none and this.attributes is mapping else none) | float(cy) %}
+              {{ (cy - pcy) | round(1) }}
+            frame_time: "{{ trigger.payload_json.after.frame_time }}"
+            current_zones: "{{ trigger.payload_json.after.current_zones }}"
+            entered_zones: "{{ trigger.payload_json.after.entered_zones }}"
+
+    # ---------------------------------------------------------------------------
+    # Cornford Gate
+    # ---------------------------------------------------------------------------
+    - trigger:
+        - platform: mqtt
+          topic: frigate/events
+      condition:
+        - condition: template
+          value_template: >-
+            {{ trigger.payload_json is mapping
+               and trigger.payload_json.get('after', {}).get('camera') == 'cornford_gate'
+               and trigger.payload_json.get('type') in ['new', 'update']
+               and trigger.payload_json.after.get('label') in ['person', 'car', 'dog']
+               and trigger.payload_json.after.get('box') is not none }}
+      sensor:
+        - name: "Frigate Direction Cornford Gate"
+          unique_id: frigate_direction_cornford_gate
+          icon: mdi:directions-fork
+          state: >-
+            {% set b = trigger.payload_json.after.box %}
+            {% set cx = ((b[0] | float + b[2] | float) / 2) %}
+            {% set cy = ((b[1] | float + b[3] | float) / 2) %}
+            {% set pcx = (this.attributes.get('cx') if this is not none and this.attributes is mapping else none) | float(cx) %}
+            {% set pcy = (this.attributes.get('cy') if this is not none and this.attributes is mapping else none) | float(cy) %}
+            {% set dx = cx - pcx %}
+            {% set dy = cy - pcy %}
+            {% set mag = (dx * dx + dy * dy) ** 0.5 %}
+            {% if mag < 8 %}stationary
+            {% elif (dx | abs) > (dy | abs) %}{{ 'east' if dx > 0 else 'west' }}
+            {% else %}{{ 'south' if dy > 0 else 'north' }}{% endif %}
+          attributes:
+            camera: "{{ trigger.payload_json.after.camera }}"
+            event_id: "{{ trigger.payload_json.after.id }}"
+            event_type: "{{ trigger.payload_json.type }}"
+            label: "{{ trigger.payload_json.after.label }}"
+            score: "{{ trigger.payload_json.after.score | float(0) | round(3) }}"
+            box: "{{ trigger.payload_json.after.box }}"
+            cx: >-
+              {% set b = trigger.payload_json.after.box %}
+              {{ ((b[0] | float + b[2] | float) / 2) | round(1) }}
+            cy: >-
+              {% set b = trigger.payload_json.after.box %}
+              {{ ((b[1] | float + b[3] | float) / 2) | round(1) }}
+            prev_cx: "{{ this.attributes.get('cx') if this is not none and this.attributes is mapping else none }}"
+            prev_cy: "{{ this.attributes.get('cy') if this is not none and this.attributes is mapping else none }}"
+            dx: >-
+              {% set b = trigger.payload_json.after.box %}
+              {% set cx = ((b[0] | float + b[2] | float) / 2) %}
+              {% set pcx = (this.attributes.get('cx') if this is not none and this.attributes is mapping else none) | float(cx) %}
+              {{ (cx - pcx) | round(1) }}
+            dy: >-
+              {% set b = trigger.payload_json.after.box %}
+              {% set cy = ((b[1] | float + b[3] | float) / 2) %}
+              {% set pcy = (this.attributes.get('cy') if this is not none and this.attributes is mapping else none) | float(cy) %}
+              {{ (cy - pcy) | round(1) }}
+            frame_time: "{{ trigger.payload_json.after.frame_time }}"
+            current_zones: "{{ trigger.payload_json.after.current_zones }}"
+            entered_zones: "{{ trigger.payload_json.after.entered_zones }}"
+
+    # ---------------------------------------------------------------------------
+    # Cornford Side
+    # ---------------------------------------------------------------------------
+    - trigger:
+        - platform: mqtt
+          topic: frigate/events
+      condition:
+        - condition: template
+          value_template: >-
+            {{ trigger.payload_json is mapping
+               and trigger.payload_json.get('after', {}).get('camera') == 'cornford_side'
+               and trigger.payload_json.get('type') in ['new', 'update']
+               and trigger.payload_json.after.get('label') in ['person', 'car', 'dog']
+               and trigger.payload_json.after.get('box') is not none }}
+      sensor:
+        - name: "Frigate Direction Cornford Side"
+          unique_id: frigate_direction_cornford_side
+          icon: mdi:directions-fork
+          state: >-
+            {% set b = trigger.payload_json.after.box %}
+            {% set cx = ((b[0] | float + b[2] | float) / 2) %}
+            {% set cy = ((b[1] | float + b[3] | float) / 2) %}
+            {% set pcx = (this.attributes.get('cx') if this is not none and this.attributes is mapping else none) | float(cx) %}
+            {% set pcy = (this.attributes.get('cy') if this is not none and this.attributes is mapping else none) | float(cy) %}
+            {% set dx = cx - pcx %}
+            {% set dy = cy - pcy %}
+            {% set mag = (dx * dx + dy * dy) ** 0.5 %}
+            {% if mag < 8 %}stationary
+            {% elif (dx | abs) > (dy | abs) %}{{ 'east' if dx > 0 else 'west' }}
+            {% else %}{{ 'south' if dy > 0 else 'north' }}{% endif %}
+          attributes:
+            camera: "{{ trigger.payload_json.after.camera }}"
+            event_id: "{{ trigger.payload_json.after.id }}"
+            event_type: "{{ trigger.payload_json.type }}"
+            label: "{{ trigger.payload_json.after.label }}"
+            score: "{{ trigger.payload_json.after.score | float(0) | round(3) }}"
+            box: "{{ trigger.payload_json.after.box }}"
+            cx: >-
+              {% set b = trigger.payload_json.after.box %}
+              {{ ((b[0] | float + b[2] | float) / 2) | round(1) }}
+            cy: >-
+              {% set b = trigger.payload_json.after.box %}
+              {{ ((b[1] | float + b[3] | float) / 2) | round(1) }}
+            prev_cx: "{{ this.attributes.get('cx') if this is not none and this.attributes is mapping else none }}"
+            prev_cy: "{{ this.attributes.get('cy') if this is not none and this.attributes is mapping else none }}"
+            dx: >-
+              {% set b = trigger.payload_json.after.box %}
+              {% set cx = ((b[0] | float + b[2] | float) / 2) %}
+              {% set pcx = (this.attributes.get('cx') if this is not none and this.attributes is mapping else none) | float(cx) %}
+              {{ (cx - pcx) | round(1) }}
+            dy: >-
+              {% set b = trigger.payload_json.after.box %}
+              {% set cy = ((b[1] | float + b[3] | float) / 2) %}
+              {% set pcy = (this.attributes.get('cy') if this is not none and this.attributes is mapping else none) | float(cy) %}
+              {{ (cy - pcy) | round(1) }}
+            frame_time: "{{ trigger.payload_json.after.frame_time }}"
+            current_zones: "{{ trigger.payload_json.after.current_zones }}"
+            entered_zones: "{{ trigger.payload_json.after.entered_zones }}"
+
+    # ---------------------------------------------------------------------------
+    # Front Driveway
+    # ---------------------------------------------------------------------------
+    - trigger:
+        - platform: mqtt
+          topic: frigate/events
+      condition:
+        - condition: template
+          value_template: >-
+            {{ trigger.payload_json is mapping
+               and trigger.payload_json.get('after', {}).get('camera') == 'front_driveway'
+               and trigger.payload_json.get('type') in ['new', 'update']
+               and trigger.payload_json.after.get('label') in ['person', 'car', 'dog']
+               and trigger.payload_json.after.get('box') is not none }}
+      sensor:
+        - name: "Frigate Direction Front Driveway"
+          unique_id: frigate_direction_front_driveway
+          icon: mdi:directions-fork
+          state: >-
+            {% set b = trigger.payload_json.after.box %}
+            {% set cx = ((b[0] | float + b[2] | float) / 2) %}
+            {% set cy = ((b[1] | float + b[3] | float) / 2) %}
+            {% set pcx = (this.attributes.get('cx') if this is not none and this.attributes is mapping else none) | float(cx) %}
+            {% set pcy = (this.attributes.get('cy') if this is not none and this.attributes is mapping else none) | float(cy) %}
+            {% set dx = cx - pcx %}
+            {% set dy = cy - pcy %}
+            {% set mag = (dx * dx + dy * dy) ** 0.5 %}
+            {% if mag < 8 %}stationary
+            {% elif (dx | abs) > (dy | abs) %}{{ 'east' if dx > 0 else 'west' }}
+            {% else %}{{ 'south' if dy > 0 else 'north' }}{% endif %}
+          attributes:
+            camera: "{{ trigger.payload_json.after.camera }}"
+            event_id: "{{ trigger.payload_json.after.id }}"
+            event_type: "{{ trigger.payload_json.type }}"
+            label: "{{ trigger.payload_json.after.label }}"
+            score: "{{ trigger.payload_json.after.score | float(0) | round(3) }}"
+            box: "{{ trigger.payload_json.after.box }}"
+            cx: >-
+              {% set b = trigger.payload_json.after.box %}
+              {{ ((b[0] | float + b[2] | float) / 2) | round(1) }}
+            cy: >-
+              {% set b = trigger.payload_json.after.box %}
+              {{ ((b[1] | float + b[3] | float) / 2) | round(1) }}
+            prev_cx: "{{ this.attributes.get('cx') if this is not none and this.attributes is mapping else none }}"
+            prev_cy: "{{ this.attributes.get('cy') if this is not none and this.attributes is mapping else none }}"
+            dx: >-
+              {% set b = trigger.payload_json.after.box %}
+              {% set cx = ((b[0] | float + b[2] | float) / 2) %}
+              {% set pcx = (this.attributes.get('cx') if this is not none and this.attributes is mapping else none) | float(cx) %}
+              {{ (cx - pcx) | round(1) }}
+            dy: >-
+              {% set b = trigger.payload_json.after.box %}
+              {% set cy = ((b[1] | float + b[3] | float) / 2) %}
+              {% set pcy = (this.attributes.get('cy') if this is not none and this.attributes is mapping else none) | float(cy) %}
+              {{ (cy - pcy) | round(1) }}
+            frame_time: "{{ trigger.payload_json.after.frame_time }}"
+            current_zones: "{{ trigger.payload_json.after.current_zones }}"
+            entered_zones: "{{ trigger.payload_json.after.entered_zones }}"
