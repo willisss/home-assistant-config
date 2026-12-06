@@ -1,11 +1,12 @@
 # Open items
 
-- [ ] Set up an offsite HA backup (OneDrive): settings + add-on configs only. Leave out BirdNET-Go, Scrypted, the DB and media. Run daily, keep 7 copies, use an encryption key.
-- [ ] Score Brain5 shadow against Brain4 (data since 2026-11-28). Brain5 runs as a local add-on; its source is not in this repo.
+- [x] Offsite HA backup to OneDrive: daily, 7 copies, encrypted (key in Bitwarden). Done 2026-12-06.
+- [ ] Score Brain5 shadow against Brain4 (data since 2026-11-28). Source is in `brain5/`; `sensor.brain5_vs_brain4` tracks agreement from 2026-12-06.
 - [ ] From 2026-12-13: re-tune the solar correction after the Solcast site fix of 2026-12-06 (DC 6.615, AC 6.6, north, eff 0.85, installed 2019-08-21). Compare actual against the new forecast, then set Brain5 solar_scale (now 0.75) and Brain4 brain4_solar_haircut_pct (now 35) together.
-- [ ] Brain5 cutover: see brain5/docs/CUTOVER.md (phase 0 is next). Brain4 cleanup: docs/brain_v4/RETIREMENT_PLAN.md (wave 1).
+- [ ] 2026-12-08: Brain5 cutover phase 0 exit check (`binary_sensor.brain5_plan_usable` on >95% over 48 h), then Rich decides phase 1. See brain5/docs/CUTOVER.md. Brain4 retirement wave 1 done; wave 2 after phase 2.
 - [ ] Brain4: about 6% of decisions are rejected as `current_price_interval_invalid` (price-gap).
 - [ ] Frigate: backyard ffmpeg crash loop around 03:21; hwaccel surface errors on other cameras.
 - [ ] Zigbee adapter TCP reset seen 2026-12-04 21:27. Watch for a repeat.
 - [ ] Check the deck / Cornford gate light logbook for automation-caused holds (AB#525 fix, 2026-12-05).
+- [ ] 2026-12-07: TV soundbar (local API, packages/tv_soundbar_local.yaml): check overnight history for missed polls (`sensor.tv_soundbar_volume` blipped unavailable once at switch-off) and false on/off flips. Off→on test passed 2026-12-06.
 - [x] Scratch scripts with credentials (`scripts/{aud,aud2,day,dz,rh}.py`) deleted 2026-12-06.
