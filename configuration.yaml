@@ -400,6 +400,8 @@ http:
 
 shell_command:
   protect_fetch_bootstrap: /config/scripts/protect_fetch_bootstrap.sh
+  # Nightly git snapshot + push of /config (see AGENTS.md)
+  git_snapshot: /config/scripts/git_snapshot.sh
   # Brain4 nightly CSV export (P4). Reads /config/secrets.yaml directly
   # so no credentials are passed on the command line (would leak into
   # HA logs). See docs/brain4-ha-implementation-spec.md Â§5.

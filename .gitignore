@@ -90,3 +90,6 @@ scripts/aud2.py
 scripts/day.py
 scripts/dz.py
 scripts/rh.py
+
+# Claude Code local settings
+.claude/settings.local.json

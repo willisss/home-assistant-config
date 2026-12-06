@@ -3845,3 +3845,27 @@
     target:
       entity_id: switch.kitchen_benchlight
   mode: single
+- id: '1796539856624'
+  alias: Nightly /config git snapshot
+  description: Commits any drift in /config (including UI-made changes) and pushes
+    to GitHub willisss/home-assistant-config. Raises a persistent notification if
+    the push fails. See /config/AGENTS.md.
+  triggers:
+  - trigger: time
+    at: 03:30:00
+  actions:
+  - action: shell_command.git_snapshot
+    response_variable: snap
+    continue_on_error: true
+  - if:
+    - condition: template
+      value_template: '{{ snap is not defined or snap.returncode != 0 }}'
+    then:
+    - action: persistent_notification.create
+      data:
+        title: Git snapshot failed
+        notification_id: git_snapshot_failed
+        message: 'Nightly /config git snapshot failed (rc {{ snap.returncode if snap
+          is defined else ''n/a'' }}): {{ (snap.stderr if snap is defined else '''')[:500]
+          }}'
+  mode: single
