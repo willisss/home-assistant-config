@@ -16,7 +16,7 @@ more; the change process is in `/config/AGENTS.md`. References below to
 ## 0. What this system is
 
 A Home Assistant battery-arbitrage controller ("Brain4") for a FoxESS 40.32 kWh
-battery + ~13 kW solar + Tesla, on Amber Electric wholesale pricing (Brisbane).
+battery + 6.6 kWp solar (21 × 315 W LONGi, two strings on PV1/PV2, north-facing) + Tesla, on Amber Electric wholesale pricing (Brisbane).
 Brain4 decides the inverter work mode (`select.fox_work_mode`) every cycle. A
 separate guard decides EV charging.
 
