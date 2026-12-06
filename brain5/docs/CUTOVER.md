@@ -63,9 +63,8 @@ This takes effect on the next apply cycle, with no restart.
 
 ## Open items before Phase 1
 - AB#520: prove below-reserve recovery on a real overnight drain to ≤10% SoC.
-- PV2 string: its peak fell from about 4.4 kW to 2.7 kW in Feb 2026 and has
-  stayed there in summer. Check it physically (shading, a panel or connector
-  fault). If it's fixed, raise `solar_scale` again.
+- PV strings: there is no fault. PV1 and PV2 swapped labels in Jan 2026, and the
+  combined best-hour output is unchanged (about 4.9 kW in Dec 2025 and Dec 2026).
 - Solcast site: 6 kW AC, azimuth 0, tilt 10. Actual output is about 75% of P50
   at midday, and only 40–55% at 06:00–07:00 and 16:00. This suggests the real
   orientation or shading differs from the site settings. `solar_scale` is a
