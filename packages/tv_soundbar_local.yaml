@@ -1,0 +1,74 @@
+# TV soundbar (Samsung HW-Q90R) over its local multiroom API, port 56001.
+# Replaces the SmartThings cloud entity media_player.tv_soundbar.
+# The API is unauthenticated plain HTTP on the LAN and replies with XML
+# (sent as text/html); a command_line curl poll extracts the values.
+# IP: 192.168.1.148 (MAC 00:7c:2d:e8:e1:92). Give it a fixed DHCP lease in UniFi.
+
+tv_soundbar_local:
+  command_line:
+    # One poll per 10 s. curl opens a fresh connection per request: the
+    # soundbar's tiny HTTP server mixes up replies on reused keep-alive
+    # connections, which broke the rest: integration (2026-12-06).
+    - sensor:
+        name: "TV Soundbar Raw"
+        unique_id: tv_soundbar_raw
+        scan_interval: 10
+        command_timeout: 12
+        command: >-
+          u='http://192.168.1.148:56001/UIC?cmd=%3Cname%3E';
+          p=$(curl -s -m 3 "${u}GetPowerStatus%3C/name%3E" | sed -n 's/.*<powerStatus>\([0-9]*\)<.*/\1/p');
+          f=$(curl -s -m 3 "${u}GetFunc%3C/name%3E" | sed -n 's/.*<function>\([^<]*\)<.*/\1/p');
+          v=$(curl -s -m 3 "${u}GetVolume%3C/name%3E" | sed -n 's/.*<volume>\([0-9]*\)<.*/\1/p');
+          printf '{"power":"%s","source":"%s","volume":"%s"}' "$p" "$f" "$v"
+        value_template: "{{ 'on' if value_json.power == '1' else ('off' if value_json.power == '0' else 'unreachable') }}"
+        json_attributes:
+          - power
+          - source
+          - volume
+
+  rest_command:
+    # volume: 0-100 (the Q90R's own scale). Does not wake the soundbar.
+    tv_soundbar_set_volume:
+      url: "http://192.168.1.148:56001/UIC?cmd=%3Cname%3ESetVolume%3C/name%3E%3Cp%20type=%22dec%22%20name=%22volume%22%20val=%22{{ volume | int(0) }}%22/%3E"
+      method: get
+      timeout: 4
+
+  template:
+    - binary_sensor:
+        # Debounced power: one missed poll can't flip it off and back on
+        # (which would re-run the "soundbar turns on" automation).
+        - name: "TV Soundbar On"
+          unique_id: tv_soundbar_on
+          icon: mdi:soundbar
+          delay_off: "00:00:30"
+          state: "{{ is_state('sensor.tv_soundbar_raw', 'on') }}"
+    - sensor:
+        - name: "TV Soundbar Source"
+          unique_id: tv_soundbar_source_local
+          icon: mdi:video-input-hdmi
+          availability: "{{ state_attr('sensor.tv_soundbar_raw', 'source') not in [none, ''] }}"
+          state: "{{ state_attr('sensor.tv_soundbar_raw', 'source') }}"
+        - name: "TV Soundbar Volume"
+          unique_id: tv_soundbar_volume_local
+          icon: mdi:volume-high
+          state_class: measurement
+          availability: "{{ state_attr('sensor.tv_soundbar_raw', 'volume') | is_number }}"
+          state: "{{ state_attr('sensor.tv_soundbar_raw', 'volume') | int }}"
+        - name: "TV Soundbar Volume Level"
+          unique_id: tv_soundbar_volume_level
+          availability: "{{ states('sensor.tv_soundbar_volume') | is_number }}"
+          state: "{{ (states('sensor.tv_soundbar_volume') | int / 100) | round(2) }}"
+
+  media_player:
+    - platform: universal
+      name: "TV Soundbar Local"
+      unique_id: tv_soundbar_local
+      state_template: "{{ 'on' if is_state('binary_sensor.tv_soundbar_on', 'on') else 'off' }}"
+      attributes:
+        source: sensor.tv_soundbar_source
+        volume_level: sensor.tv_soundbar_volume_level
+      commands:
+        volume_set:
+          action: rest_command.tv_soundbar_set_volume
+          data:
+            volume: "{{ (volume_level * 100) | round(0) | int }}"

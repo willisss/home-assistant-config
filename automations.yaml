@@ -427,10 +427,10 @@
 - id: '1752398293845'
   alias: TV Room - Soundbar Turns On
   description: Set soundbar volume and TV room side-light scene based on HDMI source
-    when the soundbar turns on. Uses stable entity targets.
+    when the soundbar turns on. Local API (packages/tv_soundbar_local.yaml), no SmartThings.
   triggers:
   - platform: state
-    entity_id: media_player.tv_soundbar
+    entity_id: binary_sensor.tv_soundbar_on
     from: 'off'
     to: 'on'
   conditions: []
@@ -440,9 +440,12 @@
       minutes: 0
       seconds: 3
       milliseconds: 0
+  - action: homeassistant.update_entity
+    target:
+      entity_id: sensor.tv_soundbar_source
   - if:
     - condition: state
-      entity_id: media_player.tv_soundbar
+      entity_id: media_player.tv_soundbar_local
       attribute: source
       state: hdmi1
     then:
@@ -452,7 +455,7 @@
         data:
           volume_level: 0.1
         target:
-          entity_id: media_player.tv_soundbar
+          entity_id: media_player.tv_soundbar_local
       - action: light.turn_on
         metadata: {}
         data:
@@ -486,7 +489,7 @@
           - light.0x001788010c633c49
   - if:
     - condition: state
-      entity_id: media_player.tv_soundbar
+      entity_id: media_player.tv_soundbar_local
       attribute: source
       state: hdmi2
     then:
@@ -496,7 +499,7 @@
         data:
           volume_level: 0.15
         target:
-          entity_id: media_player.tv_soundbar
+          entity_id: media_player.tv_soundbar_local
       - action: light.turn_on
         metadata: {}
         data:
@@ -539,7 +542,7 @@
       before: sunrise
       after: sunset
     - condition: template
-      value_template: '{{ state_attr(''media_player.tv_soundbar'', ''source'') not
+      value_template: '{{ state_attr(''media_player.tv_soundbar_local'', ''source'') not
         in [''hdmi1'', ''hdmi2''] }}'
     then:
     - action: light.turn_on
@@ -552,34 +555,6 @@
         brightness_pct: 52
         color_temp_kelvin: 3280
   mode: restart
-- id: '1760510000200'
-  alias: SmartThings - alert when soundbar integration is unavailable
-  description: Send a tagged mobile alert if the SmartThings soundbar entity stays
-    unavailable or unknown for several minutes, so integration trouble is surfaced
-    early instead of being discovered during a media automation.
-  triggers:
-  - platform: state
-    entity_id: media_player.tv_soundbar
-    to: unavailable
-    for:
-      minutes: 5
-  - platform: state
-    entity_id: media_player.tv_soundbar
-    to: unknown
-    for:
-      minutes: 5
-  conditions: []
-  actions:
-  - action: notify.mobile_app_iphone17pro
-    data:
-      title: SmartThings integration warning
-      message: TV soundbar has been {{ states('media_player.tv_soundbar') }} for at
-        least 5 minutes. SmartThings media automations may be degraded.
-      data:
-        tag: smartthings_soundbar_health
-        group: smartthings_health
-        interruption-level: active
-  mode: single
 - id: '1752827238792'
   alias: Daily Routine - Sunset
   description: Run the sunset routine by restoring the evening blinds scene and easing

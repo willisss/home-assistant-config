@@ -19,7 +19,7 @@
             },
             {
               "type": "entity",
-              "entity": "media_player.tv_soundbar",
+              "entity": "media_player.tv_soundbar_local",
               "name": "Soundbar"
             },
             {
@@ -66,7 +66,7 @@
                   "cards": [
                     {
                       "type": "tile",
-                      "entity": "media_player.tv_soundbar",
+                      "entity": "media_player.tv_soundbar_local",
                       "name": "Soundbar",
                       "features": [
                         {
@@ -225,7 +225,7 @@
                       "name": "Apple TV"
                     },
                     {
-                      "entity": "media_player.tv_soundbar",
+                      "entity": "media_player.tv_soundbar_local",
                       "name": "Soundbar"
                     },
                     {
@@ -334,7 +334,7 @@
                   "hours_to_show": 12,
                   "entities": [
                     "media_player.apple_tv_tvroom",
-                    "media_player.tv_soundbar",
+                    "media_player.tv_soundbar_local",
                     "media_player.playstation_5",
                     "light.0x001788010c6bd62f",
                     "light.0x001788010c633c49",
