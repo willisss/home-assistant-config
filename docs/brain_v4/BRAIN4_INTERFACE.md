@@ -87,16 +87,16 @@ filename.
 | `brain4_economics.yaml` | Stored-energy cost basis, profitable sell bar, replacement risk, ranked windows and solar-spill economics; templates plus periodic cost-basis maintenance | corrected/raw Fox counters, SoC anchor, Amber prices/forecasts, economic helpers | cost-basis, break-even, replacement, ranked-window, dynamic-floor and spill sensors; mutable accounting helpers | Live decision input. Invalid anchors clear `brain4_cost_basis_valid`; selling then fails closed |
 | `brain4_apply.yaml` | Converts desired mode into a safe physical command; state-driven with periodic/startup guards | desired/current mode, armed/shadow/Hold gates, data freshness, Fox charge/discharge/grid measurements, charge/discharge and grid-cap helpers | Fox charge/discharge setpoints, work mode, audit helpers/counters, events and notifications | Sole inverter-mode writer. Refuses unsafe Force Charge; stale data may perform one return to `Self Use`; Hold never writes |
 | `brain4_load_shadow.yaml` + `brain4_load_profile.py` | Recorder-derived EV-subtracted overnight house-load profile | Recorder load/EV statistics, night window and sun timing | shadow overnight load/requirement/gap sensors | **Promoted live input:** when `ev_subtracted == true`, `brain4_overnight_required_kwh` uses the load sensor; unavailable/invalid data falls back to the prior proven formula. The adjacent analytical views remain observation-only. |
-| `brain4_ledger.yaml` + `brain4_ledger.py` | Tranche/parcel stored-energy ledger | battery energy, charge/discharge totals, prices, work mode and economic assumptions | ledger summary/age sensors and JSON state/summary files | Shadow only. Missing/stale summary fails unavailable; corrupt state is preserved for diagnosis |
+| `brain4_ledger.yaml` + `brain4_ledger.py` | Tranche/parcel stored-energy ledger | battery energy, charge/discharge totals, prices, work mode and economic assumptions | ledger summary/age sensors and JSON state/summary files | **Retired 2026-12-06 (wave 1)**: removed, see `RETIREMENT_PLAN.md`. |
 | `brain4_statistical_shadows.yaml` + load/price engines | Historical load distribution and price likelihood | Recorder history, upcoming night window, current sell economics | load P10/P50/P90, cheap-buy/profitable-sell probabilities and combined status | Observation only; insufficient history reports building/degraded |
 | `brain4_solar_sufficiency_shadow.yaml` + solar/archive engines | Calibrated remaining-solar sufficiency and midday insurance requirement | Solcast file, Recorder load/solar history, battery state, ranked price window | solar-sufficiency and midday-insurance sensors; solar archive evidence | Analytical source. It reaches live control only through the separately armed insurance canary |
 | `brain4_insurance_decision_shadow.yaml` + engine | Persistent/hysteretic, exact-ranked insurance charge plan | solar-insurance source, exact ranked-buy state, battery energy/SoC and independent canary caps | `sensor.brain4_insurance_decision_shadow`, `binary_sensor.brain4_insurance_canary_charge_request` | Guarded live input, not an actuator. Any invalid freshness, rank, cap or latch condition fails closed |
 | `brain4_ranked_shadow.yaml` + ranked engine | Stateful exact buy/sell slot ranking | Amber forecast attributes, ranking helpers and persisted state | ranked shadow sensor and in-buy/in-sell binaries | Exact buy freshness feeds insurance canary; sell remains advisory. Bootstrap/corruption fails closed |
-| `brain4_shadow_scorecard.yaml` + engine | Unified maturity, calibration, divergence and work-mode audit | all analytical shadows plus Recorder history | `sensor.brain4_shadow_scorecard` | Observation only |
+| `brain4_shadow_scorecard.yaml` + engine | Unified maturity, calibration, divergence and work-mode audit | all analytical shadows plus Recorder history | `sensor.brain4_shadow_scorecard` | **Retired 2026-12-06 (wave 1)**: removed, see `RETIREMENT_PLAN.md`. |
 | `ev_charge_guard.yaml` | Fused Fleet/TeslaMate facts, target SoC, expected top-up, compatibility output and opportunistic car charge-limit sync | Fleet and TeslaMate state, TeslaMate health, range/reserve/trip/laundry policy and current charge limit | fused EV sensors, target/top-up sensors, `number.eva_charge_limit` writes and logbook evidence | Fused signals fail unknown rather than guess. Charge-limit sync never wakes the car and yields to trip mode |
 | `ev_modulation_shadow.yaml` | Promoted EV amperage law despite historical filename | EV fused SoC/plug/location, current runtime maximum, laundry state, Amber price, Fox work mode/SoC, solar surplus and EV policy helpers | `sensor.ev_shadow_target_amps` and comparison sensor | Live decision input. Disabled, invalid, unplugged, target-reached or unsafe laundry state yields 0 A |
 | `automations.yaml` ID `1778531474733` | Applies EV amperage target on relevant state changes and `/5` backstop | effective target, fused plug, TeslaMate health, requested and measured current | `number.eva_charge_current`, EV audit helpers, logbook/system log | Sole EV-current writer. Requires plugged plus TeslaMate alive; clamps to the commissioned software ceiling |
-| `ev_reserve_recovery_shadow.yaml` + engine | Persistent ranked recovery from 35% toward 50% | EV fused facts, ranked prices, policy settings and Recorder-backed state | EV recovery shadow status/plan | Observation only until its promotion gate passes |
+| `ev_reserve_recovery_shadow.yaml` + engine | Persistent ranked recovery from 35% toward 50% | EV fused facts, ranked prices, policy settings and Recorder-backed state | EV recovery shadow status/plan | **Retired 2026-12-06 (wave 1)**: removed, see `RETIREMENT_PLAN.md`. |
 | Config-flow EV voltage helpers | Active-charge voltage and Fox-to-car drop observation | retained TeslaMate voltage, TeslaMate health, actual current and Fox voltage | active voltage, voltage-drop and three warning binaries | Observation only. Idle/invalid is unknown/unavailable; no automatic derate or stop |
 | `fox_corrected_counters.yaml` | Removes measured inverter phantom bias from battery energy accounting | `sensor.fox_invbatpower`, persisted counter helpers and phantom-power setting | corrected lifetime/today counters and bias sensor | Accounting input. Zero/deadband samples are skipped; accumulators intentionally omit `initial:` |
 | `foxess_export_curtailment.yaml` | Independent negative-export-price PV curtailment | Amber feed-in price, enable/threshold/hysteresis and export-limit readback | `number.fox_export_power_limit`, status and system log | Adjacent live controller, orthogonal to work mode. Invalid price or disabled guard restores the normal limit |
@@ -288,7 +288,7 @@ curated tables above._
 
 - `device_tracker.eva_location`
 
-### `input_boolean` (11)
+### `input_boolean` (10)
 
 - `input_boolean.brain4_battery_sell_allowed`
 - `input_boolean.brain4_controller_armed`
@@ -297,20 +297,18 @@ curated tables above._
 - `input_boolean.brain4_feed_in_first_validated`
 - `input_boolean.brain4_insurance_canary_enabled`
 - `input_boolean.brain4_shadow_mode`
-- `input_boolean.ev_calendar_trip_detected`
 - `input_boolean.ev_smart_charging_enabled`
 - `input_boolean.ev_trip_mode`
 - `input_boolean.foxess_export_curtail_enabled`
 
-### `input_datetime` (5)
+### `input_datetime` (4)
 
 - `input_datetime.brain4_last_action_at`
 - `input_datetime.brain4_last_cost_basis_update`
 - `input_datetime.brain4_last_mode_change`
-- `input_datetime.ev_calendar_trip_start`
 - `input_datetime.ev_smart_last_action_at`
 
-### `input_number` (64)
+### `input_number` (63)
 
 - `input_number.arb_ev_expected_kwh_today`
 - `input_number.arbitrage_brain_solar_headroom_buffer`
@@ -364,7 +362,6 @@ curated tables above._
 - `input_number.ev_low_charge_current`
 - `input_number.ev_min_amps`
 - `input_number.ev_minimum_reserve_soc`
-- `input_number.ev_normal_target_soc`
 - `input_number.ev_peak_defer_price`
 - `input_number.ev_volts_per_amp`
 - `input_number.ev_weekly_km_safety_buffer`
@@ -400,7 +397,7 @@ curated tables above._
 
 - `select.fox_work_mode`
 
-### `sensor` (114)
+### `sensor` (109)
 
 - `sensor.amber_feed_in_forecast`
 - `sensor.amber_feed_in_price`
@@ -436,8 +433,6 @@ curated tables above._
 - `sensor.brain4_import_price`
 - `sensor.brain4_import_price_avg`
 - `sensor.brain4_insurance_decision_shadow`
-- `sensor.brain4_ledger`
-- `sensor.brain4_ledger_age`
 - `sensor.brain4_load_distribution_shadow`
 - `sensor.brain4_night_window_hours`
 - `sensor.brain4_night_window_offset_h`
@@ -469,8 +464,6 @@ curated tables above._
 - `sensor.ev_circuit_voltage_drop_shadow`
 - `sensor.ev_effective_charge_current`
 - `sensor.ev_laundry_circuit_status`
-- `sensor.ev_reserve_recovery_shadow`
-- `sensor.ev_shadow_divergence_a`
 - `sensor.ev_shadow_solar_surplus_kw`
 - `sensor.ev_shadow_target_amps`
 - `sensor.ev_smart_expected_topup_kwh`
@@ -505,7 +498,6 @@ curated tables above._
 - `sensor.fox_pv4_power`
 - `sensor.fox_rvolt`
 - `sensor.fox_solar_energy_today`
-- `sensor.garage_ceilinglight_power`
 - `sensor.grid_export_power_kw`
 - `sensor.grid_import_power_kw`
 - `sensor.house_energy_night`
@@ -525,6 +517,6 @@ curated tables above._
 
 - `switch.eva_charge`
 
-**Total exact entity IDs: 224.**
+**Total exact entity IDs: 216.**
 
 <!-- END GENERATED ENTITY REFERENCES -->

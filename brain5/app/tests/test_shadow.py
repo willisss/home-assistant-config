@@ -300,6 +300,23 @@ class Runtime(unittest.TestCase):
             self.assertEqual(s2.result['status'],'starting')
             self.assertNotIn('central',s2.result)
 
+    def test_version_matches_manifest(self):
+        import app
+        self.assertEqual(app.VERSION,json.loads((ROOT/'config.json').read_text())['version'])
+
+    def test_cycle_publishes_plan_entity(self):
+        sent=[]
+        class Client:
+            def states(self):return raw_states()
+            def history(self,start,end):return []
+            def publish_plan(self,state,attrs):sent.append((state,attrs))
+        with tempfile.TemporaryDirectory() as directory:
+            s=Shadow(directory,POLICY,Client());s.profile=dict(bootstrap(NOW),mature=True)
+            r=s.cycle(NOW)
+            self.assertEqual(sent[-1][0],r['central']['advisory_mode'])
+            self.assertEqual(sent[-1][1]['status'],'observing')
+            self.assertIn('valid_until',sent[-1][1])
+
     def test_corrupt_file_preserved(self):
         with tempfile.TemporaryDirectory() as directory:
             path=Path(directory)/'profile.json';path.write_text('not-json')
@@ -349,7 +366,13 @@ class Runtime(unittest.TestCase):
             self.assertFalse(any(x in text for x in banned),path.name)
         tree=ast.parse((ROOT/'sources.py').read_text())
         methods=[kw.value.value for n in ast.walk(tree) if isinstance(n,ast.Call) and isinstance(n.func,ast.Name) and n.func.id=='Request' for kw in n.keywords if kw.arg=='method' and isinstance(kw.value,ast.Constant)]
-        self.assertEqual(methods,['GET'])
+        # One write only: publish_plan() to the add-on's own advisory entity.
+        self.assertEqual(sorted(methods),['GET','POST'])
+        import sources
+        self.assertEqual(sources.PLAN_ENTITY,'sensor.brain5_plan')
+        posts=[n for n in ast.walk(tree) if isinstance(n,ast.Call) and isinstance(n.func,ast.Name) and n.func.id=='Request'
+               and any(kw.arg=='method' and getattr(kw.value,'value',None)=='POST' for kw in n.keywords)]
+        self.assertIn('PLAN_ENTITY',ast.unparse(posts[0].args[0]))
         manifest=json.loads((ROOT/'config.json').read_text())
         for capability in ('map','devices','privileged','docker_api','host_network','ports'):
             self.assertNotIn(capability,manifest)

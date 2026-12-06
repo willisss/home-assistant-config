@@ -1,0 +1,66 @@
+# Brain5 → Brain4 handover plumbing (see brain5/docs/CUTOVER.md).
+# Phase 0: observation only. Nothing here is read by the apply layer yet;
+# input_select.brain_controller is inert until Phase 1 wires it in.
+
+brain5_handover:
+  input_select:
+    brain_controller:
+      name: "Brain Controller"
+      icon: mdi:swap-horizontal
+      options:
+        - Brain4
+        - Brain5
+      initial: Brain4
+
+  template:
+    # Last valid Brain5 mode, held through the short price-gap windows after
+    # each 5-minute Amber boundary (Brain5 reports status=invalid then).
+    - triggers:
+        - trigger: state
+          entity_id: sensor.brain5_plan
+        - trigger: time_pattern
+          minutes: "/1"
+      sensor:
+        - name: "Brain5 Mode Held"
+          unique_id: brain5_mode_held
+          icon: mdi:solar-power-variant
+          state: >
+            {% set s = states('sensor.brain5_plan') %}
+            {% set ok = s in ['Self Use', 'Force Charge', 'Force Discharge']
+                        and is_state_attr('sensor.brain5_plan', 'status', 'observing') %}
+            {{ s if ok else (this.state if this.state not in ['unknown', 'unavailable', None] else 'none') }}
+          attributes:
+            last_valid_at: >
+              {% set s = states('sensor.brain5_plan') %}
+              {% set ok = s in ['Self Use', 'Force Charge', 'Force Discharge']
+                          and is_state_attr('sensor.brain5_plan', 'status', 'observing') %}
+              {{ now().isoformat() if ok else this.attributes.get('last_valid_at', none) }}
+            battery_kw: >
+              {% set ok = is_state_attr('sensor.brain5_plan', 'status', 'observing') %}
+              {{ state_attr('sensor.brain5_plan', 'advisory_battery_kw') if ok else this.attributes.get('battery_kw', none) }}
+            brain5_version: "{{ state_attr('sensor.brain5_plan', 'version') }}"
+
+    - binary_sensor:
+        # On when a Brain5 mode was valid within the last 3 minutes.
+        - name: "Brain5 Plan Usable"
+          unique_id: brain5_plan_usable
+          icon: mdi:check-network-outline
+          state: >
+            {% set t = as_timestamp(state_attr('sensor.brain5_mode_held', 'last_valid_at'), 0) %}
+            {{ states('sensor.brain5_mode_held') in ['Self Use', 'Force Charge', 'Force Discharge']
+               and (as_timestamp(now()) - t) < 180 }}
+
+    - sensor:
+        # Comparison only: does Brain5 agree with Brain4's own decision?
+        - name: "Brain5 vs Brain4"
+          unique_id: brain5_vs_brain4
+          icon: mdi:compare-horizontal
+          state: >
+            {% set b5 = states('sensor.brain5_mode_held') %}
+            {% set b4 = states('sensor.brain4_decision') %}
+            {% if is_state('binary_sensor.brain5_plan_usable', 'off') %}brain5_unusable
+            {% elif b5 == b4 %}agree
+            {% else %}differ{% endif %}
+          attributes:
+            brain5: "{{ states('sensor.brain5_mode_held') }}"
+            brain4: "{{ states('sensor.brain4_decision') }}"

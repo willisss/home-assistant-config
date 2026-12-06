@@ -15,7 +15,7 @@ import time
 from planner import optimise, add_ev_envelope
 from sources import RawClient, bootstrap, build_profile, make_slots, inventory, fuse_ev, EVIDENCE_NAMES
 
-VERSION='0.1.2'
+VERSION='0.1.4'
 PRICE_GAP_BLOCKERS={'current_price_interval_invalid','price_missing_now'}
 PROMOTION_BLOCKERS=[
     'observer_has_no_actuator_adapter', 'prospective_soak_not_accepted',
@@ -124,9 +124,27 @@ class Shadow:
                 result=dict(base,status='invalid',blockers=[reason],profile=self.profile)
             self.archive(now,states,result)
         atomic(self.data/'latest.json',result)
+        self.publish(result)
         with self.lock:self.result=result;self.last_heartbeat=time.time()
         logging.info('cycle status=%s blockers=%s',result['status'],result.get('blockers',[]))
         return result
+
+    def publish(self, result):
+        """Mirror the headline plan into HA as sensor.brain5_plan (advisory only)."""
+        send=getattr(self.client,'publish_plan',None)
+        if send is None:return
+        plan=result.get('central') or {}
+        observing=result.get('status')=='observing'
+        attrs=dict(friendly_name='Brain5 Plan',icon='mdi:solar-power',
+                   status=result.get('status'),version=result.get('version'),
+                   generated_at=result.get('generated_at'),
+                   valid_until=datetime.fromtimestamp(result.get('valid_until',0),timezone.utc).isoformat(),
+                   advisory_battery_kw=round(plan.get('advisory_battery_kw',0.0),3) if observing else None,
+                   conditional_benefit_aud=round(plan.get('conditional_benefit_aud',0.0),4) if observing else None,
+                   wear_cost_aud=round(plan.get('wear_cost_aud',0.0),4) if observing else None,
+                   blockers=result.get('blockers',[]),shadow_only=result.get('shadow_only',True))
+        try:send(plan.get('advisory_mode','Self Use') if observing else result.get('status','invalid'),json_safe(attrs))
+        except Exception as exc:logging.warning('publish failed: %s',type(exc).__name__)
 
     def archive(self, now, states, result):
         # Per five-minute delivery bucket keep the first cycle and, if that one

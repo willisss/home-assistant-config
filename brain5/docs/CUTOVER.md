@@ -1,7 +1,18 @@
 # Brain5 cutover design
 
-Status: **proposed, 2026-12-06. Nothing here is live.** Rich approves each phase
+Status: **Phase 0 live 2026-12-06 (shadow only).** Rich approves each later phase
 before it starts.
+
+Phase 0 as built (this differs from the original sketch below):
+- Brain5 0.1.4 *pushes* `sensor.brain5_plan` to HA every cycle (its only
+  write). Polling wasn't possible because the add-on HTTP API accepts ingress
+  only.
+- `packages/brain5_handover.yaml` adds `sensor.brain5_mode_held` (the last
+  valid mode, held through price gaps), `binary_sensor.brain5_plan_usable`
+  (valid within 180 s), `sensor.brain5_vs_brain4` (agree/differ) and
+  `input_select.brain_controller` (inert until Phase 1).
+- `advisory_actionable` stays false by design. Phase 1 gates on
+  `brain5_plan_usable` instead.
 
 ## Principle: Brain5 decides, Brain4's apply layer still writes
 

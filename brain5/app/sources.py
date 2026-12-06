@@ -76,8 +76,11 @@ class NoRedirect(HTTPRedirectHandler):
         raise ValueError('unexpected_api_redirect')
 
 
+PLAN_ENTITY='sensor.brain5_plan'
+
+
 class RawClient:
-    """No public generic request method; no write HTTP method is supported."""
+    """No public generic request method. The only write is publish_plan(), to PLAN_ENTITY."""
     def __init__(self, token):
         self._token = token
         self._opener = build_opener(NoRedirect)
@@ -93,6 +96,14 @@ class RawClient:
                       headers={'Authorization':'Bearer '+self._token},method='GET')
         with self._opener.open(req,timeout=20) as response:
             return json.load(response)
+
+    def publish_plan(self, state, attributes):
+        """The only write: this add-on's own advisory entity. No other target."""
+        body=json.dumps({'state':str(state)[:255],'attributes':attributes},allow_nan=False).encode()
+        req=Request('http://supervisor/core/api/states/'+PLAN_ENTITY,data=body,
+                    headers={'Authorization':'Bearer '+self._token,'Content-Type':'application/json'},method='POST')
+        with self._opener.open(req,timeout=20) as response:
+            response.read()
 
     def state(self, name):
         if name not in IDS:

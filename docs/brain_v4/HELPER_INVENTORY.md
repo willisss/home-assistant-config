@@ -71,7 +71,7 @@ automation)._
 | Statistical observation sensors | `brain4_statistical_shadows.yaml` |
 | Solar sufficiency / insurance observation sensors | `brain4_solar_sufficiency_shadow.yaml` |
 | Insurance decision engine, canary helpers and request binary | `brain4_insurance_decision_shadow.yaml` |
-| Unified shadow scorecard | `brain4_shadow_scorecard.yaml` |
+| Unified shadow scorecard | **Retired 2026-12-06 (wave 1)**: removed, see `RETIREMENT_PLAN.md`. |
 
 ---
 
@@ -235,7 +235,7 @@ automation/action/service/actuator target. See
 
 | Entity | Produced by | Consumers | Purpose |
 |---|---|---|---|
-| `sensor.brain4_shadow_scorecard` | `brain4_shadow_scorecard.py` via `brain4_shadow_scorecard.yaml` | none | Combined load/price/solar/insurance-decision/EV/ledger health, calibration depth/quality, EV divergence and work-mode audit |
+| `sensor.brain4_shadow_scorecard` | `brain4_shadow_scorecard.py` via `brain4_shadow_scorecard.yaml` | none | **Retired 2026-12-06 (wave 1)**: removed, see `RETIREMENT_PLAN.md`. |
 
 The package defines no helper, automation, action, service or target. The engine
 is Recorder SELECT-only and has no HA token. See

@@ -136,14 +136,14 @@ no control consumer and is inventoried in `BRAIN4_INTERFACE.md`.
 | `brain4_economics.yaml` | Cost basis, ranked buy/sell windows, profitability + replacement-risk sensors |
 | `brain4_apply.yaml` | `Brain4 Effective Desired Mode` + the automation that writes `select.fox_work_mode` |
 | `brain4_load_shadow.yaml` | Recorder-derived, EV-subtracted overnight house-load profile and parallel requirement/gap model |
-| `brain4_ledger.yaml` | **Brain4.1 tranche cost-basis — SHADOW only**, computes in parallel, feeds no decision |
+| `brain4_ledger.yaml` | **Retired 2026-12-06 (wave 1)**: removed, see `RETIREMENT_PLAN.md`. |
 | `brain4_statistical_shadows.yaml` | **Load distribution + price likelihood — SHADOW only**, SELECT-only analytics, read by isolated analytical shadows/scorecard but no live decision |
 | `brain4_solar_sufficiency_shadow.yaml` | **Solar shortfall risk source**, analytical/SELECT-only; recommendation can reach live control only through the guarded canary |
 | `brain4_insurance_decision_shadow.yaml` | **Persistent/hysteretic insurance decision + guarded live canary input**, exact-ranked, <=3c and <=55% independent caps, no automation/action |
 | `brain4_ranked_shadow.yaml` | **Exact stateful ranked replacement**; buy freshness binary feeds the guarded insurance canary, sell remains advisory-only |
-| `brain4_shadow_scorecard.yaml` | **Unified eight-component shadow health/calibration/control audit — SHADOW observability only**, feeds no decision |
+| `brain4_shadow_scorecard.yaml` | **Retired 2026-12-06 (wave 1)**: removed, see `RETIREMENT_PLAN.md`. |
 | `ev_modulation_shadow.yaml` | **Promoted live EV amperage law** despite the historical filename; publishes the target consumed by the sole EV-current writer |
-| `ev_reserve_recovery_shadow.yaml` | **Persistent 35% -> 50% EV recovery policy — SHADOW only**, observed by the scorecard, feeds no live decision |
+| `ev_reserve_recovery_shadow.yaml` | **Retired 2026-12-06 (wave 1)**: removed, see `RETIREMENT_PLAN.md`. |
 | `ev_charge_guard.yaml` | Gates Tesla charge current and owns the canonical unlatched expected top-up sensor (see §6) |
 | `foxess_export_curtailment.yaml` | Curtails PV on negative export price (see §6) |
 | `fox_corrected_counters.yaml` | Bias-corrected battery counters (see §7) |
@@ -1065,7 +1065,7 @@ consumer.
 | Entity | Package | Role |
 |---|---|---|
 | `sensor.brain4_replacement_v4_shadow` | `brain4_replacement_v4_shadow.yaml` | **Jinja port — this is what would go live** |
-| `sensor.brain4_replacement_shadow` (+ `_age`) | `brain4_replacement_shadow.yaml` | Python reference surface, `command_line` |
+| `sensor.brain4_replacement_shadow` (+ `_age`) | `brain4_replacement_shadow.yaml` | **Retired 2026-12-06 (wave 1)**: removed, see `RETIREMENT_PLAN.md`. |
 
 Reference engine `/config/scripts/brain4_replacement_engine.py` (pure, no IO),
 139 engine/surface tests, **mutation-verified** — breaking weighting, union/overlap,

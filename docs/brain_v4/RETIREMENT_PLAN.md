@@ -1,6 +1,6 @@
 # Brain4 retirement plan: removing unused entities
 
-Status: **plan only, 2026-12-06. Nothing has been removed.**
+Status: **wave 1 done 2026-12-06** (revised: 6 packages removed, 2 kept, see below). Wave 2 pending.
 
 ## How "unused" was decided
 
@@ -22,7 +22,25 @@ its name), `brain4_economics`, `brain4_load_shadow`, `brain4_sell_floor_shadow`,
 `foxess_export_curtailment`. These are inverter health and metering, not
 decisions.
 
-## Wave 1: dead shadows (safe now, before the Brain5 cutover)
+## Wave 1: done 2026-12-06
+
+Removed: `brain4_ledger`, `brain4_replacement_shadow`,
+`brain4_replacement_v4_shadow`, `brain4_self_fund_shadow`,
+`ev_reserve_recovery_shadow` and `brain4_shadow_scorecard`, with their engines,
+the ledger JSON files, two ledger tiles on the Brain State & Performance
+dashboard, and 10 registry leftovers. One restart. Brain4 stayed armed and in
+Self Use, and the audit passes.
+
+**Kept after the re-check:** `brain4_solar_sufficiency_shadow` and
+`brain4_statistical_shadows`. `scripts/brain4_insurance_decision_shadow.py`
+reads the solar-sufficiency sensor, and that in turn reads the
+load-distribution shadow. Both are therefore on the live path through Python,
+which the YAML-only trace missed. They are reassessed in wave 2.
+
+Known leftover: `scripts/brain4_scope_audit.py` (an ad-hoc audit) still lists
+the replacement sensors in its expectations. Update it if it's used again.
+
+### Original wave-1 list (for reference)
 
 | Package | What goes with it |
 |---|---|

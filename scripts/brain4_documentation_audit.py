@@ -31,16 +31,13 @@ ACTIVE_PACKAGES = (
     "brain4_apply.yaml",
     "brain4_economics.yaml",
     "brain4_insurance_decision_shadow.yaml",
-    "brain4_ledger.yaml",
     "brain4_load_shadow.yaml",
     "brain4_ranked_shadow.yaml",
     "brain4_shadow.yaml",
-    "brain4_shadow_scorecard.yaml",
     "brain4_solar_sufficiency_shadow.yaml",
     "brain4_statistical_shadows.yaml",
     "ev_charge_guard.yaml",
     "ev_modulation_shadow.yaml",
-    "ev_reserve_recovery_shadow.yaml",
     "fox_corrected_counters.yaml",
     "foxess_export_curtailment.yaml",
 )
@@ -48,15 +45,12 @@ ACTIVE_PACKAGES = (
 ACTIVE_ENGINES = (
     "brain4_export_csv.py",
     "brain4_insurance_decision_shadow.py",
-    "brain4_ledger.py",
     "brain4_load_distribution.py",
     "brain4_load_profile.py",
     "brain4_price_likelihood.py",
     "brain4_ranked_engine.py",
-    "brain4_shadow_scorecard.py",
     "brain4_solar_forecast_archive.py",
     "brain4_solar_sufficiency_shadow.py",
-    "ev_reserve_recovery_shadow.py",
 )
 
 EV_AUTOMATION_IDS = {
