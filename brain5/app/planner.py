@@ -125,6 +125,8 @@ def optimise(slots, initial, floor, ceiling, p):
     costs = {start_index: (0.,0.)}
     parents = []
     eta = math.sqrt(p['round_trip_efficiency'])
+    # Battery wear: AUD per kWh of stored-energy movement (charge or discharge).
+    wear = float(p.get('wear_cost_per_kwh', 0.0))
     for s in slots:
         next_costs, back = {}, {}
         for i, (cost, throughput) in costs.items():
@@ -136,7 +138,7 @@ def optimise(slots, initial, floor, ceiling, p):
                 f = flow(s, delta, p)
                 if f is None:
                     continue
-                score = (cost+f['cost'], throughput+abs(delta))
+                score = (cost+f['cost']+wear*abs(delta), throughput+abs(delta))
                 old = next_costs.get(j)
                 if old is None or score[0] < old[0]-1e-10 or (
                         abs(score[0]-old[0]) <= 1e-10 and score[1] < old[1]):
@@ -157,7 +159,13 @@ def optimise(slots, initial, floor, ceiling, p):
     result.reverse()
     bc = sum(x['cost'] for x in reference)
     oc = sum(x['cost'] for x in result)
-    if oc > bc+1e-7:
+    def moved(sched, start):
+        total, prev = 0.0, start
+        for x in sched:
+            total += abs(x['energy_kwh']-prev); prev = x['energy_kwh']
+        return total
+    bw, ow = wear*moved(reference, initial), wear*moved(result, initial)
+    if oc+ow > bc+bw+1e-7:
         raise ValueError('optimiser_worse_than_included_baseline')
     first = result[0]
     # Charging from surplus PV alone is ordinary Self Use. Force Charge means
@@ -168,7 +176,7 @@ def optimise(slots, initial, floor, ceiling, p):
     below = initial < floor - 1e-9
     recovered = next((x['end'] for x in result if x['energy_kwh'] >= floor - 1e-9), None)
     return dict(baseline_cost_aud=bc,optimised_cost_aud=oc,
-                conditional_benefit_aud=bc-oc,initial_kwh=initial,
+                conditional_benefit_aud=bc-oc,wear_cost_aud=ow,initial_kwh=initial,
                 start_below_reserve=below,
                 reserve_recovered_ts=(recovered if below else None),
                 terminal_kwh=terminal,floor_kwh=floor,ceiling_kwh=ceiling,

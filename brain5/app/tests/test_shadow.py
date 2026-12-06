@@ -80,8 +80,18 @@ class Physics(unittest.TestCase):
             plan=optimise(slots,3,.5,5,p)
             self.assert_physical(plan,slots,p)
 
-    def test_brute_force_optimal_cost(self):
+    def test_wear_cost_trims_marginal_cycling(self):
+        # A 1c spread is worth cycling with no wear cost, but not at 2c/kWh.
         p=dict(POLICY,capacity_kwh=2,round_trip_efficiency=1,energy_step_kwh=.5)
+        slots=[Slot(0,1800,.10,.09,0,0),Slot(1800,3600,.12,.11,0,0)]
+        free=optimise(slots,1,0,2,dict(p,wear_cost_per_kwh=0))
+        worn=optimise(slots,1,0,2,dict(p,wear_cost_per_kwh=.02))
+        moved=lambda plan:sum(abs(x['battery_ac_kwh']) for x in plan['schedule'])
+        self.assertLess(moved(worn),moved(free))
+        self.assertGreaterEqual(worn['wear_cost_aud'],0)
+
+    def test_brute_force_optimal_cost(self):
+        p=dict(POLICY,capacity_kwh=2,round_trip_efficiency=1,energy_step_kwh=.5,wear_cost_per_kwh=0)
         slots=[Slot(0,1800,-.1,.05,0,1),Slot(1800,3600,.5,.4,0,1),Slot(3600,5400,.2,.1,0,0)]
         plan=optimise(slots,1,0,2,p)
         target=plan['terminal_kwh'];best=math.inf
