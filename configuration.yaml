@@ -386,17 +386,9 @@ climate:
     humidity_sensor: sensor.humidity_bedroom_master
     power_sensor: binary_sensor.appliance_is_active_sensor_ac_bedroom_master
 
-# ------------------------------------------------------------
-# HTTP / SSL (unchanged)
-# ------------------------------------------------------------
-http:
-  ssl_certificate: /ssl/fullchain.pem
-  ssl_key: /ssl/privkey.pem
-  use_x_forwarded_for: true
-  trusted_proxies:
-    - 172.30.33.0/24
-    - 127.0.0.1
-    - ::1
+# HTTP / SSL: managed in the UI (Settings → System → Network) since the
+# 2026.9 migration; stored in .storage/http. The YAML block was removed
+# 2026-12-06 ahead of the 2027.2 deprecation.
 
 shell_command:
   protect_fetch_bootstrap: /config/scripts/protect_fetch_bootstrap.sh
