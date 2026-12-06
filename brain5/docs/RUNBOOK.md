@@ -1,0 +1,178 @@
+# Brain v5 independent shadow operations
+
+Source: `apps/brain5_shadow/`. Version: 0.1.0.
+Design and frozen raw-input contract: [DESIGN.md](DESIGN.md).
+Delivery: [Story 459](https://dev.azure.com/willisss/Home%20Assistant/_workitems/edit/459).
+
+## Installation contract
+
+Install as a local Home Assistant managed app from `/addons/brain5_shadow`;
+Supervisor slug `local_brain5_shadow`. The source directory must be absent on
+first installation. Verify source hashes against the tested candidate before
+Supervisor builds it. No files are copied over the incumbent `/config` control
+tree, and no Core reload/restart is needed.
+
+The app uses the official Python 3.13 slim container base and the standard
+library only. Its manifest exposes no host port, config share, device, Docker
+socket or Supervisor-management capability. It needs Core API proxy permission;
+the application only implements whitelisted GET requests. No permanent token is
+entered into options; Supervisor injects and manages its app token.
+
+Read relevant live control hashes and compare them again after installation.
+Pre-existing apply-file drift between the repository and live is not repaired by
+this release. The release candidate is an explicitly authorised isolated
+experiment; its engineering PR remains separate from any production cutover.
+Never merge unrelated pending workspace changes just to publish this app.
+
+Reload the local app store, install `local_brain5_shadow`, start it, and inspect
+its Supervisor state/logs plus `/api/status` on its ingress server. Supervisor
+may build for several minutes; do not restart Core. Verify a full fresh cycle
+and restart only the new app to prove restart recovery. The native Test Cases
+in [TEST_PLAN.md](TEST_PLAN.md) record the observations.
+
+## Operator view
+
+Open **Settings → Apps → Brain v5 Independent Shadow → Open Web UI**.
+Ingress supplies Home Assistant authentication. There is no separate password
+and no externally exposed port. The page shows central/stress plans, source and
+profile quality, forecast conditional benefit, advisory next action and blockers.
+
+`observing` means a valid current model with a mature load profile. `warming`
+uses a labelled bootstrap load estimate. `invalid` identifies unusable inputs.
+`disabled` is the explicit option stop; `expired` prevents an old status from
+appearing fresh if the worker stalls. None of these states grants actuation.
+
+The positive/negative battery power in the table is proposed AC charging/
+discharging. The advisory mode says `Force Charge` only when the plan imports
+from the grid while charging; solar-only charging is `Self Use`. Dollars are
+forecast conditional comparisons, not measured bills.
+The stress scenario is not a calibrated probability or a worst-case guarantee.
+Model/hardware/EV coupling assumptions remain visible promotion blockers.
+
+## Settings, data and isolation
+
+- App options: `enabled` and `interval_seconds` (30–300, default 60).
+  Set enabled false and restart only this app to apply an option immediately.
+  Stop the app for a complete collector stop. Both operations leave live
+  controllers and physical settings alone.
+- Planning policy: owned `policy.json`, including 10% reserve, equipment-bounded
+  100% ceiling, conservative power limits and the frozen EV policy snapshot.
+  Policy changes require tracked source review/rebuild and a new digest.
+- Private persistent `/data`: atomic `latest.json`, `profile.json`, Supervisor
+  `options.json` and daily `inputs-YYYY-MM-DD.jsonl` archives. Snapshot entries
+  include as-observed raw input curves, the generated plans, source/policy
+  digest and profile used. They exclude tokens and location coordinates.
+- Input archives retain 14 days, capped at 80 MB/day (`archive_max_mb_per_day`).
+  A valid snapshot is about 110 kB, so a full day of valid five-minute
+  snapshots is about 32 MB; the earlier 30 MB cap would have dropped evening
+  evidence. Each five-minute bucket holds its first cycle and, if that was
+  invalid, its first valid plan. Runtime data is not Git source. Preserve
+  wanted evidence before uninstalling the app.
+- A short `current_price_interval_invalid` after each five-minute boundary is
+  normal: Amber has not yet published the new interval's price. The worker
+  retries every 15 seconds until it has.
+- The Supervisor watchdog checks worker heartbeat independently of model-input
+  health. Invalid Amber/Solcast data does not cause repeated app restarts.
+- Neither the app source nor its data references predecessor controller files,
+  helpers or databases. Stop/remove this app without touching those surfaces.
+
+## Rollback and removal
+
+For a candidate failure, stop only `local_brain5_shadow`. If wanted, uninstall
+that app through Supervisor after preserving its evidence. This discards only
+its own private app data under the normal app-uninstall flow. Remove its local
+source directory only after confirming the app is stopped/uninstalled and the
+directory still matches this release. Retain Git and the historical session log.
+
+No physical state was handed over, so rollback requires no inverter/EV command,
+helper restoration, Core restart or old-controller redeployment. Do not remove
+or disable Brain4, the current EV guard or shared raw integrations as rollback.
+
+Future cleanup is governed by DESIGN.md's cutover sequence: prospective soak,
+commissioned limits and calibrated model, compatible independent EV interfaces,
+one physical writer, controlled handover, zero-consumer audit and scoped removal.
+
+## Installed release — 13 November 2026
+
+Version 0.1.0 is installed, protected, started, boot-auto and watchdog-enabled.
+The app's own restart and final rebuild retained its profile and produced fresh
+`observing` results. At 22:51 AEST it had 54 plan intervals over 23.65 hours,
+at least six valid days per load-profile bucket, no missing metering sources
+and an app-owned prospective archive. These are installation observations, not
+the prospective 14-day soak or proof of realised savings.
+
+- Deployed runtime source digest:
+  `112acad9042eb0327b6144bf9c44dc6de7fd954edfd64527bd5d4e969f91b4a6`.
+- Policy digest:
+  `1c2ef42f15cdf8dc3a59cd53a5c806617a80be20ab64bb262862a9a0278850c4`.
+- Official Python base pinned to digest
+  `e48f59cdba69a3cbd9ed2cf0f348d90d45a8d350d98134cf1070bc106ee9ed90`.
+- Repository validation: 17 tests passed, including model oracles, failure
+  injection, HTTP write rejection and independence checks.
+- The four checked incumbent control-file hashes stayed unchanged. The live
+  apply file was deliberately not replaced by the differing repository copy.
+
+### Update 0.1.1 — 14 November 2026 (Task 472)
+
+The first night of 0.1.0 showed that only 65% of cycles were valid (173 of 516
+failed `price_stale`) and 90 of 108 archived snapshots were invalid. Version
+0.1.1 raises the current-price age limit from 180 s to 420 s, keeps the first
+valid plan of each five-minute bucket, retries after 15 seconds while Amber has
+not yet published the new interval, raises the archive cap to 80 MB/day and
+reports solar-only charging as `Self Use` instead of `Force Charge`.
+
+Evidence recorded before this update (archive entries with `version` 0.1.0) is
+mostly invalid snapshots. Start the 14-day soak count from 14 November 2026
+08:00 AEST, and filter on `version` when analysing the archive.
+
+- Updated through Supervisor at 07:52 AEST; only this app restarted. Profile
+  and archive were preserved.
+- In the first 16 minutes 17 of 18 cycles were valid; the one invalid cycle
+  was the expected post-boundary `current_price_interval_invalid`. All four
+  five-minute buckets hold a valid plan.
+- With 2.66 kW PV, 0.36 kW demand and no grid import the advice read `Self Use`.
+- Runtime source digest:
+  `597639b084c96760387d2f16a14cd088c4e35121c225d2fff0aaef2dd78874ac`.
+- Policy digest:
+  `3bdc93c37a38d42657963324c03fab2716e3c9c6d6649081479b5e353ac94f1d`.
+- Repository validation: 20 tests passed. The four incumbent control-file
+  hashes were unchanged before and after.
+
+Rollback: restore the five app files from commit f488159 to
+`/addons/brain5_shadow`, reload the store and rebuild only this app.
+
+### Update 0.1.2 — 23 November 2026 (below-reserve recovery)
+
+On 23 November SoC drained to 9% at 05:41 AEST and returned to 11% at 07:14.
+Every cycle in that window (and any cycle at exactly 10%, because the 1% SoC
+uncertainty margin is subtracted first) was `invalid` with
+`battery_outside_policy_envelope`: 185 of 2,345 logged cycles from 21 to 23
+November. A controller that stops planning when the battery is low cannot be
+promoted. 0.1.2 plans a recovery instead (DESIGN.md, "Below-reserve start"):
+no discharge below the floor, never back under it once regained, and the
+result reports `start_below_reserve` and `reserve_recovered_ts`.
+
+The change alters which cycles are valid during the soak. Filter the archive on
+`version` and score 0.1.2 cycles separately from 0.1.1.
+
+- Repository validation: 24 tests pass (4 new: below-reserve recovery with 30
+  randomised starts, brute-force oracle from an empty battery, unchanged state
+  grid at/above reserve, and live-shaped `inventory()` at 10%, 9% and 0.5%).
+  The 4 new tests fail against 0.1.1.
+- Live read-only dry run (23 Nov, bootstrap profile, SoC overridden): 9% and
+  10% produce valid plans with no below-floor discharge, recovering to the
+  floor by about 08:05–08:15 from morning PV.
+
+Rollback: restore `planner.py`, `sources.py`, `app.py` and `config.json` from
+the 0.1.1 commit (5b4c3be on `work-item/459-brain5-shadow-review`) to
+`/addons/brain5_shadow`, reload the store and rebuild only this app.
+
+### Access notes from the 0.1.0 installation
+
+Local status and HTML endpoints returned HTTP 200. Direct connector proxy access
+returned the expected 403 because its network origin is not Supervisor ingress;
+the restriction was not relaxed. This Mac's Chrome could not reach the HA
+hostname, and a separate automated ingress-session probe lacked a required user
+ID. End-to-end browser ingress/visual QA is therefore still pending from a
+normal signed-in HA session. This does not prevent the independent worker from
+collecting evidence. The native installation Test Case records this limit.

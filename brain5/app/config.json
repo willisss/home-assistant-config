@@ -1,0 +1,20 @@
+{
+  "name": "Brain v5 Independent Shadow",
+  "version": "0.1.2",
+  "slug": "brain5_shadow",
+  "description": "Independent, read-only solar/battery arbitrage planner and evidence recorder",
+  "arch": ["amd64", "aarch64"],
+  "startup": "application",
+  "boot": "auto",
+  "init": true,
+  "stage": "experimental",
+  "homeassistant_api": true,
+  "hassio_api": false,
+  "ingress": true,
+  "ingress_port": 8099,
+  "panel_icon": "mdi:solar-power",
+  "panel_title": "Brain v5 Shadow",
+  "watchdog": "http://[HOST]:8099/health",
+  "options": {"enabled": true, "interval_seconds": 60},
+  "schema": {"enabled": "bool", "interval_seconds": "int(30,300)"}
+}
