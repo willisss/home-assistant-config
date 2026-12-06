@@ -5,11 +5,11 @@
 Historical sections retain their dated evidence; for live posture, use the
 refresh below and then the explicitly current documents in §2.
 
-**Live copy:** `/config/docs/START_HERE.md` on the HA box.
-**Repo copy:** `docs/START_HERE.md` in `~/HomeAssistant`
-(github `willisss/home-assistant-workspace`, private). Both must be kept
-byte-identical; `config/scripts/brain4_documentation_audit.py` enforces this for
-the current Brain4 document set.
+**Where this lives (since 2026-12-06):** `/config` on the HA box is the only
+copy and is itself the git repo (`main`, pushed to private GitHub
+`willisss/home-assistant-config`). There is no separate repo or mirror tree any
+more; the change process is in `/config/AGENTS.md`. References below to
+`repo/docs/`, `config/docs/`, `sync-ha-down.sh`, the NUC or ADO are historical.
 
 ---
 
@@ -99,23 +99,11 @@ like "no errors" — it proves nothing.
 | 13 | `docs/brain_v4/step6a-pricing-only-scope-contract-re-review-20260731.md` | Predecessor scope/contract review and the findings addressed by commit `d04683f`. |
 | 14 | `docs/brain_v4/step6a-pricing-only-re-review-20260731.md` | Earlier pricing-only review and the findings addressed by commit `557f9db`. |
 | 15 | `docs/brain_v4/pending-improvements-re-review-20260731.md` | Earlier whole-path review and the full-July `BRIDGE_SHORT` counterexample. |
-| 16 | **`config/docs/session_logs/`** | chronological change record; newest file is newest work. One log per change. |
+| 16 | `docs/session_logs/` | **Archive** of per-change session logs up to 2026-12-06. Since then, git commit messages (`git log`) are the change record. |
 
-> **⚠️ Session logs live in the MIRROR tree, not the canonical one.** In the repo
-> they are at **`config/docs/session_logs/`** (229 files at the 2026-09-07
-> refresh), mirroring
-> **`/config/docs/session_logs/`** on the live box. `repo/docs/session_logs/` is
-> **not** their home — it holds a single stray file from June 2026 and should be
-> ignored. This is expected, not drift: session logs are written on the box and
-> arrive in the repo via `sync-ha-down.sh`, which only populates `config/`.
-
-**Protocol:** every change to this system needs a session log at
-`/config/docs/session_logs/YYYYMMDD_HHMMSS_aest__session_log__<scope>.md`.
-
-**Two doc trees exist and have diverged before.** `repo/docs/` is canonical and
-hand-maintained. `repo/config/docs/` is the rsync mirror of the live box.
-`scripts/sync-ha-down.sh` only pulls **down** into `config/`, so editing
-`repo/docs/` does NOT reach the box — push it up explicitly, then re-verify by md5.
+**Protocol (since 2026-12-06):** every change is a git commit on `main` whose
+message says what changed, why, how it was validated and how to roll it back.
+No separate session log. See `/config/AGENTS.md`.
 
 ---
 

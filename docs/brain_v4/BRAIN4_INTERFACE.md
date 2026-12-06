@@ -310,7 +310,7 @@ curated tables above._
 - `input_datetime.ev_calendar_trip_start`
 - `input_datetime.ev_smart_last_action_at`
 
-### `input_number` (62)
+### `input_number` (64)
 
 - `input_number.arb_ev_expected_kwh_today`
 - `input_number.arbitrage_brain_solar_headroom_buffer`
@@ -360,10 +360,12 @@ curated tables above._
 - `input_number.ev_battery_capacity_estimate`
 - `input_number.ev_cheap_charge_price`
 - `input_number.ev_energy_per_km_estimate`
+- `input_number.ev_hard_minimum_soc`
 - `input_number.ev_low_charge_current`
 - `input_number.ev_min_amps`
 - `input_number.ev_minimum_reserve_soc`
 - `input_number.ev_normal_target_soc`
+- `input_number.ev_peak_defer_price`
 - `input_number.ev_volts_per_amp`
 - `input_number.ev_weekly_km_safety_buffer`
 - `input_number.fox_corrected_charge_day_start_kwh`
@@ -398,7 +400,7 @@ curated tables above._
 
 - `select.fox_work_mode`
 
-### `sensor` (112)
+### `sensor` (114)
 
 - `sensor.amber_feed_in_forecast`
 - `sensor.amber_feed_in_price`
@@ -420,6 +422,7 @@ curated tables above._
 - `sensor.brain4_effective_desired_mode`
 - `sensor.brain4_effective_sell_break_even`
 - `sensor.brain4_expected_replacement_price`
+- `sensor.brain4_expected_replacement_price_shadow`
 - `sensor.brain4_export_price`
 - `sensor.brain4_fast_soc_kwh`
 - `sensor.brain4_fast_soc_pct`
@@ -449,6 +452,7 @@ curated tables above._
 - `sensor.brain4_replacement_risk_acceptable`
 - `sensor.brain4_required_profitable_sell_price`
 - `sensor.brain4_sell_floor_soc`
+- `sensor.brain4_sell_floor_soc_shadow`
 - `sensor.brain4_shadow_overnight_house_only_kwh`
 - `sensor.brain4_shadow_overnight_load`
 - `sensor.brain4_shadow_overnight_required_kwh`
@@ -521,6 +525,6 @@ curated tables above._
 
 - `switch.eva_charge`
 
-**Total exact entity IDs: 220.**
+**Total exact entity IDs: 224.**
 
 <!-- END GENERATED ENTITY REFERENCES -->

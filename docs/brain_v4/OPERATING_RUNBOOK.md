@@ -5,14 +5,11 @@ Canonical interface contract: `docs/brain_v4/BRAIN4_INTERFACE.md`.
 Last reviewed: 2026-07-24 17:30 AEST.
 
 ## Startup
-1. Run the Session Sync Checklist (`docs/SESSION_SYNC_CHECKLIST.md`).
-2. Stop on any failure per the checklist failure policy.
-3. Do not make Home Assistant runtime changes until the checklist passes.
-4. **Re-sync before trusting any doc**: `scripts/sync-ha-down.sh`. The live host
-   is the source of truth; docs drift.
-5. Run `python3 config/scripts/brain4_documentation_audit.py`. Stop if helper
-   coverage, exact entity references, physical writer ownership or canonical /
-   mirror parity fails.
+1. Work directly in `/config` (the git repo; see `/config/AGENTS.md`).
+   `git status` should be clean apart from your own work.
+2. Run `python3 /config/scripts/brain4_documentation_audit.py`. Stop if helper
+   coverage, exact entity references or physical writer ownership fails.
+   (The canonical/mirror parity check only applied to the retired repo layout.)
 
 ## Normal change flow
 1. Run the documentation audit above and capture a baseline for the surfaces
@@ -27,9 +24,9 @@ Last reviewed: 2026-07-24 17:30 AEST.
    packages, `automations.yaml`, scripts, scenes, dashboards, config-entry data
    and options, groups, Node-RED/AppDaemon/Pyscript and external consumers.
    Record the result in the session log.
-3. Back up the file or config entry you're changing. For YAML use
-   `sudo cp X X.bak_pre_<scope>_<date>`. For config-flow entries, use the
-   supported Home Assistant API/UI and preserve a pre-change export/backup.
+3. Make sure the file you're changing is committed (git is the backup; no
+   `.bak` copies). For config-flow entries, use the supported Home Assistant
+   API/UI and preserve a pre-change export/backup.
 4. Make the smallest safe change. Live control logic belongs in a
    version-controlled package under `/config/packages/`. Native config-flow
    helpers are allowed where they are the Home Assistant best-practice
@@ -50,9 +47,8 @@ Last reviewed: 2026-07-24 17:30 AEST.
 10. Re-run `brain4_documentation_audit.py` without `--write`. Confirm the live
     registry still has the expected 61 mutable `brain4_*` helpers unless this
     change intentionally updates that count.
-11. Keep every enforced file in `docs/` and `config/docs/` byte-identical.
-    Sync deliberately, re-run the audit, write exactly one remote session log,
-    then commit.
+11. Commit to `main` and push. The commit message records the change (see
+    Logging rules).
 
 ## Documentation and interface maintenance
 
@@ -64,7 +60,7 @@ the YAML merely loads.
   authority boundaries and failure direction.
 - `HELPER_INVENTORY.md` owns all mutable `brain4_*` helpers.
 - Component design docs own detailed formulas, evidence and promotion gates.
-- The session log owns what changed this time, validation evidence and rollback.
+- The git commit message owns what changed this time, validation evidence and rollback.
 
 `config/scripts/brain4_documentation_audit.py` enforces:
 
@@ -94,29 +90,18 @@ On the repository, the same command additionally checks canonical/mirror
 parity. Use `--write` only in the repository, review the diff, then deploy.
 
 ## Logging rules
-- Canonical remote log path: `/config/docs/session_logs/`
-- Filename: `YYYYMMDD_HHMMSS_aest__session_log__<scope>.md`
-- Timestamp: `ssh ha "TZ='Australia/Brisbane' date '+%Y%m%d_%H%M%S'"`
-- `/config` is root-owned → write with `sudo tee`.
-- For Brain4/EV changes include: changed functions, input/output/entity delta,
-  consumer-search result, physical-writer result, config validation, live
-  evidence, documentation-audit result and rollback path.
+- The git commit message is the change log (session logs in
+  `/config/docs/session_logs/` are a pre-2026-12-06 archive).
+- For Brain4/EV changes, the commit message includes: changed functions,
+  input/output/entity delta, consumer-search result, physical-writer result,
+  config validation, live evidence, documentation-audit result and rollback path.
 
 ## Repository hygiene
 
-- Live pre-change backups (`config/**/*.bak*` and `config/**/*.tgz`) remain on
-  the HA host and in the local live-config mirror for recovery, but are ignored
-  by Git. Do not stage them as source files.
-- Newly generated `config/brain4_logs/*.csv` files are runtime evidence and are
-  ignored. Previously committed historical CSVs are unchanged.
-- `config/brain4_ranked_state.json*` is ranked-engine persistence/lock state and
-  is ignored at repository level so a live sync cannot remove the rule.
-- `config/zigbee2mqtt/coordinator_backup.json` is generated coordinator/network
-  state whose counters change during normal operation. It must remain present
-  on HA but is deliberately untracked and ignored.
-- These files are intentionally not added to `.ha-sync-excludes`: sync keeps a
-  faithful local recovery mirror, while the repository-level `.gitignore`
-  prevents normal live churn from dirtying the worktree.
+- `/config/.gitignore` keeps out secrets, runtime state, logs, add-on data and
+  ad-hoc backups. Don't create `.bak` copies; git history replaces them.
+- `brain4_logs/`, `brain4_*.json` (ranked-engine state, ledger) and
+  `zigbee2mqtt/` are runtime state and stay untracked.
 
 ## Diagnostics (hard-won)
 
