@@ -9,6 +9,7 @@
   "export_kw": 5.0,
   "round_trip_efficiency": 0.88,
   "wear_cost_per_kwh": 0.02,
+  "solar_scale": 0.75,
   "energy_step_kwh": 0.25,
   "soc_uncertainty_pct": 1.0,
   "min_horizon_hours": 6,

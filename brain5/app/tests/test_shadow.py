@@ -185,8 +185,10 @@ class Physics(unittest.TestCase):
 
 class Sources(unittest.TestCase):
     def test_raw_only_fixture_and_solar_power_units(self):
-        s=raw_states();slots=make_slots(s,bootstrap(NOW),NOW,POLICY)
+        s=raw_states();slots=make_slots(s,bootstrap(NOW),NOW,dict(POLICY,solar_scale=1.0))
         self.assertAlmostEqual(sum(x.solar_kw*x.hours for x in slots),48)
+        scaled=make_slots(s,bootstrap(NOW),NOW,dict(POLICY,solar_scale=.75))
+        self.assertAlmostEqual(sum(x.solar_kw*x.hours for x in scaled),36)
         self.assertEqual(len(slots),49)
         self.assertEqual(inventory(s,NOW,POLICY)[1],4.032)
         self.assertTrue(fuse_ev(s,NOW,POLICY)['known'])

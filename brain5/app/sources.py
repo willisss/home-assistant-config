@@ -210,7 +210,10 @@ def make_slots(states, profile, now, p, low=False):
     live,ahead=p['current_price_max_age_s'],p['price_forecast_max_age_s']
     buy=clean_channel(price_rows(states['buy'],now,True,live)+price_rows(states['buys'],now,False,ahead),now)
     sell=clean_channel(price_rows(states['sell'],now,True,live)+price_rows(states['sells'],now,False,ahead),now)
-    solar=solar_rows(states,now,low)
+    # Solcast's site (6 kW, north, 10 deg) over-forecasts this array; scale it
+    # to measured output. Applied here only: Brain4 has its own 35% haircut.
+    scale=float(p.get('solar_scale',1.0))
+    solar=[(a,b,kw*scale) for a,b,kw in solar_rows(states,now,low)]
     end=min(now+p['max_horizon_hours']*3600,buy[-1][1],sell[-1][1],solar[-1][1])
     if end-now < p['min_horizon_hours']*3600:
         raise ValueError('forecast_horizon_too_short')
