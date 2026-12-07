@@ -183,6 +183,12 @@ before. The plan itself is unchanged.
 
 - Repository validation: 28 tests pass. The new test (Force Charge and Force
   Discharge held from 290 s down to 5 s before a boundary) fails against 0.1.4.
+- Power limits corrected from 14 days of meter data: `export_kw` 5.0 -> 9.6
+  (daily export peaks about 9.6 kW; inverter export limit 30 kW), `charge_kw`
+  and `discharge_kw` 9.9 -> 10.8 (battery peaks 10.89 kW charge and 10.85 kW
+  discharge most days; BMS 50 A). `inverter_kw` stays 9.9. Brain4 needs no
+  change: its 9.9 kW is the inverter force-charge setpoint, capped at 9.9 by
+  `number.fox_force_charge_power`.
 - Score the archive by `version`: 0.1.5 advice differs from 0.1.4 in the last
   two minutes of each interval.
 

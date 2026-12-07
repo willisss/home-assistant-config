@@ -15,7 +15,7 @@ import time
 from planner import optimise, add_ev_envelope
 from sources import RawClient, bootstrap, build_profile, make_slots, inventory, fuse_ev, EVIDENCE_NAMES
 
-VERSION='0.1.4'
+VERSION='0.1.5'
 PRICE_GAP_BLOCKERS={'current_price_interval_invalid','price_missing_now'}
 PROMOTION_BLOCKERS=[
     'observer_has_no_actuator_adapter', 'prospective_soak_not_accepted',
