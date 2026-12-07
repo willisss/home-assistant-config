@@ -17,20 +17,23 @@ while the other one is installed (integration_owned), HACS did.
 '''
 
 from ..global_variables     import GlobalVariables as Gb
-from ..const                import (DOMAIN, )
+from ..const                import (DOMAIN, EVLOG_ALERT, EVLOG_NOTICE, )
 from ..const_char           import (CRLF_DOT, )
 
-from ..utils.messaging      import (log_info_msg, log_exception, post_event, post_config_error, )
+from ..utils.messaging      import (log_info_msg, log_exception, post_event, post_config_error,
+                                    clear_config_error, _log, _evlog, )
 
 from homeassistant.config_entries   import ConfigEntryState
+from homeassistant.core             import CoreState
 from homeassistant.helpers          import entity_registry as er
 from homeassistant.const            import (MAJOR_VERSION, MINOR_VERSION, )
 
 import re
+import asyncio
 import logging
 _LOGGER = logging.getLogger(f"icloud3")
 
-# The beta part of a version, -beta.3, -b.3, -b3 (and -beta.3.1)
+# The beta part of a version, -b3 (used from v3.8.2), the older -beta.3, -b.3 (and -beta.3.1)
 BETA_VERSION_RE = re.compile(r'-(?:beta|b)\.?(\d+(?:\.\d+)?)$')
 
 IC3_REPO_ID      = '222292912'      # gcobb321/icloud3
@@ -47,12 +50,30 @@ STORE_FNAME   = {MARKETPLACE: 'Marketplace', HACS: 'HACS'}
 IS_HA_MARKETPLACE_VERSION = (MAJOR_VERSION, MINOR_VERSION) >= (2026, 11)
 
 BETA_MOVING_ALERT_MSG = f"iCloud3 was installed from the iCloud3 Beta GitHub "\
-                        f"repository. This repo is longer updated, future "\
-                        f"betas will be available as pre-releases versions in the "\
-                        f"iCloud3 repository. Run the following Repair Action "\
-                        f"to reset your HACS/Markerplace configuration."\
+                        f"repository. This repo is no longer updated, future "\
+                        f"betas will be available as pre-release versions in the "\
+                        f"iCloud3 repository. iCloud3 could not switch your "\
+                        f"HACS/Marketplace installation itself. Run the following "\
+                        f"Repair Action to switch it."\
                         f"{CRLF_DOT}Select HA Settings > Repairs > "\
-                        f"Beta Versions are moving to the iCloud3 Repo"\
+                        f"Beta Versions are moving to the iCloud3 Repo"
+
+BETA_SWITCHED_NOTICE_MSG = f"iCloud3 was installed from the iCloud3 Beta GitHub "\
+                        f"repository (gcobb321/icloud3_v3). That repository is no longer "\
+                        f"updated. Your {{store}} installation was switched to the iCloud3 "\
+                        f"repository (gcobb321/icloud3). Nothing was reinstalled and "\
+                        f"your iCloud3 configuration was not changed. Beta versions are "\
+                        f"offered as pre-release versions of iCloud3, turn them off with "\
+                        f"the iCloud3 Pre-release switch or on the iCloud3 Configure "\
+                        f"Tools screen."
+
+BETA_SWITCH_SOURCE = 'icloud3_beta_to_prerelease'
+BETA_SWITCH_ERROR  = 'Beta versions are now iCloud3 Prereleases'
+
+# Wait for HA to finish starting and HACS/Marketplace to be loaded before the switch
+AUTO_SWITCH_WAIT_SECS     = 30
+AUTO_SWITCH_MAX_WAIT_CNT  = 20          # 10 minutes
+_auto_switch_task_running = False
 
 
 #<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>
@@ -125,41 +146,34 @@ def check_icloud3_update_available():
         return
 
     try:
-        ic3_installed,  ic3_latest  = repo_versions(IC3_REPO_ID)
-        beta_installed, beta_latest = repo_versions(IC3_BETA_REPO_ID)
+        Gb.version_hacs = ''
+        ic3_installed, ic3_latest = repo_versions(IC3_REPO_ID)
 
-        if ic3_latest is None and beta_latest is None:
-            Gb.version_hacs = ''
+        if ic3_installed is None or ic3_latest is None:
             return
 
-        ic3_newer  = _is_2nd_version_newer(Gb.version, ic3_latest)
-        beta_newer = _is_2nd_version_newer(Gb.version, beta_latest)
+        ic3_newer = _is_2nd_version_newer(Gb.version, ic3_latest)
 
-        Gb.version_hacs = ''
-        if beta_newer:
-            Gb.version_hacs = beta_latest
-        elif ic3_newer:
-            Gb.version_hacs = ic3_latest
+        if ic3_newer is False:
+            return
 
-        store_domain, _entity_id = repo_update_entity(IC3_REPO_ID if ic3_latest else IC3_BETA_REPO_ID)
+        Gb.version_hacs = ic3_latest
+
+        store_domain, _entity_id = repo_update_entity(IC3_REPO_ID) #if ic3_latest else IC3_BETA_REPO_ID)
         store_fname   = STORE_FNAME.get(store_domain, 'HACS')
-        update_avail_msg = f", {store_fname} Update Available-{Gb.version_hacs}" if Gb.version_hacs else ""
-
-        post_event( f"Checking {store_fname} for new iCloud3 Version"
-                    f"{update_avail_msg}, "
-                    f"Running-v{Gb.version}"
-                    f"{_version_msg('iCloud3', ic3_latest, ic3_newer)}"
-                    f"{_version_msg('iCloud3 Beta', beta_latest, beta_newer)}")
+        post_event( f"{EVLOG_NOTICE}"
+                    f"iCloud3 update is available on {store_fname}"
+                    f"{CRLF_DOT}Running-v{Gb.version}, "
+                    f"Available-{ic3_latest}")
 
     except Exception as err:
         log_exception(err)
-        Gb.version_hacs = ''
 
 #...................................................................
-def _version_msg(repo_fname, latest_version, is_newer):
+def _version_msg(latest_version, is_newer):
     if latest_version is None:
         return ''
-    return f", {repo_fname}-{latest_version}{' (Newer)' if is_newer else ''}"
+    return f"{latest_version}{' (Newer)' if is_newer else ''}"
 
 #--------------------------------------------------------------------
 def _is_2nd_version_newer(version_1, version_2):
@@ -240,24 +254,88 @@ def _get_version_value(version):
 def check_icloud3_beta_repository():
     '''
     The iCloud3 beta versions are released as pre-releases in the iCloud3 repository.
-    The iCloud3 Beta repository (gcobb321/icloud3_v3) is no longer updated. Add the
-    'switch_repository' issue to HA Repairs if iCloud3 was installed from it. Submit
-    runs async_switch_to_icloud3_repository (repairs.iCloud3SwitchRepositoryRepairFlow).
+    The iCloud3 Beta repository (gcobb321/icloud3_v3) is no longer updated. If iCloud3
+    was installed from it, switch the HACS/Marketplace installation to the iCloud3
+    repository without asking (async_auto_switch_to_icloud3_repository). Many users
+    ignored the Repairs issue that asked them to do it, HA keeps 'Ignore' by issue_id.
 
-    It is posted on every startup until the switch is done and is removed with the
-    other configuration errors when the iCloud3 Beta update entity no longer exists.
+    The 'switch_repository' Repairs issue is only posted if the switch could not be
+    done. It is posted again on every startup until the switch is done and is removed
+    with the other configuration errors when the iCloud3 Beta update entity no longer
+    exists.
+
+    Run during startup stage 2 in an executor thread (or in the event loop).
     '''
     try:
         store_domain, entity_id = repo_update_entity(IC3_BETA_REPO_ID)
         if store_domain is None:
             return
 
+        Gb.hass.loop.call_soon_threadsafe(_start_auto_switch_task)
+
+    except Exception as err:
+        log_exception(err)
+
+#...................................................................
+def _start_auto_switch_task():
+    ''' Run in the event loop, start the switch unless it is already running '''
+    global _auto_switch_task_running
+    if _auto_switch_task_running:
+        return
+
+    _auto_switch_task_running = True
+    Gb.hass.async_create_background_task(async_auto_switch_to_icloud3_repository(),
+                                        'icloud3_switch_to_icloud3_repository')
+
+#--------------------------------------------------------------------
+async def async_auto_switch_to_icloud3_repository():
+    '''
+    Wait for HA to finish starting and HACS/Marketplace to be loaded, then switch the
+    installation from the iCloud3 Beta repository to the iCloud3 repository.
+        - Switched  - Remove the Repairs issue if one was posted, post a notice
+        - Not done  - Post the 'switch_repository' Repairs issue so the user can do it
+    '''
+    global _auto_switch_task_running
+
+    try:
+        # The HACS entities are moved to the Marketplace during the first startup after
+        # the HA 2026.11 update, get the store each time
+        for _wait_cnt in range(AUTO_SWITCH_MAX_WAIT_CNT):
+            store_domain, entity_id = repo_update_entity(IC3_BETA_REPO_ID)
+            if store_domain is None:
+                return
+
+            manager, config_entry = _store_manager(store_domain)
+            if Gb.hass.state is CoreState.running and manager is not None:
+                break
+            await asyncio.sleep(AUTO_SWITCH_WAIT_SECS)
+
         store_fname = STORE_FNAME[store_domain]
+
+        post_event(f"Switch to iCloud3 Repository > {store_fname}, iCloud3 was "
+                    f"installed from the iCloud3 Beta repository (gcobb321/icloud3_v3), "
+                    f"Switching to gcobb321/icloud3")
+
+        abort_reason = await async_switch_to_icloud3_repository()
+
+        if abort_reason == '':
+            clear_config_error(Source=BETA_SWITCH_SOURCE, error=BETA_SWITCH_ERROR)
+            post_config_error(
+                    source      = BETA_SWITCH_SOURCE,
+                    source_name = 'iCloud3',
+                    error       = 'Switched to the iCloud3 Repository',
+                    error_item  = store_fname,
+                    message     = BETA_SWITCHED_NOTICE_MSG.format(store=store_fname),
+                    repair_step = 'notice')
+            return
+
+        log_info_msg(f"iCloud3 could not switch from the iCloud3 Beta repository "
+                    f"(gcobb321/icloud3_v3) to the iCloud3 repository in {store_fname}, "
+                    f"Reason-{abort_reason}, The Repairs issue was posted")
         post_config_error(
-                source      = 'icloud3_beta_to_prerelease',
+                source      = BETA_SWITCH_SOURCE,
                 source_name = 'iCloud3',
-                error       = 'Beta versions are now iCloud3 Prereleases',
-                #error_item  = store_fname,
+                error       = BETA_SWITCH_ERROR,
                 message     = BETA_MOVING_ALERT_MSG,
                 details     = f"",
                 repair_step = 'switch_repository',
@@ -265,6 +343,9 @@ def check_icloud3_beta_repository():
 
     except Exception as err:
         log_exception(err)
+
+    finally:
+        _auto_switch_task_running = False
 
 #--------------------------------------------------------------------
 def _store_manager(store_domain):
@@ -344,8 +425,15 @@ async def async_switch_to_icloud3_repository():
         return 'repo_not_found'
 
     # The running version is the one in the icloud3 directory. HACS/Marketplace has
-    # an old version if the files were not installed by it.
+    # an old version if the files were not installed by it. Use the Beta repository's
+    # tag when it is the running version, older betas were tagged '-beta.N' and
+    # Gb.version is '-bN'. The installed version must be the tag in the iCloud3
+    # repository or the same version is offered as an update.
     installed_version = f"v{Gb.version}"
+    beta_tag = BetaRepo.data.installed_version
+    if (beta_tag
+            and _get_version_value(beta_tag) == _get_version_value(Gb.version)):
+        installed_version = beta_tag
     data_fields = ('installed', 'installed_version', 'installed_commit', 'show_beta', 'domain')
     beta_repo_data = {field: getattr(BetaRepo.data, field) for field in data_fields}
     ic3_repo_data  = {field: getattr(Ic3Repo.data, field)  for field in data_fields}

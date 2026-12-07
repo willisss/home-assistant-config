@@ -21,6 +21,7 @@ used by iCloud3.
 from ..global_variables     import GlobalVariables as Gb
 from ..const                import (EVLOG_ALERT, APPLE_SERVER_ENDPOINT, APPLE_SERVER_ENDPOINT_IPv4,
                                     HTTP_RESPONSE_CODES, )
+from ..const_config         import (CONF_ICLOUD_REQUESTS_USE_IPV4, )
 from ..const_char           import (CRLF_DOT, )
 from ..utils.utils          import (instr, is_empty, isnot_empty, list_add, list_del, list_to_str,
                                     is_running_in_event_loop, )
@@ -42,10 +43,9 @@ import requests
 # from requests.exceptions    import ConnectionError
 
 from os                     import path
+from time                   import monotonic
 import inspect
 import json
-import socket       # ADDED: needed for AF_INET in _IPv4OnlyAdapter
-import urllib3      # ADDED: needed to patch allowed_gai_family in _IPv4OnlyAdapter
 
 # import datetime as dt
 
@@ -64,6 +64,7 @@ INVALID_GLOBAL_SESSION_421 = 421
 APPLE_ID_AUTH_CODE_INVALID_404 = 404
 AUTHENTICATION_NEEDED_421_450_500 = [421, 450, 500]
 AUTHENTICATION_NEEDED_450 = 450
+FINDME_450_ALERT_CNT = 3        # refreshClient 450s in a row before the 'Requests Refused' alert
 CONNECTION_ERROR_503 = 503
 
 DEVICE_DATA_FILTER_OUT = [
@@ -116,37 +117,38 @@ app specific password notes
 #
 # IPv4-ONLY HTTP ADAPTER
 #
-# Apple authentication endpoints (idmsa.apple.com,
-# appleid.apple.com) only support IPv4. This adapter patches
-# urllib3's allowed_gai_family() for the duration of the request
-# so DNS resolution returns only AF_INET (IPv4) addresses, then
-# unconditionally restores the original function via try/finally.
+# Apple authentication endpoints (idmsa.apple.com, appleid.apple.com,
+# auth.apple.com) only support IPv4. This adapter is always mounted on those
+# hosts. All other Apple urls (setup.icloud.com, pNN-fmipweb.icloud.com) use
+# the normal adapter (IPv4/IPv6) unless the 'icloud_requests_use_ipv4'
+# parameter is True. Then this adapter is mounted on 'https://' and 'http://'
+# and every request sent by the iCloudSession uses IPv4. The Find My host
+# (pNN-fmipweb.icloud.com) comes from the accountLogin response and can not
+# be listed ahead of time, which is why the generic mount is used.
 #
-# Auth URLs are identified by mounting this adapter on specific
-# Apple auth hostnames. requests matches session mounts by longest
-# prefix first, so these override the generic https:// mount for
-# those hosts only. All other URLs remain unrestricted (IPv4/IPv6).
+# Only the connections are IPv4. DNS still looks up the IPv6 (AAAA)
+# addresses, they are just not used.
+#
+# The connections are bound to the IPv4 'any' address (0.0.0.0). urllib3
+# can not bind an IPv6 socket to it, so it skips the IPv6 addresses right
+# away (no connect timeout) and connects to the first IPv4 address. This is
+# set on this adapter's own connection pool, nothing global is changed, so
+# other HA requests and other threads are not affected.
 #
 #<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>
 class _IPv4OnlyAdapter(adapters.HTTPAdapter):
     '''
-    Forces IPv4-only DNS resolution for Apple authentication
-    endpoints which do not support IPv6.
+    Send the requests over IPv4 only (see the comment above)
     '''
+    IPV4_SOURCE_ADDRESS = ('0.0.0.0', 0)
 
-    def send(self, request, **kwargs):
-        _original_gai_family = urllib3.util.connection.allowed_gai_family
+    def init_poolmanager(self, *args, **kwargs):
+        kwargs['source_address'] = self.IPV4_SOURCE_ADDRESS
+        super().init_poolmanager(*args, **kwargs)
 
-        def _ipv4_only():
-            log_info_msg('Sending request via IPv4 Adapter')
-            return socket.AF_INET
-
-        urllib3.util.connection.allowed_gai_family = _ipv4_only
-        try:
-            return super().send(request, **kwargs)
-        finally:
-            urllib3.util.connection.allowed_gai_family = _original_gai_family
-
+    def proxy_manager_for(self, proxy, **proxy_kwargs):
+        proxy_kwargs['source_address'] = self.IPV4_SOURCE_ADDRESS
+        return super().proxy_manager_for(proxy, **proxy_kwargs)
 
 
 #<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>
@@ -154,6 +156,33 @@ class _IPv4OnlyAdapter(adapters.HTTPAdapter):
 # PYICLOUD SESSION
 #
 #<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>
+# Short response code descriptions for the EvLog RawData Traffic msg, kept short so
+# the msg fits on one line. HTTP_RESPONSE_CODES is used for codes not listed.
+#   RAWDATA_ENDPOINT_CODES - Depends on the endpoint, Key = (endpoint, code)
+#       signin/complete 409 - Password accepted, the 2FA challenge was started
+#       securitycode 400    - Wrong Auth Code (-21669)
+#       2sv/trust 204       - Session trusted after the Auth Code was accepted
+RAWDATA_ENDPOINT_CODES = {
+        ('complete', 409):     'Need Code',
+        ('securitycode', 204): 'Accepted',
+        ('securitycode', 400): 'Bad Code',
+        ('trust', 204):        'Trusted',
+}
+RAWDATA_CODES = {
+        200: 'OK',
+        202: 'Accepted',
+        204: 'OK',
+        400: 'Rejected',
+        401: 'Bad Password',
+        403: 'Denied',
+        409: 'Need Code',
+        421: 'Reauth',
+        423: 'Throttled',
+        450: 'Reauth',
+        500: 'Server Error',
+        503: 'Refused',
+}
+
 class iCloudSession(Session):
     '''iCloud session.'''
 
@@ -181,21 +210,89 @@ class iCloudSession(Session):
         self.headers.update({"Origin":self.AppleAcct.HOME_ENDPOINT,
                             "Referer":self.AppleAcct.HOME_ENDPOINT,})
 
-        # Provided by Claude to specify IPv4 urls
-        # Increase the number of connections to prevent timeouts
-        # authenticting the Apple Account
-        adapter = adapters.HTTPAdapter(pool_connections=20, pool_maxsize=20)
+        # Log the address each request connected to (see _log_connection_address)
+        self.hooks['response'].append(self._log_connection_address)
+
+        self.is_all_requests_ipv4 = None
+        self.mount_adapters()
+
+#----------------------------------------------------------------------------
+    def mount_adapters(self):
+        '''
+        Mount the http adapters. This is done when the session is created and when
+        iCloud3 is restarted (apple_acct_support), which reuses the AppleAcct and this
+        session, so a change to the 'icloud_requests_use_ipv4' parameter in Configure
+        is used without an HA restart. Nothing is done if the parameter did not change.
+
+        The adapter that is replaced is not closed. A request may still be using it
+        (another thread). Its pooled connections are closed when it is freed.
+        '''
+        is_all_requests_ipv4 = Gb.conf_tracking.get(CONF_ICLOUD_REQUESTS_USE_IPV4, False)
+        if is_all_requests_ipv4 == self.is_all_requests_ipv4:
+            return
+
+        # Increase the number of connections to prevent timeouts authenticting the
+        # Apple Account. Use the IPv4-only adapter for all requests if requested in
+        # the configuration parameters. See _IPv4OnlyAdapter.
+        if is_all_requests_ipv4:
+            adapter = _IPv4OnlyAdapter(pool_connections=20, pool_maxsize=20)
+        else:
+            adapter = adapters.HTTPAdapter(pool_connections=20, pool_maxsize=20)
         self.mount("https://", adapter)
         self.mount("http://",  adapter)
 
-        # ADDED: Mount IPv4-only adapter for Apple authentication endpoints.
-        # Apple auth servers do not support IPv6. requests matches mounts by
-        # longest prefix first, so these specific host mounts take priority
-        # over the generic https:// mount above for auth requests only.
-        _ipv4_adapter = _IPv4OnlyAdapter(pool_connections=20, pool_maxsize=20)
-        self.mount("https://idmsa.apple.com",   _ipv4_adapter)
-        self.mount("https://appleid.apple.com", _ipv4_adapter)
-        self.mount("https://auth.apple.com",    _ipv4_adapter)
+        # Apple authentication servers do not support IPv6. requests matches mounts by
+        # longest prefix first, so these host mounts take priority over the generic
+        # https:// mount above for the auth requests only. They are always IPv4, they
+        # are only mounted when the session is created.
+        if self.is_all_requests_ipv4 is None:
+            _ipv4_adapter = _IPv4OnlyAdapter(pool_connections=20, pool_maxsize=20)
+            self.mount("https://idmsa.apple.com",   _ipv4_adapter)
+            self.mount("https://appleid.apple.com", _ipv4_adapter)
+            self.mount("https://auth.apple.com",    _ipv4_adapter)
+        else:
+            log_info_msg(f"Apple Acct > {self.AppleAcct.apple_user}, "
+                        f"Apple Requests Use IPv4 changed to {is_all_requests_ipv4}, "
+                        f"Adapter-{type(adapter).__name__}")
+
+        self.is_all_requests_ipv4 = is_all_requests_ipv4
+
+#----------------------------------------------------------------------------
+    def _log_connection_address(self, response, *args, **kwargs):
+        '''
+        Log the IP address (IPv4 or IPv6) the request connected to, to see if the
+        'icloud_requests_use_ipv4' parameter is used. It is logged for every request
+        while iCloud3 is starting or restarting, and after that (refreshClient, etc.)
+        only when the log level is rawdata.
+
+        This is a requests 'response' hook. It runs before the response body is read
+        so the connection is still attached to the response.
+        '''
+        if (Gb.is_icloud3_startup_inprocess is False
+                and Gb.is_log_level_rawdata is False):
+            return response
+
+        try:
+            raw  = response.raw
+            conn = getattr(raw, 'connection', None) or getattr(raw, '_connection', None)
+            sock = getattr(conn, 'sock', None)
+            if sock is None:
+                return response
+
+            ip_addr = sock.getpeername()[0]
+            host    = urlparse(response.url).hostname
+
+            ip_type = ('IPv4' if ':' not in ip_addr or ip_addr.startswith('::ffff:')
+                        else 'IPv6')
+            adapter = type(self.get_adapter(response.url)).__name__
+            log_info_msg(f"Apple Acct > {self.AppleAcct.apple_user}, Connection Address > "
+                        f"{host}, {ip_addr} ({ip_type}), Adapter-{adapter}, "
+                        f"UseIPv4Parm-{Gb.conf_tracking.get(CONF_ICLOUD_REQUESTS_USE_IPV4, False)}")
+
+        except Exception as err:
+            log_exception(err)
+
+        return response
 
     # def request(self, method, url, **kwargs):  # pylint: disable=arguments-differ
     def request(self, method, url,
@@ -305,7 +402,9 @@ class iCloudSession(Session):
             if self._is_test_acct_locked(url):
                 response = self._test_acct_locked_response(url)
             else:
+                request_start_secs = monotonic()
                 response = Session.request(self, method, url, **kwargs)
+                self._track_request_time_and_450(url, response, monotonic() - request_start_secs)
 
             try:
                 self.data = data = response.json()
@@ -325,6 +424,7 @@ class iCloudSession(Session):
 
             self.response_code = 403.9
             self.response_ok   = False
+            self._post_apple_rawdata(url, code_desc='SSL Error')
 
             post_error_msg( f"iCloud3 Error > An SSL error occurred connecting to Apple Servers, "
                             f"You may not be authorized access > "
@@ -354,6 +454,7 @@ class iCloudSession(Session):
 
             self.response_code = 104.9
             self.response_ok   = False
+            self._post_apple_rawdata(url, f" ({type(err).__name__})", code_desc='No Connection')
 
             # Err may be a long message with url parameters and python object info. If so, remove it
             err_msg = str(err)
@@ -384,19 +485,21 @@ class iCloudSession(Session):
         # _log(f"{self.data=}")
 
         # A 400 is used by Apple for several errors (signin/init -900007, wrong auth code
-        # -21669). Show Apple's serviceError code so the cause is in the log line
-        endpoint = url.split('/')[-1].split('?')[0]
+        # -21669). Show Apple's serviceError code so the cause is in the log line.
+        # A 409 on signin/complete is the 2FA challenge, show the authType (hsa2)
         service_error = ''
         if response.ok is False:
             try:
-                service_error = f" ({data['serviceErrors'][0]['code']})"
+                # Apple uses 'serviceErrors' or 'service_errors' (verify/trusteddevice/securitycode)
+                service_errors = data.get('serviceErrors') or data.get('service_errors')
+                service_error = f" ({service_errors[0]['code']})"
             except Exception:
-                pass
-        post_rawdata(self.AppleAcct.apple_id,
-                    f"{self.AppleAcct.apple_user} > AppleAcct, "
-                    f"{endpoint[:1].upper()}{endpoint[1:]}, "
-                    f"Code-{self.response_code}{service_error}, "
-                    f"{HTTP_RESPONSE_CODES.get(self.response_code, 'Unknown')}")
+                try:
+                    if self.response_code == 409 and data.get('authType'):
+                        service_error = f" ({data['authType']})"
+                except Exception:
+                    pass
+        self._post_apple_rawdata(url, service_error)
 
         # Validating the apple_id/password, code=409 is valid, code=401 is invalid
         if (url.startswith(APPLE_SERVER_ENDPOINT['auth_url'])
@@ -501,6 +604,63 @@ class iCloudSession(Session):
         return data
 
     #--------------------------------------------------------------------
+    def _track_request_time_and_450(self, url, response, request_secs):
+        '''
+        Save how long the accountLogin took and count the Find My (refreshClient)
+        450 responses in a row. A normal reauth is 450 -> accountLogin -> 200. Several
+        450s in a row after successful logins is a network problem (gkelly 12/03,
+        Starlink, logins took 1-2 mins). The AppleAcct posts an alert explaining it.
+        '''
+        try:
+            AppleAcct = self.AppleAcct
+            if url.endswith('/accountLogin'):
+                AppleAcct.login_request_secs = round(request_secs)
+
+            if (AppleAcct.findme_url_root is None
+                    or url.startswith(AppleAcct.findme_url_root) is False):
+                return
+
+            if response.status_code == 450:
+                AppleAcct.findme_450_cnt += 1
+                if AppleAcct.findme_450_cnt == FINDME_450_ALERT_CNT:
+                    AppleAcct.post_location_refused_alert()
+
+            elif response.ok:
+                if AppleAcct.location_refused_alert_posted:
+                    AppleAcct.post_location_refused_alert(cleared=True)
+                AppleAcct.findme_450_cnt = 0
+
+        except Exception as err:
+            log_exception(err)
+
+    #--------------------------------------------------------------------
+    def _post_apple_rawdata(self, url, service_error='', code_desc=None):
+        '''
+        Post the Apple request msg in the EvLog RawData Traffic
+
+            •• Apple. > gco**1**21@, RefreshClient, Code-450, Reauth
+            •• Apple. > gco**1**21@, Phone, Code-423 (-22981), Locked
+
+        service_error - Apple's serviceError code, the 409 authType or the request
+            exception name, ' (-21669)'
+        code_desc - Used for the iCloud3 request error codes (104.9, 403.9) that are not
+            in HTTP_RESPONSE_CODES
+        '''
+        try:
+            endpoint = url.split('/')[-1].split('?')[0]
+            if code_desc is None:
+                code_desc = (RAWDATA_ENDPOINT_CODES.get((endpoint.lower(), self.response_code))
+                            or RAWDATA_CODES.get(self.response_code)
+                            or HTTP_RESPONSE_CODES.get(self.response_code, 'Unknown'))
+            post_rawdata(self.AppleAcct.apple_id,
+                        f"Apple. > {self.AppleAcct.apple_user}, "
+                        f"{endpoint[:1].upper()}{endpoint[1:]}, "
+                        f"Code-{self.response_code}{service_error}, "
+                        f"{code_desc}")
+        except Exception as err:
+            log_exception(err)
+
+    #--------------------------------------------------------------------
     def _is_test_acct_locked(self, url):
         '''
         TEST CODE - TEST.ACCT_LOCKED_USERNAME is this Apple Acct and this is the Password
@@ -551,7 +711,8 @@ class iCloudSession(Session):
             if isinstance(data, dict) is False:
                 return
 
-            for service_error in data.get('serviceErrors', []):
+            # Apple uses 'serviceErrors' or 'service_errors' (verify/trusteddevice/securitycode)
+            for service_error in (data.get('serviceErrors') or data.get('service_errors') or []):
                 if (str(service_error.get('code')) == '-20209'
                         or 'locked' in str(service_error.get('message', '')).lower()):
                     self.AppleAcct.account_locked = True
@@ -641,52 +802,6 @@ class iCloudSession(Session):
         return
         raise api_error
 
-    #--------------------------------------------------------------------
-    # UNUSED (10/31/2026) - not called anywhere. Commented out, delete after v3.8.0
-    # @staticmethod
-    # def _log_debug_msg(title, display_data):
-    #     ''' Display debug data fields '''
-    #     try:
-    #         log_debug_msg(f"{title} – {display_data}")
-    #     except:
-    #         log_debug_msg(f"{title} – None")
-
-    #--------------------------------------------------------------------
-    # UNUSED (10/31/2026) - not called anywhere. Commented out, delete after v3.8.0
-    # def _shrink_items(self, prefiltered_dict):
-    #     '''
-    #     Obscure account name and password in apple aadevdata
-    #     '''
-
-    #     if (prefiltered_dict is None
-    #             or type(prefiltered_dict) is not dict
-    #             or 'data' not in prefiltered_dict
-    #             or type(prefiltered_dict['data']) is not dict):
-    #         return prefiltered_dict
-
-    #     try:
-    #         filtered_dict    = prefiltered_dict.copy()
-    #         prefiltered_data = prefiltered_dict['data']
-    #         filtered_data    = prefiltered_data.copy()
-
-    #         if 'trustTokens'   in prefiltered_data:
-    #             filtered_data['trustTokens'] = self._shrink(prefiltered_data['trustTokens'])
-    #         if 'trustToken'    in prefiltered_data:
-    #             filtered_data['trustToken'] = self._shrink(prefiltered_data['trustToken'])
-    #         if 'dsWebAuthToken' in prefiltered_data:
-    #             filtered_data['dsWebAuthToken'] = self._shrink(prefiltered_data['dsWebAuthToken'])
-    #         if 'a' in prefiltered_data:
-    #             filtered_data['a'] = self._shrink(prefiltered_data['a'])
-
-    #         filtered_dict['data'] = filtered_data
-
-    #         return filtered_dict
-
-    #     except Exception as err:
-    #         pass
-
-    #     return prefiltered_dict
-
     @property
     def apple_user(self):
         return self.AppleAcct.apple_user
@@ -695,14 +810,6 @@ class iCloudSession(Session):
     @staticmethod
     def _shrink(value):
         return  f"{value[:6]}………{value[-6:]}"
-
-#<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>
-#
-#       UTILITY FUNCTIONS
-#
-#<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>
-
-
 
 #<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>
 #
@@ -743,20 +850,6 @@ class AppleAcctFailedLoginException(AppleAcctException):
 class AppleAcct2FARequiredException(AppleAcctException):
     '''iCloud 2SA required exception.'''
     pass
-
-#––––––––––––––––––––––––––––––––––––––
-# UNUSED (10/31/2026) - not called anywhere. Commented out, delete after v3.8.0
-# class AppleAcct2SARequiredException(AppleAcctException):
-#     """iCloud 2SA required exception."""
-#     def __init__(self, apple_id):
-#         message = f"Two-step authentication required for account: {apple_id}"
-#         super().__init__(message)
-
-#––––––––––––––––––––––––––––––––––––––
-# UNUSED (10/31/2026) - not called anywhere. Commented out, delete after v3.8.0
-# class AppleAcctNoStoredPasswordAvailableException(AppleAcctException):
-#     '''iCloud no stored password exception.'''
-#     pass
 
 #––––––––––––––––––––––––––––––––––––––
 class AppleAcctNoDevicesException(AppleAcctException):

@@ -1,6 +1,6 @@
 
 from ..global_variables import GlobalVariables as Gb
-from ..const            import (AIRPODS, AIRPODS_DN, NONE_FNAME,
+from ..const            import (AIRPODS, AIRPODS_DN, MAC, NONE_FNAME,
                                 EVLOG_NOTICE, EVLOG_ALERT,
                                 HHMMSS_ZERO,
                                 ICLOUD, NAME, ID,
@@ -149,6 +149,11 @@ class iCloud_AppleAcctDevice():
             self.model       = 'AirTags'
             self.device_type = 'airtags'
 
+        # Apple's deviceClass for a Mac is 'MacBookPro', 'MacBookAir', 'iMac', 'Mac', etc.
+        # They are not in DEVICE_TYPE_NAMES so they were set up as an iPhone
+        elif self.device_type.startswith('mac') or self.device_type == 'imac':
+            self.device_type = MAC
+
 #----------------------------------------------------------------------
     @property
     def device_id8(self):
@@ -173,23 +178,6 @@ class iCloud_AppleAcctDevice():
     @property
     def family_share_device(self):
         return self.device_data['fmlyShare']
-
-#......................................................................
-    # UNUSED (10/31/2026) - not called anywhere. Commented out, delete after v3.8.0
-    # def _find_conf_device_devicename(self, field, field_value):
-    #     '''
-    #     Cycle through the conf_devices and return the ic3_devicename that matches
-    #     the requested field/field_value
-    #     '''
-
-    #     idx = -1
-    #     for conf_device in Gb.conf_devices:
-    #         idx += 1
-    #         if (conf_device[CONF_APPLE_ACCT] == self.AppleAcct.apple_id
-    #                 and conf_device[field] == field_value):
-    #             return conf_device[CONF_IC3_DEVICENAME], idx
-
-    #     return '', -1
 
 #----------------------------------------------------------------------
     @staticmethod

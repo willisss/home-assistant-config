@@ -39,7 +39,7 @@ from .const             import (HOME, NOT_HOME, HOME_FNAME,
 from .const_config      import (CONF_USERNAME, CONF_PASSWORD, ARRIVAL_TIME, INTERVAL, NEXT_UPDATE,
                                 CONF_LOG_LEVEL, )
 from .const_char        import (RARROW, LT, NBSP3, CLOCK_FACE, RED_STOP, BATTERY_ICON, BATTERY_ICON_LOW,
-                                LINK, CRLF, DOT, LDOT2, CRLF_DOT,
+                                LINK, CRLF, DOT, LDOT2, CRLF_DOT, CRLF_SP8_DOT,
                                 CRLF_LDOT, CRLF_LBDOT, CRLF_LHDOT, CRLF_HDOT2, CRLF_LX,
                                 CRLF_LRED_ALERT, CRLF_LDIAMOND, CRLF_LASTERISK, NBSP, RED_ALERT, )
 from .const_sensor      import (SENSOR_LIST_DISTANCE, )
@@ -109,6 +109,7 @@ class iCloud3:
         Gb.icloud_acct_error_cnt           = 0
         Gb.authentication_error_retry_secs = HIGH_INTEGER
         Gb.is_evlog_trk_monitors_displayed = False
+        _log(f'{Gb.is_evlog_trk_monitors_displayed=}')
         Gb.any_device_was_updated_reason   = ''
         Gb.is_icloud3_startup_inprocess    = False
         Gb.was_icloud3_restart_requested   = False
@@ -168,10 +169,6 @@ class iCloud3:
 #   START/RESTART ICLOUD3
 #
 #<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>
-    # UNUSED (10/31/2026) - not called anywhere. Commented out, delete after v3.8.0
-    # def start_icloud3(self):
-    #     self.start_icloud3_stage_1_2_3_prep_to_config_device()
-    #     self.start_icloud3_stage_4_5_6_load_aa_device_to_locate()
 
 #--------------------------------------------------------------------
     def start_icloud3_stage_1_2_3_prep_to_config_device(self):
@@ -700,9 +697,10 @@ class iCloud3:
         elif Device.is_tracking_resumed:
             Device.tracking_status = TRACKING_NORMAL
         elif Device.loc_data_latitude == 0.0:
-            # No location yet (initial locate, device Pending/offline). Every Apple Acct has
-            # a tracked device (config_file._verify_apple_accts_have_tracked_device), its
-            # refreshes update this device
+            # No location yet (initial locate, device Pending/offline). An Apple Acct with a
+            # Monitored device always has a Tracked device
+            # (config_file._verify_apple_accts_have_tracked_device), its refreshes update
+            # this device
             return
         elif Device.is_next_update_time_reached is False:
             Device.calculate_distance_moved()
@@ -1418,8 +1416,8 @@ class iCloud3:
 
         if Gb.version_hacs:
             store_fname = 'Marketplace' if mp.IS_HA_MARKETPLACE_VERSION else 'HACS'
-            general_alert_msg += (  f"{GB_ALERT}iCloud3 {Gb.version_hacs} is on {store_fname}, "
-                                    f"you are running v{Gb.version}")
+            general_alert_msg += (  f"{GB_ALERT}iCloud3 update is available on {store_fname}"
+                                    f"{CRLF_SP8_DOT}Running v{Gb.version}, Available-{Gb.version_hacs}")
         general_alert_msg += TEST.test_controls_enabled_msg()
 
         # Alerts with an open HA Repairs issue are listed at the end
@@ -1506,45 +1504,11 @@ class iCloud3:
         elif general_alert_msg == '' and Gb.EvLog.greenbar_alert_msg:
             clear_greenbar_msg()
 
-#----------------------------------------------------------------------------
-    # UNUSED (10/31/2026) - not called anywhere. Commented out, delete after v3.8.0
-    # def _check_apple_acct_authentication_needed(self):
-
-    #     msg = ""
-    #     for apple_id, AppleAcct in Gb.AppleAcct_by_apple_id.items():
-    #         if AppleAcct.is_reauth_needed:
-    #             msg += (f"Apple Acct > {AppleAcct.account_owner}, "
-    #                     f"Auth Code Needed")
-
-#--------------------------------------------------------------------
-    # UNUSED (10/31/2026) - not called anywhere. Commented out, delete after v3.8.0
-    # def _format_fname_devtype(self, Device):
-    #     try:
-    #         return f"{Device.fname_devtype}"
-    #     except:
-    #         return ''
-
-#--------------------------------------------------------------------
-    # UNUSED (10/31/2026) - not called anywhere. Commented out, delete after v3.8.0
-    # def _wait_if_update_in_process(self, Device=None):
-    #     # An update is in process, must wait until done
-
-    #     wait_cnt = 0
-    #     while self.loop_ctrl_master_update_in_process_flag:
-    #         wait_cnt += 1
-    #         if Device:
-    #             Device.write_ha_sensor_state(INTERVAL, (f"WAIT-{wait_cnt}"))
-
-    #         time.sleep(2)
-
 #<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>
 #
 #   Perform tasks on a regular time schedule
 #
 #<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>
-    # UNUSED (10/31/2026) - not called anywhere. Commented out, delete after v3.8.0
-    # async def async_timer_hour(self, timer):
-    #     post_event(f"Timer {timer}")
 
 #--------------------------------------------------------------------
     def _timer_tasks_every_hour(self):

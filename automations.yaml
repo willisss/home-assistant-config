@@ -542,8 +542,8 @@
       before: sunrise
       after: sunset
     - condition: template
-      value_template: '{{ state_attr(''media_player.tv_soundbar_local'', ''source'') not
-        in [''hdmi1'', ''hdmi2''] }}'
+      value_template: '{{ state_attr(''media_player.tv_soundbar_local'', ''source'')
+        not in [''hdmi1'', ''hdmi2''] }}'
     then:
     - action: light.turn_on
       target:
@@ -3843,4 +3843,26 @@
         message: 'Nightly /config git snapshot failed (rc {{ snap.returncode if snap
           is defined else ''n/a'' }}): {{ (snap.stderr if snap is defined else '''')[:500]
           }}'
+  mode: single
+- id: '1796614008715'
+  alias: Brain4 - end manual Force Charge 15:00 (one-off 2026-12-07)
+  description: 'One-off: user asked to force-charge from 13:30 to 15:00 on 2026-12-07
+    (cheap 12-15c power). At 15:00 return Brain4 manual override to Auto if it is
+    still Force Charge, then disable this automation.'
+  triggers:
+  - trigger: time
+    at: '15:00:00'
+  conditions:
+  - condition: state
+    entity_id: input_select.brain4_manual_override
+    state: Force Charge
+  actions:
+  - action: input_select.select_option
+    target:
+      entity_id: input_select.brain4_manual_override
+    data:
+      option: Auto
+  - action: automation.turn_off
+    target:
+      entity_id: automation.brain4_end_manual_force_charge_15_00_one_off_2026_12_07
   mode: single

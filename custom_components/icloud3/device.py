@@ -95,6 +95,12 @@ import traceback
 import copy
 
 #<><><><><><><><><><><><><><><><><><><><><><><><><><><><><><><><><><><>
+# Stale location alert: alert when location age > max(floor, interval_secs * MULT), capped at MAX
+STALE_ALERT_FLOOR_INZONE_SECS  = 120 * 60     # stationary in a zone, long gaps are normal
+STALE_ALERT_FLOOR_AWAY_SECS    = 30 * 60      # away from a zone, tracking matters more
+STALE_ALERT_INTERVAL_MULT      = 3
+STALE_ALERT_MAX_SECS           = 4 * 3600
+
 class iCloud3_Device(TrackerEntity):
 
     def __init__(self, devicename, conf_device):
@@ -608,19 +614,6 @@ class iCloud3_Device(TrackerEntity):
             log_exception(err)
 
 #------------------------------------------------------------------------------
-    # UNUSED (10/31/2026) - not called anywhere. Commented out, delete after v3.8.0
-    # def _extract_devicename(self, device_field):
-    #     # The xxx_device field will contain a '>' if it is a valid devicename that will be used
-    #     if instr(device_field, '>'):
-    #         device_name = device_field.split(' >')[0].strip()
-    #     elif device_field.startswith('Select'):
-    #         device_name = ''
-    #     else:
-    #         device_name = device_field
-
-    #     return device_name
-
-#------------------------------------------------------------------------------
     def initialize_non_tracking_config_fields(self, conf_device):
         '''
         Set the device's fields to the configuration for fields not related to device
@@ -903,28 +896,6 @@ class iCloud3_Device(TrackerEntity):
             pass
 
 #--------------------------------------------------------------------
-    # UNUSED (10/31/2026) - not called anywhere. Commented out, delete after v3.8.0
-    # def update_conf_device_fields(self, updated_fields: dict):
-    #     '''
-    #     Update the Gb.conf_device parameters for the device. This is used to update
-    #     the device configuration from modules other than config_flow.
-
-    #     updated_fields - Dictionary of the fields to be updated
-    #                         {CONF_TRACKING_MODE: INACTIVE, parm2: value2}
-
-    #     1. entity_reg_utils - Update the tracking mode to inactive
-    #     '''
-
-    #     self.conf_device.update(updated_fields)
-
-    #     idx = Gb.conf_devices_idx_by_devicename[self.devicename]
-    #     Gb.conf_devices[idx] = self.conf_device
-    #     log_info_msg(   f"{self.devicename} > Update Configuration, "
-    #                     f"Parameters-{updated_fields}")
-
-    #     config_file.write_icloud3_configuration_file()
-
-#--------------------------------------------------------------------
     @property
     def fname_devicename(self):
         return (f"{self.fname} ({self.devicename})")
@@ -978,10 +949,6 @@ class iCloud3_Device(TrackerEntity):
             return ''
         else:
             return f", {TRACKING_MODE_DN[self.tracking_mode]}"
-
-    # UNUSED (10/31/2026) - not called anywhere. Commented out, delete after v3.8.0
-    # def is_statzone_name(self, zone_name):
-    #     return zone_name in Gb.StatZones_by_zone
 
     @property
     def AADev_icloud(self):
@@ -1169,37 +1136,6 @@ class iCloud3_Device(TrackerEntity):
     def isnot_disabled(self):
         return self.devicename not in Gb.ha_disabled_by_by_devicename
 
-    # UNUSED (10/31/2026) - not called anywhere. Commented out, delete after v3.8.0
-    # def monitor_evlog_display_event_msg(self, event_text):
-    #     '''
-    #     ----> Keeping this test to filter monitored device records
-    #     ----> filters the unwanted events but it causes a problem
-    #     ----> changing the EvLog display from one monitored device to another
-    #     ----> The display will not refresh to display the newly selected
-    #     ---> device without first selecting a tracked device.
-    #     '''
-    #     try:
-    #         if self.is_monitored is False:
-    #             return True
-
-    #         if event_text[:3] in EVLOG_UPDATE_BARS:
-    #             return False
-
-    #         if (instr(event_text, 'Battery')
-    #                 or instr(event_text, 'Near Devices')):
-    #             return True
-
-    #         if event_text.startswith('^'):
-    #             return True
-
-    #         if 'md_location_senors' in Gb.conf_sensors[CONF_SENSORS_MONITORED_DEVICES]:
-    #             return True
-
-    #     except Exception as err:
-    #         log_exception(err)
-
-    #     return False
-
     @property
     def is_online(self):
         return not self.is_offline
@@ -1321,7 +1257,7 @@ class iCloud3_Device(TrackerEntity):
                 and self.interval_secs > 60
                 and Gb.is_icloud3_startup_inprocess is False
                 and self.loc_data_secs > 0
-                and secs_since(self.loc_data_secs) > self.old_loc_threshold_secs * 5
+                and secs_since(self.loc_data_secs) > self.stale_alert_secs
                 and self.is_tracking_paused is False):
             self.stale_data_alert_shown = True
             self.write_ha_sensor_state(NEXT_UPDATE, f"{YELLOW_WARNING}OLD LOC")
@@ -1334,6 +1270,15 @@ class iCloud3_Device(TrackerEntity):
             update_alert_sensor(Source=self, name=self.fname, error='stale_location', clear=True)
 
 #--------------------------------------------------------------------
+    @property
+    def stale_alert_secs(self):
+        """ Location age (secs) after which the stale data alert is displayed:
+            max(state-dependent floor, interval * multiplier), capped at the maximum """
+        floor_secs = (STALE_ALERT_FLOOR_INZONE_SECS if self.isin_zone
+                                                    else STALE_ALERT_FLOOR_AWAY_SECS)
+        return min(max(floor_secs, self.interval_secs * STALE_ALERT_INTERVAL_MULT),
+                   STALE_ALERT_MAX_SECS)
+
     @property
     def is_mobapp_data_good(self):
         return not self.is_mobapp_data_old
@@ -1802,10 +1747,6 @@ class iCloud3_Device(TrackerEntity):
         distance = gps_distance_km(self.loc_data_gps, to_gps)
         distance = 0.0 if distance < .00002 else distance
         return distance
-
-    # UNUSED (10/31/2026) - not called anywhere. Commented out, delete after v3.8.0
-    # def Distance_m(self, Device_or_Zone):
-    #     return self.distance_m(Device_or_Zone.latitude, Device_or_Zone.longitude)
 
     def Distance_km(self, Device_or_Zone):
         return self.distance_km(Device_or_Zone.latitude, Device_or_Zone.longitude)

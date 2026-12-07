@@ -8,7 +8,7 @@ import homeassistant.helpers.config_validation as cv
 import voluptuous as vol
 from homeassistant.config_entries import SOURCE_IMPORT, ConfigEntry
 from homeassistant.const import CONF_SOURCE, MAJOR_VERSION, MINOR_VERSION, Platform
-from homeassistant.core import Event, HomeAssistant
+from homeassistant.core import HomeAssistant
 from homeassistant.helpers import service
 
 from .const import (
@@ -32,7 +32,7 @@ from .switch import (
 
 _LOGGER = logging.getLogger(__name__)
 
-PLATFORMS = ["switch"]
+PLATFORMS = [Platform.NUMBER, Platform.SWITCH]
 
 # HA 2026.11 expects config entry methods to return None on success; older
 # releases treat anything but a boolean as a failure.
@@ -58,15 +58,6 @@ CONFIG_SCHEMA = vol.Schema(
     {DOMAIN: vol.All(cv.ensure_list, [_DOMAIN_SCHEMA], _all_unique_names)},
     extra=vol.ALLOW_EXTRA,
 )
-
-
-async def reload_configuration_yaml(event: Event) -> None:
-    """Reload configuration.yaml."""
-    hass: HomeAssistant | None = event.data.get("hass")
-    if hass is not None:
-        await hass.services.async_call("homeassistant", "check_config", {})
-    else:
-        _LOGGER.error("HomeAssistant instance not found in event data.")
 
 
 async def async_setup(hass: HomeAssistant, config: dict[str, Any]) -> bool:
@@ -100,6 +91,10 @@ async def async_setup(hass: HomeAssistant, config: dict[str, Any]) -> bool:
         )
 
     if DOMAIN in config:
+        # Existing entries can start setup before their import flows finish.
+        hass.data.setdefault(DOMAIN, {})["__yaml__"] = {
+            entry[CONF_NAME] for entry in config[DOMAIN]
+        }
         for entry in config[DOMAIN]:
             hass.async_create_task(
                 hass.config_entries.flow.async_init(
@@ -116,15 +111,26 @@ async def async_setup_entry(
     config_entry: ConfigEntry,
 ) -> bool | None:
     """Set up the component."""
-    data = hass.data.setdefault(DOMAIN, {})
+    if config_entry.source == SOURCE_IMPORT and config_entry.unique_id not in (
+        hass.data.get(DOMAIN, {}).get("__yaml__", ())
+    ):
+        _LOGGER.warning(
+            "Deleting Adaptive Lighting switch '%s' because it was removed from YAML",
+            config_entry.unique_id,
+        )
+        # Removal takes the setup lock. Let this setup finish first, without
+        # forwarding either platform or registering the update listener.
+        hass.async_create_task(hass.config_entries.async_remove(config_entry.entry_id))
+        return _entry_result(ok=True)
 
-    # This will reload any changes the user made to any YAML configurations.
-    # Called during 'quick reload' or hass.reload_config_entry
-    hass.bus.async_listen("hass.config.entry_updated", reload_configuration_yaml)
+    data = hass.data.setdefault(DOMAIN, {})
 
     undo_listener = config_entry.add_update_listener(async_update_options)
     data[config_entry.entry_id] = {UNDO_UPDATE_LISTENER: undo_listener}
-    await hass.config_entries.async_forward_entry_setups(config_entry, PLATFORMS)
+    # HA awaits each platform's entity additions. Forward one at a time so an
+    # enabled number restores before the switch can send its first adaptation.
+    for platform in PLATFORMS:
+        await hass.config_entries.async_forward_entry_setups(config_entry, [platform])
 
     return _entry_result(ok=True)
 
@@ -139,21 +145,32 @@ async def async_unload_entry(
     config_entry: ConfigEntry,
 ) -> bool | None:
     """Unload a config entry."""
-    unload_ok = await hass.config_entries.async_forward_entry_unload(
-        config_entry,
-        "switch",
-    )
-    data = hass.data[DOMAIN]
-    data[config_entry.entry_id][UNDO_UPDATE_LISTENER]()
-    if unload_ok:
-        data.pop(config_entry.entry_id)
+    data = hass.data.get(DOMAIN, {})
+    if config_entry.entry_id not in data:
+        return _entry_result(ok=True)  # A deleted YAML import never set up platforms.
 
-    if len(data) == 1 and ATTR_ADAPTIVE_LIGHTING_MANAGER in data:
-        # no more config_entries
+    # Unload every platform: leaving the number entity loaded here would
+    # strand it when the entry is removed or reloaded.
+    unload_ok = await hass.config_entries.async_unload_platforms(
+        config_entry,
+        PLATFORMS,
+    )
+    if not unload_ok:
+        return False
+
+    entry = data.pop(config_entry.entry_id)
+    entry[UNDO_UPDATE_LISTENER]()
+    if (switch := entry.get(Platform.SWITCH)) is not None:
+        switch.manager.remove_unowned_lights(switch.lights)
+
+    # Keys that are not config entries; "__yaml__" must outlive the entries so
+    # a later reload can tell imported YAML switches from deleted ones.
+    non_entry_keys = {ATTR_ADAPTIVE_LIGHTING_MANAGER, "__yaml__"}
+    if ATTR_ADAPTIVE_LIGHTING_MANAGER in data and data.keys() <= non_entry_keys:
         manager = data.pop(ATTR_ADAPTIVE_LIGHTING_MANAGER)
         manager.disable()
 
     if not data:
         hass.data.pop(DOMAIN)
 
-    return _entry_result(ok=unload_ok)
+    return _entry_result(ok=True)

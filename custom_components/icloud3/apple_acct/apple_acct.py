@@ -23,7 +23,7 @@ from ..const                import (EVLOG_NOTICE, EVLOG_ALERT,
 from ..const_config         import (CONF_AUTH_METHODS, CURRENT, PUSH, TEXT, TEXT_1, TEXT_2, HWKEY,
                                     CONF_APPLE_ACCT, CONF_PASSWORD, AUTH_METHOD_FNAME, )
 from ..const_char           import (LINK, RLINK, LLINK, DOTS, RED_X, NL3, CRLF_DOT, CRLF_STAR,
-                                    CRLF_CHK, CRLF_HDOT, )
+                                    CRLF_CHK, CRLF_HDOT, RARROW, )
 from ..utils.utils          import (instr, is_empty, isnot_empty, list_add, list_del, list_to_str, dict_del,
                                     encode_password, decode_password, apple_user, is_running_in_event_loop, )
 from ..utils                import file_io
@@ -32,7 +32,7 @@ from ..utils.time_util      import (time_now, time_now_secs, secs_to_time, s2t, 
                                     secs_since, secs_to_hhmm, next_min_mark_secs, format_date,
                                     format_secs_since, format_age, format_time_age )
 from ..utils.messaging      import (post_event, post_alert, post_alert, post_error_msg,
-                                    post_greenbar_msg, update_alert_sensor,
+                                    post_greenbar_msg, update_alert_sensor, post_rawdata,
                                     _evlog, _log, more_info, add_log_file_filter,
                                     log_info_msg, log_error_msg, log_debug_msg, log_warning_msg,
                                     log_exception, log_banner, )
@@ -53,6 +53,7 @@ from re                     import match
 import srp
 import hashlib
 from time                   import sleep
+import threading
 import base64
 import logging
 LOGGER = logging.getLogger(f"icloud3.pyicloud_ic3")
@@ -75,6 +76,29 @@ SRP_SIGNIN_TOKEN_INFO_MAX_AGE_SECS = 60
 # the same apple_id. Apple refuses a second proof sent seconds after the first
 # with a 503. A ~30-sec gap has been seen to work, this is not a published limit.
 SRP_SIGNIN_MIN_INTERVAL_SECS = 30
+
+# Only one authentication (login) at a time for an apple_id. On a slow network a
+# token accountLogin can take 1-2 mins. The location requests sent meanwhile get a
+# 450 and each one started another login (5 at once, gkelly 12/03). A request that
+# needs a reauth while a login is running waits for it and uses its result.
+# The lock is by apple_id, not by AppleAcct object, an iCloud3 restart creates a
+# new AppleAcct while the old one is still being used by the tracking loop.
+AUTH_IN_PROGRESS_WAIT_SECS = 150
+_auth_lock_by_apple_id = {}
+_auth_started_secs_by_apple_id = {}
+_auth_locks_lock = threading.Lock()
+
+def _auth_lock(apple_id):
+    with _auth_locks_lock:
+        if apple_id not in _auth_lock_by_apple_id:
+            _auth_lock_by_apple_id[apple_id] = threading.RLock()
+        return _auth_lock_by_apple_id[apple_id]
+
+def is_auth_in_progress(apple_id):
+    '''
+    An authentication (login) for this apple_id is running in another thread
+    '''
+    return _auth_started_secs_by_apple_id.get(apple_id, 0) > 0
 
 # While an Auth Code is needed (is_reauth_needed), the tracking loop's reauth (Find My
 # 421/450/500) sends a Password SRP signin at most this often. The token login is still
@@ -214,7 +238,15 @@ class AppleAcctManager(object):
                 raise AppleAcctFailedLoginException(msg)
 
 
-            list_add(Gb.AppleAccts, self)
+            # Set before the AppleAcct is added to Gb.AppleAccts. The icloud3_alerts sensor
+            # (event loop) reads it while this object is still being built (executor) (#744)
+            self.alerts_by_alert_key = {}           # Items that will be added to the icloud3_alerts sensor
+
+            # A validate-only AppleAcct (Configure/startup username/password check) is not
+            # a real Apple Acct, it is never logged into and must not be listed. It is added
+            # before the login so the login's alerts (Source=self) are found by alert_key_source
+            if srp_validate_only is False:
+                list_add(Gb.AppleAccts, self)
             self.setup_time     = time_now()
             self.user           = {"accountName": apple_id, "password": password}
             self.apple_id       = apple_id
@@ -264,8 +296,7 @@ class AppleAcctManager(object):
             self.name                 = ''
             self.account_country_code = ''          # accountCountryCode fro data when token was refreshed
             self.srp_upw_valid_secs   = 0           # time when the srp password was validated and accepted
-            self.alerts_by_alert_key  = {}           # Items that will be added to the icloud3_alerts sensor
-            self.fmly_missing_cnt_by_prs_id        = {}  # Refreshes in a row without a Family member's devices
+            self.fmly_missing_cnt_by_prs_id       = {}  # Refreshes in a row without a Family member's devices
             self.fmly_missing_retry_secs_by_prs_id = {}  # No refresh for that member's Devices until this time
 
             self.config_flow_login   = config_flow_login  # Indicates this AppleAcct object is beinging created from config_flow
@@ -422,6 +453,9 @@ class AppleAcctManager(object):
         self.login_successful_srp        = None   # None=SRP not done, True=OK, False=Failed
         self.auth_failed_503             = False
         self.is_authenticated            = False  # ICloud access has been authenticated via pw or token
+        self.login_request_secs          = 0      # Time the last accountLogin request took
+        self.findme_450_cnt              = 0      # refreshClient 450 responses in a row
+        self.location_refused_alert_posted = False
 
         self.trusted_phone_data          = []
         self.trusted_phone_number_by_devid = {}
@@ -619,26 +653,93 @@ class AppleAcctManager(object):
         '''
         return Gb.conf_apple_accounts[0][CONF_APPLE_ACCT] == self.apple_id
 
-#----------------------------------------------------------------------------
-    # UNUSED (10/31/2026) - not called anywhere. Commented out, delete after v3.8.0
-    # def setup_new_apple_account_session(self):
-    #     '''
-    #     Initialize the session file and authenticate the apple account access. This
-    #     will force Apple to display a new Authentication code
-    #     '''
-    #     self.session_data       = {}
-    #     self.session_data_token = {}
-    #     self.session_token      = ''
-    #     self.session_id         = ''
-    #     self.trust_token        = ''
-
-    #     self.authenticate()
-
-
 #<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>
 #           HANDLE ACCOUNT AUTHENTICATION
 #<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>
     def authenticate(self, refresh_session=False, srp_wait=True):
+        '''
+        Authenticate the Apple Account. Only one authentication runs at a time for
+        an apple_id. If one is already running in another thread, wait for it to
+        finish and use its result instead of sending another login.
+        (see AUTH_IN_PROGRESS_WAIT_SECS)
+        '''
+        auth_lock = _auth_lock(self.apple_id)
+
+        # The RLock is reentrant, an authentication called from inside this
+        # thread's authentication gets it right away
+        if auth_lock.acquire(blocking=False) is False:
+            started_secs = _auth_started_secs_by_apple_id.get(self.apple_id, 0)
+            log_info_msg(   f"{self.apple_user}, Authentication already in progress "
+                            f"(started {format_age(started_secs)}), "
+                            f"Waiting for it to finish")
+
+            if auth_lock.acquire(timeout=AUTH_IN_PROGRESS_WAIT_SECS):
+                auth_lock.release()
+                log_info_msg(   f"{self.apple_user}, Authentication in progress finished, "
+                                f"Authenticated-{self.is_authenticated}")
+            else:
+                log_info_msg(   f"{self.apple_user}, Authentication in progress did not "
+                                f"finish in {AUTH_IN_PROGRESS_WAIT_SECS} secs, "
+                                f"Authentication not done")
+
+            return self.is_authenticated
+
+        is_outer_auth = self.apple_id not in _auth_started_secs_by_apple_id
+        if is_outer_auth:
+            _auth_started_secs_by_apple_id[self.apple_id] = time_now_secs()
+        try:
+            return self._authenticate(refresh_session=refresh_session, srp_wait=srp_wait)
+
+        finally:
+            if is_outer_auth:
+                _auth_started_secs_by_apple_id.pop(self.apple_id, None)
+            auth_lock.release()
+
+#----------------------------------------------------------------------------
+    @property
+    def is_location_data_refused(self):
+        '''
+        The login worked but Apple refused the location requests (refreshClient 450)
+        and no device data has been received. The devices could not be checked, they
+        are not missing from the Apple Acct.
+        '''
+        return (self.findme_450_cnt > 0
+                and is_empty(self.AADev_by_device_id))
+
+#----------------------------------------------------------------------------
+    def post_location_refused_alert(self, cleared=False):
+        '''
+        Apple accepted the login but keeps refusing the location requests (450). This is
+        a network problem, not an Apple Acct or device configuration problem.
+        (gkelly 12/03, Starlink, accountLogin took 1-2 mins, 450 loop for 56 mins)
+        '''
+        if cleared:
+            self.location_refused_alert_posted = False
+            post_event( f"{EVLOG_NOTICE}Apple Location Requests > {self.apple_user}, "
+                        f"Working again after {self.findme_450_cnt} refused requests (Code-450)")
+            return
+
+        if self.location_refused_alert_posted:
+            return
+        self.location_refused_alert_posted = True
+
+        login_time_msg = ''
+        if self.login_request_secs >= 10:
+            login_time_msg = (f"{CRLF_DOT}The last Apple Acct login request took "
+                            f"{self.login_request_secs} secs (usually 1-2 secs)")
+
+        post_alert( f"APPLE LOCATION REQUESTS REFUSED > {self.apple_user}, "
+                    f"The Apple Acct login was successful but Apple refused the "
+                    f"location requests (Code-450) {self.findme_450_cnt} times in a row"
+                    f"{login_time_msg}"
+                    f"{CRLF_DOT}This is usually caused by a slow or unstable Internet "
+                    f"connection (Starlink, cellular, VPN), not by an Apple Acct or "
+                    f"device configuration problem"
+                    f"{CRLF_DOT}iCloud3 will keep retrying. Restart iCloud3 if it does "
+                    f"not recover after the Internet connection is working normally")
+
+#----------------------------------------------------------------------------
+    def _authenticate(self, refresh_session=False, srp_wait=True):
         '''
         Handles authentication, and persists cookies so that
         subsequent logins will not cause additional e-mails from Apple.
@@ -664,19 +765,27 @@ class AppleAcctManager(object):
 
         # self.is_reauth_needed = self._set_is_reauth_needed
 
+        # Each auth method tried and its result, for the EvLog RawData Traffic msg
+        auth_steps = []
+
         # Validate token - Consider authenticated if token is valid (POST=validate)
         if (refresh_session is False
                 and self.session_data.get('session_token')
                 and 'dsid' in self.params):
             self.login_auth_method = "ValidToken"
             login_successful = self._validate_token()
+            auth_steps.append(f"Validate-{'OK' if login_successful else 'Fail'}")
 
             log_debug_msg(f"{self.apple_user}, {self.login_auth_method}, {login_successful=}")
 
         # Authenticate - Sign into Apple Account (POST=/signin)
         if login_successful is False:
             self.login_auth_method = "TrustToken"
+            # No session token - _authenticate_with_token fails without an Apple request
+            # (the Configure reauth screen clears it)
+            has_token = bool(self.session_data.get("session_token"))
             login_successful = self._authenticate_with_token()
+            auth_steps.append(f"Token-{'OK' if login_successful else 'Fail' if has_token else 'None'}")
 
             log_debug_msg(f"{self.apple_user}, {self.login_auth_method}, {login_successful=}")
 
@@ -686,6 +795,7 @@ class AppleAcctManager(object):
             # Waiting for an Auth Code, the tracking loop's Password SRP was sent recently
             if self._is_reauth_needed_srp_too_soon(srp_wait):
                 self._set_srp_return_error_code()
+                auth_steps.append("Password-Skip")
 
             else:
                 # The token was refused so a new password signin is needed. Drop the saved
@@ -697,6 +807,11 @@ class AppleAcctManager(object):
 
                 if login_successful is False:
                     self._set_srp_return_error_code()
+
+                # Not sent - Skipped by the SRP signin interval check or failed before
+                # the signin/init request
+                auth_steps.append(  f"Password-"
+                                    f"{'OK' if login_successful else 'Fail' if self.srp_signin_sent else 'Skip'}")
 
         #TESTCODE
         # login_successful = False
@@ -753,7 +868,26 @@ class AppleAcctManager(object):
 
         self.set_trust_token_expire_in_days()
 
+        self.post_auth_rawdata(
+                    f"{'Reauth' if refresh_session else 'Login'}, "
+                    f"{RARROW.join(auth_steps).strip()}"
+                    f"{', Need Code' if self.is_reauth_needed else ''}")
+
         return self.is_authenticated
+
+#----------------------------------------------------------------------------
+    def post_auth_rawdata(self, auth_msg):
+        '''
+        Post the authentication info msg in the EvLog RawData Traffic.
+        The Apple request msgs only show the endpoint and response code. This shows the
+        auth method that was used and its result.
+
+            •• Auth.. > gco**1**21@, Reauth, Token-Fail → Password-OK, Need Code
+        '''
+        try:
+            post_rawdata(self.apple_id, f"Auth.. > {self.apple_user}, {auth_msg}")
+        except Exception as err:
+            log_exception(err)
 
 #----------------------------------------------------------------------------
     def _authenticate_with_token(self):
@@ -847,61 +981,6 @@ class AppleAcctManager(object):
             log_exception(err)
 
         return False
-
-#----------------------------------------------------------------------------
-    # UNUSED (10/31/2026) - not called anywhere. Commented out, delete after v3.8.0
-    # def authenticate_with_password(self):
-    #     '''
-    #     Sign into Apple account with password. This can be called by:
-    #         - the verify_apple_id_password fct in ValidateAppleAcctUPW
-    #         - the authenticate fct in AppleAcctManager
-
-    #     Return:
-    #         True - Successful login
-    #         False - Invalid Password or other error
-    #     '''
-    #     log_info_msg(f"{self.apple_user}, Authenticate with Password")
-    #     post_greenbar_msg(f"Apple Acct > {self.apple_user}, Auth with Password")
-
-    #     headers = self.get_auth_headers()
-
-    #     url = f"{self.AUTH_ENDPOINT}/signin"
-    #     params = {"isRememberMeEnabled": "true"}
-    #     login_data = {  "accountName": self.apple_id,
-    #                     "password": self.password,
-    #                     "rememberMe": True,
-    #                     "trustTokens": []}
-
-    #     if self.session_data.get("trust_token"):
-    #         login_data["trustTokens"] = [self.session_data.get("trust_token")]
-
-    #     try:
-    #         self.data = icloud_io.post(self, url, params=params, data=login_data,
-    #                                                 headers=headers,)
-
-    #         self.response_code_pw = self.response_code
-    #         self.auth_failed_503  = self.auth_failed_503 or self.response_code==503
-
-    #         self._handle_accept_terms_of_use(login_data)
-    #         if self.terms_of_use_update_needed:
-    #             return False
-
-    #         return ('session_token' in self.session_data)
-
-    #     except AppleAcctAPIResponseException as err:
-    #         log_debug_msg(  f"{self.apple_user}, "
-    #                         f"Authenticate with password > Failed, Password is not valid, "
-    #                         f"Error-{err}")     #, 2fa Needed-{self.is_reauth_needed}")
-    #         raise AppleAcctFailedLoginException()
-
-    #     except Exception as err:
-    #         log_debug_msg(  f"{self.apple_user}, "
-    #                         f"Authenticate with password > Failed, "
-    #                         f"Other Error, {err}")
-    #         log_exception(err)
-    #         return False
-
-    #     return False
 
 #----------------------------------------------------------------------------
     def authenticate_with_password_srp(self, apple_id=None, password=None, srp_wait=True):
@@ -1042,7 +1121,9 @@ class AppleAcctManager(object):
         Return Apple's first serviceErrors code ('-900007') from a response, or ''
         '''
         try:
-            return str(data['serviceErrors'][0]['code'])
+            # Apple uses 'serviceErrors' or 'service_errors' (verify/trusteddevice/securitycode)
+            service_errors = data.get('serviceErrors') or data.get('service_errors')
+            return str(service_errors[0]['code'])
         except Exception:
             return ''
 
@@ -1430,50 +1511,6 @@ class AppleAcctManager(object):
             log_exception(err)
 
         return False
-
-#----------------------------------------------------------------------------
-    # UNUSED (10/31/2026) - not called anywhere. Commented out, delete after v3.8.0
-    # def is_session_trusted_auth_check(self):
-    #     '''
-    #     Re-trigger the 2FA push notification popup on all trusted devices
-    #     WITHOUT deleting session/cookie files or re-doing password authentication.
-
-    #     This works by GETting /appleauth/auth with the existing session headers.
-    #     Apple re-dispatches the push to all trusted devices if the session is
-    #     still in a pending-2FA-challenge state.
-
-    #     Returns:
-    #         True  - Session has expired; full re-auth needed
-    #         False - Push re-sent, session still valid, phone numbers re-captured
-    #     '''
-    #     headers = self.get_auth_headers()
-    #     url     = f"{self.AUTH_ENDPOINT}/auth"
-
-    #     try:
-    #         log_info_msg(f"{self.apple_user}, Check Session Trust")
-
-    #         data = icloud_io.get(self, url, headers=headers)
-
-    #         # Get trusted phone numbers and hwkeys
-    #         if self.response_code in (200, 409):
-    #             self.get_trusted_devices()
-    #             log_debug_msg(f"{self.apple_user}, Session Trust Valid ({self.response_code}))")
-    #             return True
-
-    #         log_debug_msg(  f"{self.apple_user}, Session Trust Invalid ({self.response_code})")
-    #         return False
-
-    #     except AppleAcctAPIResponseException as err:
-    #         # 403/404 means session is fully expired — need fresh login
-    #         if self.response_code in (403, 404):
-    #             log_warning_msg(f"{self.apple_user}, Session Trust Expired ({self.response_code})")
-    #         else:
-    #             log_warning_msg(f"{self.apple_user}, Session Trust Error ({self.response_code})")
-
-    #     except Exception as err:
-    #         log_exception(err)
-
-    #     return True
 
 #----------------------------------------------------------------------------
     def is_session_still_trusted(self):
@@ -2028,10 +2065,6 @@ class AppleAcctManager(object):
         '''Returns True if the session is trusted.'''
         return self.data.get("hsaTrustedBrowser", False)
 
-    # UNUSED (10/31/2026) - not called anywhere. Commented out, delete after v3.8.0
-    # def new_log_in_needed(self, apple_id):
-    #     return apple_id != self.apple_id
-
     @property
     def aadevice_dnames(self):
         aadevice_dnames = [aadevice_dname
@@ -2039,18 +2072,6 @@ class AppleAcctManager(object):
         aadevice_dnames.sort()
 
         return aadevice_dnames
-
-#----------------------------------------------------------------------------
-    # UNUSED (10/31/2026) - not called anywhere. Commented out, delete after v3.8.0
-    # def _get_webservice_url(self, ws_key):
-    #     '''Get webservice URL, raise an exception if not exists.'''
-    #     try:
-    #         if self.webservices.get(ws_key) is None:
-    #             return None
-
-    #         return self.webservices[ws_key]["url"]
-    #     except:
-    #         return None
 
 #----------------------------------------------------------------------------
     def update_token_pw_valid_reauth_data(self):
@@ -2151,7 +2172,21 @@ class AppleAcctManager(object):
         icloud_io.put(self, url, headers=headers)
 
         # Apple answers this endpoint with a 202 (Accepted), not a 200/204
-        return self.response_code in (200, 202, 204)
+        is_sent = self.response_code in (200, 202, 204)
+        self.post_auth_rawdata( f"Auth Code Sent, Push" if is_sent else
+                                f"Auth Code Not Sent, Push{self._auth_code_result_code()}")
+
+        return is_sent
+
+#----------------------------------------------------------------------------
+    def _auth_code_result_code(self):
+        '''
+        Return the response code and Apple's serviceError code for the auth code msgs
+            ' (423/-22981)'
+        '''
+        service_error = self._srp_service_error_code(getattr(self.iCloudSession, 'data', {}))
+        service_error = f"/{service_error}" if service_error else ''
+        return f" ({self.response_code}{service_error})"
 
 #----------------------------------------------------------------------------
     def validate_2fa_push_popup_window_code(self, code):
@@ -2169,6 +2204,7 @@ class AppleAcctManager(object):
             if error.code == -21669:
                 log_error_msg(  f"Apple Acct > {self.account_owner}, "
                                 f"Incorrect Authentication Code")
+                self.post_auth_rawdata(f"Auth Code Rejected, Push ({error.code})")
                 return False
 
         except Exception as err:
@@ -2181,6 +2217,7 @@ class AppleAcctManager(object):
         if self.response_code == 400:
             log_error_msg(  f"Apple Acct > {self.account_owner}, "
                             f"Incorrect Authentication Code")
+            self.post_auth_rawdata(f"Auth Code Rejected, Push{self._auth_code_result_code()}")
             return False
 
         self.trust_session()
@@ -2196,6 +2233,7 @@ class AppleAcctManager(object):
             self.update_token_pw_valid_reauth_data()
 
         log_debug_msg(f"{self.apple_user}, Auth Code {valid_msg}")
+        self.post_auth_rawdata(f"Auth Code {valid_msg}, Push")
         post_greenbar_msg('')
 
         # Return true if 2fa code was successful
@@ -2342,6 +2380,7 @@ class AppleAcctManager(object):
 
             if self.response_code in (200, 202, 204):
                 log_info_msg(f"{self.apple_user}, Text Authentication Code sent to Phone-{phone_id}")
+                self.post_auth_rawdata(f"Auth Code Sent, Text{phone_id}")
                 return True
 
             # Apple accepted the request but refused to send the code. 423 is the
@@ -2349,6 +2388,7 @@ class AppleAcctManager(object):
             # number and Apple will not send another one for a while.
             log_error_msg(  f"{self.apple_user}, Apple did not send the Text Authentication "
                             f"Code to Phone-{phone_id}, {self.response_code_desc}")
+            self.post_auth_rawdata(f"Auth Code Not Sent, Text{phone_id}{self._auth_code_result_code()}")
 
             return False
 
@@ -2380,6 +2420,7 @@ class AppleAcctManager(object):
         except AppleAcctAPIResponseException as err:
             if err.code == -21669:
                 log_error_msg(f"{self.apple_user}, Incorrect Text Authentication Code")
+            self.post_auth_rawdata(f"Auth Code Rejected, Text{phone_id} ({err.code})")
             return False
         except Exception as err:
             log_exception(err)
@@ -2390,6 +2431,7 @@ class AppleAcctManager(object):
         # session and logging in again would fail anyway.
         if self.response_code == 400:
             log_error_msg(f"{self.apple_user}, Incorrect Text Authentication Code")
+            self.post_auth_rawdata(f"Auth Code Rejected, Text{phone_id}{self._auth_code_result_code()}")
             return False
 
         # Same trust+relogin sequence as validate_2fa_code()
@@ -2399,6 +2441,8 @@ class AppleAcctManager(object):
 
         if self.is_reauth_needed is False:
             self.update_token_pw_valid_reauth_data()
+
+        self.post_auth_rawdata(f"Auth Code {'Rejected' if self.is_reauth_needed else 'Accepted'}, Text{phone_id}")
 
         return not self.is_reauth_needed
 
@@ -2469,24 +2513,6 @@ class AppleAcctManager(object):
 
         except Exception as err:
             log_exception(err)
-
-#----------------------------------------------------------------------------
-    # UNUSED (10/31/2026) - not called anywhere. Commented out, delete after v3.8.0
-    # def untrust_session(self):
-    #     '''
-    #     Initialize the session file and authenticate the apple account access. This
-    #     will force Apple to display a new Authentication code
-    #     '''
-    #     if secs_since(self.srp_upw_valid_secs) < SRP_SIGNIN_TOKEN_INFO_MAX_AGE_SECS:
-    #         return
-
-    #     self.session_data['session_token'] = ''
-    #     self.session_data['trust_token']   = ''
-    #     self.session_token = ''
-    #     self.trust_token   = ''
-
-    #     self.delete_trust_cookie()
-    #     self.clear_srp_signin_session()
 
 #----------------------------------------------------------------------------
     def untrust_session_and_authenticate(self):
@@ -2773,12 +2799,6 @@ class AppleAcctManager(object):
         return data
 
 #----------------------------------------------------------------------------
-    # UNUSED (10/31/2026) - not called anywhere. Commented out, delete after v3.8.0
-    # @staticmethod
-    # def _log_pw(password):
-    #     return f"{password[:4]}{DOTS}{password[4:]}"
-
-#----------------------------------------------------------------------------
     def __repr__(self):
         try:
             return f"⢸{self.apple_id_account_owner}⡇"
@@ -2824,20 +2844,6 @@ class AppleAcctFailedLoginException(AppleAcctException):
 class AppleAcct2FARequiredException(AppleAcctException):
     '''iCloud 2SA required exception.'''
     pass
-
-#----------------------------------------------------------------------------
-# UNUSED (10/31/2026) - not called anywhere. Commented out, delete after v3.8.0
-# class AppleAcct2SARequiredException(AppleAcctException):
-#     """iCloud 2SA required exception."""
-#     def __init__(self, apple_id):
-#         message = f"Two-step authentication required for account: {apple_id}"
-#         super().__init__(message)
-
-#----------------------------------------------------------------------------
-# UNUSED (10/31/2026) - not called anywhere. Commented out, delete after v3.8.0
-# class AppleAcctNoStoredPasswordAvailableException(AppleAcctException):
-#     '''iCloud no stored password exception.'''
-#     pass
 
 #----------------------------------------------------------------------------
 class AppleAcctNoDevicesException(AppleAcctException):

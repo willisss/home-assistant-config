@@ -34,7 +34,7 @@ from .const_config   import (DEFAULT_GENERAL_CONF, DEFAULT_TRACKING_CONF, CONF_U
                              CONF_OLD_LOCATION_ADJUSTMENT, CONF_MAX_INTERVAL,
                              CONF_OFFLINE_INTERVAL, CONF_EXIT_ZONE_INTERVAL,
                              CONF_MOBAPP_ALIVE_INTERVAL, CONF_WAZE_REGION, CONF_WAZE_MAX_DISTANCE,
-                             CONF_WAZE_MIN_DISTANCE, CONF_WAZE_REALTIME, CONF_PASSWORD_SRP_ENABLED,
+                             CONF_WAZE_MIN_DISTANCE, CONF_WAZE_REALTIME,
                              CONF_WAZE_HISTORY_DATABASE_USED, CONF_WAZE_HISTORY_MAX_DISTANCE,
                              CONF_WAZE_HISTORY_TRACK_DIRECTION, CONF_STAT_ZONE_FNAME,
                              CONF_STAT_ZONE_BASE_LATITUDE, CONF_STAT_ZONE_BASE_LONGITUDE,
@@ -59,9 +59,10 @@ class GlobalVariables(object):
     '''
 
     # Fixed variables set during iCloud3 loading that will not change
+    # Betas are '3.8.2-b1', the same as the manifest version and the GitHub tag (v3.8.2-b1)
     if VERSION_BETA:
-        version                     = f"{VERSION}-beta.{VERSION_BETA}"
-        version_beta                = f"-beta.{VERSION_BETA}"
+        version                     = f"{VERSION}-b{VERSION_BETA}"
+        version_beta                = f"-b{VERSION_BETA}"
     else:
         version                     = VERSION
         version_beta                = ''
@@ -287,7 +288,8 @@ class GlobalVariables(object):
     # From HA Entity Registry - mobapp_interface.get_entity_registry_mobile_app_devices
     mobapp_id_by_mobapp_dname       = {}
     mobapp_dname_by_mobapp_id       = {}
-    mobapp_id_by_disabled_mobapp_dname = {}   # Disabled device_trackers, not in the selection list
+    mobapp_id_by_disabled_mobapp_dname = {}   # MobApp devices that are Disabled in HA
+    mobapp_fname_by_disabled_mobapp_dname = {}  # Friendly name of disabled devices (no state, so from the registries)
     mobapp_dname_by_webhook_id      = {}      # mobile_app config entry webhook_id, used for notify
     disabled_sensors_by_mobapp_dname = {}     # {mobapp_dname: {'battery_level': sensor entity_id disabled in HA}}
     mobapp_dnames_watchos           = []      # watchOS app, no last_update_trigger sensor or notify service
@@ -306,8 +308,6 @@ class GlobalVariables(object):
     MobileApp_data                  = {}  # data dict from hass.data['mobile_app']
     MobileApp_device_fnames         = []  # fname = name_by_user or name in mobile_app device entry
     MobileApp_fnames_x_mobapp_id    = {}  # All mobapp_fnames by mobapp_deviceid (both ways)
-    # UNUSED (11/01/2026) - replaced by mobapp_fnames_disabled, delete after v3.8.0
-    # MobileApp_fnames_disabled       = []
 
     Zones                           = []  # Zones object list
     Zones_by_zone                   = {}  # Zone object by zone name for HA Zones and iC3 Pseudo Zones
@@ -446,6 +446,7 @@ class GlobalVariables(object):
     restore_state_commit_cnt  = 0               # Set a callback timmer to commit te changes to the restore_state file
     restore_state_file_data   = {}
     restore_state_profile     = {}
+    restore_state_other_items = {}              # Non-config items kept across restarts (EvLog Show RawData, etc.)
     restore_state_devices     = {}
 
     # This stores the type of configuration parameter change done in the config_flow module

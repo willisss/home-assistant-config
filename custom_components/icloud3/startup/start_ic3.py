@@ -43,7 +43,7 @@ from ..const_config     import (TRIGGER, ZONE, BATTERY_STATUS, CONF_ENCODE_PASSW
                                 CONF_DISTANCE_BETWEEN_DEVICES, CONF_LOG_LEVEL,
                                 CONF_LOG_LEVEL_DEVICES, CONF_DISPLAY_ZONE_FORMAT,
                                 CONF_DEVICE_TRACKER_STATE_SOURCE, CONF_DISPLAY_GPS_LAT_LONG,
-                                CONF_PASSWORD_SRP_ENABLED, CONF_CENTER_IN_ZONE,
+                                CONF_CENTER_IN_ZONE,
                                 CONF_DISCARD_POOR_GPS_INZONE, CONF_WAZE_USED, CONF_WAZE_REGION,
                                 CONF_WAZE_MAX_DISTANCE, CONF_WAZE_MIN_DISTANCE, CONF_WAZE_REALTIME,
                                 CONF_WAZE_HISTORY_DATABASE_USED, CONF_WAZE_HISTORY_MAX_DISTANCE,
@@ -126,7 +126,6 @@ def initialize_directory_filenames():
     """ Set up common directories and file names """
 
 
-    # icloud3_config_dir                = f"{DOMAIN}.config"
     icloud3_config_dir                = f"{DOMAIN}"
     Gb.ha_config_directory            = Gb.hass.config.path()
     Gb.ha_storage_directory           = Gb.hass.config.path(STORAGE_DIR)
@@ -354,8 +353,6 @@ def initialize_global_variables():
     Gb.gps_accuracy_threshold       = DEFAULT_GENERAL_CONF[CONF_GPS_ACCURACY_THRESHOLD]
     Gb.old_location_threshold       = DEFAULT_GENERAL_CONF[CONF_OLD_LOCATION_THRESHOLD] * 60
     Gb.old_location_adjustment      = DEFAULT_GENERAL_CONF[CONF_OLD_LOCATION_ADJUSTMENT] * 60
-    # Gb.password_srp_enabled         = DEFAULT_TRACKING_CONF[CONF_PASSWORD_SRP_ENABLED]
-
     Gb.tfz_tracking_max_distance    = DEFAULT_GENERAL_CONF[CONF_TFZ_TRACKING_MAX_DISTANCE]
 
     Gb.is_waze_dist_method_used    = True
@@ -418,8 +415,6 @@ def set_global_variables_from_conf_parameters(evlog_msg=True):
         if Gb.www_evlog_js_directory not in Gb.conf_profile[CONF_PICTURE_WWW_DIRS]:
             list_add(Gb.conf_profile[CONF_PICTURE_WWW_DIRS], Gb.www_evlog_js_directory)
         Gb.picture_www_dirs             = Gb.conf_profile[CONF_PICTURE_WWW_DIRS]
-
-        Gb.password_srp_enabled         = Gb.conf_tracking[CONF_PASSWORD_SRP_ENABLED]
 
         Gb.um                           = Gb.conf_general[CONF_UNIT_OF_MEASUREMENT]
         Gb.time_format_12_hour          = Gb.conf_general[CONF_TIME_FORMAT].startswith('12')
@@ -548,11 +543,6 @@ def ha_startup_completed(dummy_parameter):
 def ha_stopping(dummy_parameter):
     post_event("HA Shutting Down")
     Gb.EvLog.display_user_message("HA Shutting Down")
-
-#------------------------------------------------------------------------------
-# UNUSED (10/31/2026) - not called anywhere. Commented out, delete after v3.8.0
-# def ha_restart(dummp_parameter):
-#     Gb.hass.services.call("homeassistant", "restart")
 
 #------------------------------------------------------------------------------
 #
@@ -784,11 +774,6 @@ def set_zone_display_as():
 #   'reinitialize_config_parameters' is run in device_tracker.start_icloud3 when iCloud3
 #   starts or is restarted before the config_ic3.yaml parameter file is processed
 #
-#------------------------------------------------------------------------------
-# UNUSED (10/31/2026) - not called anywhere. Commented out, delete after v3.8.0
-# def load_ha_config_parameters(ha_config_yaml_and_defaults):
-#     Gb.config_parm_initial_load = {k:v for k, v in ha_config_yaml_and_defaults.items()}
-#     reinitialize_config_parameters()
 
 def reinitialize_config_parameters():
     Gb.config_parm = Gb.config_parm_initial_load.copy()
@@ -1218,15 +1203,6 @@ def create_Waze_object():
 #   These fields may be overridden by the routines associated with the
 #   operating mode (icloud, mobapp)
 #
-#------------------------------------------------------------------------------
-# UNUSED (10/31/2026) - not called anywhere. Commented out, delete after v3.8.0
-# def setup_validate_apple_accts_upw():
-#     return
-
-#     if Gb.ValidateAppleAcctUPW is None:
-#         Gb.ValidateAppleAcctUPW = ValidateAppleAcctUPW()
-#         Gb.upw_valid_by_apple_id = {}
-#         Gb.upw_code_by_apple_id = {}
 
 #------------------------------------------------------------------------------
 def create_Devices_object():
@@ -1524,6 +1500,11 @@ def log_into_apple_accounts():
         # alerts. Post them again for an AppleAcct that still needs an Auth Code.
         if AppleAcct:
             AppleAcct.was_ha_display_orange_reauth_button_sent = False
+
+            # The AppleAcct and its session are reused ('Already logged in'). Remount the
+            # session's adapters in case 'icloud_requests_use_ipv4' was changed in Configure
+            if getattr(AppleAcct, 'iCloudSession', None):
+                AppleAcct.iCloudSession.mount_adapters()
 
         # Initial check to see if AppleAcct is available
         can_reuse_AppleAcct = (
@@ -2336,13 +2317,18 @@ def _match_AppleAcct_devices_to_Device(AppleAcct, retry_match_devicenames=None):
         if AADev is None:
             list_add(unmatched_devicenames, conf_aadev_name)
 
+            # No device data was received (refreshClient 450), the device could not be
+            # checked. It is not an Unknown Apple Device, do not post the Repair.
+            if AppleAcct.is_location_data_refused:
+                continue
+
             post_config_error(
                 Source      = Device,
                 source_name = Device.fname,
                 error       = 'Unknown Apple Device',
                 error_item  = apple_user_dev(Device.conf_apple_acct_apple_id, conf_aadev_name),
-                message     = ( 'The Apple Device assigned to the iCloud3 Device could '
-                                'found in the Apple iCloud Data. Verify the correct '
+                message     = ( 'The Apple Device assigned to the iCloud3 Device could not '
+                                'be found in the Apple iCloud Data. Verify the correct '
                                 'Apple Device was selected for this iCloud3 Device.'),
                 details     = ( f"{CRLF_DOT}{Device.fname_devicename} > Apple Device: "
                                 f"{apple_user_dev(Device.conf_apple_acct_apple_id, conf_aadev_name)} "
@@ -2411,6 +2397,13 @@ def _refresh_icloud_data_retry(AppleAcct, missing_aadev_devices=None):
             if is_empty(missing_aadev_devices):
                 post_event("All Devices Found, Continuing with Setup")
                 return
+
+            # Apple is refusing the location requests (450). Each retry is another
+            # login + refresh and on a slow network takes several mins (5 retries took
+            # 32 mins, gkelly 12/03). The tracking loop keeps retrying after startup.
+            if AppleAcct.is_location_data_refused:
+                AppleAcct.post_location_refused_alert()
+                break
 
     except Exception as err:
         log_exception(err)
@@ -2705,12 +2698,15 @@ def setup_tracked_devices_for_mobapp():
                     f"{len(Gb.conf_devices)} used by iCloud3")
 
     Gb.devicenames_x_mobapp_dnames = {}
+    match_log = {}      # Rawdata log - iCloud3 Device configured MobApp device > match result
     for devicename, Device in Gb.Devices_by_devicename.items():
 
         conf_mobapp_dname = Device.mobapp[DEVICE_TRACKER].replace(DEVICE_TRACKER_DOT, '')
         Gb.devicenames_x_mobapp_dnames[devicename] = None
+        match_log[devicename] = f"Configured-{Device.conf_device.get(CONF_MOBILE_APP_DEVICE)} > "
 
         if Device.is_mobapp_device_used is False:
+            match_log[devicename] += 'Not used'
             Device.initialize_mobapp_device_tracker_entity_name()
             continue
 
@@ -2722,8 +2718,10 @@ def setup_tracked_devices_for_mobapp():
                 mobapp_dname = conf_mobapp_dname
                 Gb.devicenames_x_mobapp_dnames[devicename]   = mobapp_dname
                 Gb.devicenames_x_mobapp_dnames[mobapp_dname] = devicename
+                match_log[devicename] += f"Matched-{mobapp_dname}"
 
             elif conf_mobapp_dname in Gb.mobapp_id_by_disabled_mobapp_dname:
+                match_log[devicename] += 'DISABLED in HA'
                 Device.status_msg[CONF_MOBILE_APP_DEVICE] = ERR_DISABLED_HA
                 Device.set_button_prefix_icon(YELLOW_WARNING)
                 Device.is_mobapp_device_unavailable = True
@@ -2745,18 +2743,36 @@ def setup_tracked_devices_for_mobapp():
                 repair_issue = True
                 Device.status_msg[CONF_MOBILE_APP_DEVICE] = ERR_UNKNOWN
                 Device.set_button_prefix_icon(YELLOW_WARNING)
+                match_log[devicename] += ( f"NOT FOUND, MobApp device_trackers-"
+                                            f"{list(Gb.mobapp_id_by_mobapp_dname.keys())}, "
+                                            f"Disabled in HA-"
+                                            f"{list(Gb.mobapp_id_by_disabled_mobapp_dname.keys())}")
 
         else:
             mobapp_dname = _scan_for_for_mobapp_device( devicename, Device, conf_mobapp_dname)
             if mobapp_dname:
                 Gb.devicenames_x_mobapp_dnames[devicename]   = mobapp_dname
                 Gb.devicenames_x_mobapp_dnames[mobapp_dname] = devicename
+                match_log[devicename] += f"ScanFor matched-{mobapp_dname}"
             else:
+                match_log[devicename] += ( f"ScanFor NOT MATCHED (none or more than one), "
+                                            f"MobApp device_trackers-"
+                                            f"{list(Gb.mobapp_id_by_mobapp_dname.keys())}, "
+                                            f"Disabled in HA-"
+                                            f"{list(Gb.mobapp_id_by_disabled_mobapp_dname.keys())}")
                 # _scan_for_for_mobapp_device posted the 'ScanFor Device Failed' repair issue
                 Device.status_msg[CONF_MOBILE_APP_DEVICE] = ERR_UNKNOWN
                 Device.set_button_prefix_icon(YELLOW_WARNING)
 
         if repair_issue:
+            # The configured device_tracker may have been renamed and the new one is disabled
+            disabled_msg = ''
+            if Gb.mobapp_id_by_disabled_mobapp_dname:
+                disabled_msg = (f"{CRLF_DOT}Disabled in HA-"
+                                f"{list_to_str(list(Gb.mobapp_id_by_disabled_mobapp_dname.keys()))}"
+                                f'{CRLF}{CRLF}A disabled Mobile App device must be enabled on '
+                                f'the HA Settings > Devices screen before it can be selected.')
+
             post_config_error(
                 Source      = Device,
                 source_name = Device.fname,
@@ -2764,7 +2780,8 @@ def setup_tracked_devices_for_mobapp():
                 error_item  = conf_mobapp_dname,
                 message     = ( 'The Mobile App device assigned to the iCloud3 Device could not be found '
                                 'in the HA Entity Registry. Verify that the Mobile App device '
-                                'is configured and was selected for this iCloud3 Device.'),
+                                'is configured and was selected for this iCloud3 Device.'
+                                f'{disabled_msg}'),
                 details     = ( f"{CRLF_DOT}{Device.fname_devicename} > MobApp: {conf_mobapp_dname}"),
                 repair_step = 'update_device')
 
@@ -2811,6 +2828,7 @@ def setup_tracked_devices_for_mobapp():
                     details     = ( f"{CRLF_DOT}{Device.fname_devicename} > MobApp: {mobapp_dname}"),
                     repair_step = 'alert')
 
+            match_log[devicename] += f", MobApp device {mobapp_id} DISABLED in HA"
             continue
 
         # The sensors were matched to the device_tracker by its mobile_app config entry
@@ -2897,6 +2915,10 @@ def setup_tracked_devices_for_mobapp():
                                         battery_entity or f"device_tracker.{mobapp_dname}"
         Device.mobapp[BATTERY_STATUS] = Device.sensors['mobapp_sensor-battery_status'] = \
                                         Gb.battery_state_sensors_by_mobapp_dname.get(mobapp_dname, '')
+        match_log[devicename] += (  f", Verified-{mobapp_fname}, "
+                                    f"Trigger-{Device.mobapp[TRIGGER] or 'None'}, "
+                                    f"BatLevel-{Device.mobapp[BATTERY_LEVEL]}, "
+                                    f"BatState-{Device.mobapp[BATTERY_STATUS] or 'None'}")
 
 
 
@@ -2911,6 +2933,16 @@ def setup_tracked_devices_for_mobapp():
         # Remove the mobapp device from the list since we know it is tracked
         if mobapp_dname in unmatched_mobapp_devices:
             unmatched_mobapp_devices.pop(mobapp_dname)
+
+    # Inactive Devices are not in Gb.Devices_by_devicename but show their MobApp device
+    for conf_device in Gb.conf_devices:
+        if conf_device[CONF_IC3_DEVICENAME] not in match_log:
+            match_log[conf_device[CONF_IC3_DEVICENAME]] = (
+                    f"Configured-{conf_device.get(CONF_MOBILE_APP_DEVICE)} > "
+                    f"Not set up, Tracking Mode-{conf_device.get(CONF_TRACKING_MODE)}")
+
+    mobapp_interface.log_mobapp_rawdata("iCloud3 Device > MobApp device", match_log,
+                                        rawdata_only=False)
 
     mobapp_interface.setup_notify_service_name_for_mobapp_devices()
 
@@ -3008,6 +3040,19 @@ def _scan_for_for_mobapp_device(devicename, Device, conf_mobapp_dname):
         if is_empty(matched_mobapp_devices):
             matched_mobapp_devices = disabled_mobapp_devices or ['No Devices']
 
+        # List all of the disabled device_trackers, not just the ones starting with the
+        # ScanFor name. The one for this device may have a different name (device_tracker.iphone)
+        # and can not be selected until it is enabled.
+        other_disabled_mobapp_devices = [mobapp_dname
+                    for mobapp_dname in Gb.mobapp_id_by_disabled_mobapp_dname.keys()
+                    if mobapp_dname.startswith(scanfor_mobapp_dname) is False]
+        disabled_msg = ''
+        if other_disabled_mobapp_devices:
+            disabled_msg = (f"{CRLF_DOT}Disabled in HA (not scanned)-"
+                            f"{list_to_str(other_disabled_mobapp_devices)}"
+                            f'{CRLF}{CRLF}A disabled Mobile App device must be enabled on '
+                            f'the HA Settings > Devices screen before it can be used.')
+
         post_config_error(
                 Source      = Device,
                 source_name = Device.fname,
@@ -3018,29 +3063,13 @@ def _scan_for_for_mobapp_device(devicename, Device, conf_mobapp_dname):
                                 f'starting with the Device name ({scanfor_mobapp_dname}_xxx). '
                                 f'No devices or more than one device was found. '
                                 f"{CRLF_DOT}Found-{list_to_str(matched_mobapp_devices)}"
+                                f"{disabled_msg}"
                                 f'{CRLF}{CRLF}The actual device to be used needs to be selected '
                                 f'instead of scanning for a device.'),
                 details     = ( f"{CRLF_DOT}{Device.fname_devicename} > MobApp: {conf_mobapp_dname}"),
                 repair_step = 'update_device')
 
     return None
-
-#--------------------------------------------------------------------
-# UNUSED (10/31/2026) - not called anywhere. Commented out, delete after v3.8.0
-# def log_debug_stage_4_results():
-
-#     # if Gb.is_log_level_debug:
-#     #     log_debug_msg(f"{Gb.Devices=}")
-#     #     log_debug_msg(f"{Gb.Devices_by_devicename=}")
-#     #     log_debug_msg(f"{Gb.conf_devicenames=}")
-#     #     log_debug_msg(f"{Gb.conf_icloud_dnames=}")
-#     #     self.devices_not_set_up          = []
-#     #     self.device_id_by_aadev_dname   = {}       # Example: {'Gary-iPhone': 'n6ofM9CX4j...'}
-#     #     self.aadev_dname_by_device_id   = {}       # Example: {'n6ofM9CX4j...': 'Gary-iPhone14'}
-#     #     self.device_info_by_aadev_dname = {}       # Example: {'Gary-iPhone': 'Gary-iPhone (iPhone 14 Pro (iPhone15,2)'}
-#     #     self.device_model_info_by_aadev_dname  = {}       # {'Gary-iPhone': [raw_model,model,model_display_name]}
-#     #     self.dup_icloud_dname_cnt
-#     return
 
 #--------------------------------------------------------------------
 def set_devices_verified_status():
@@ -3239,7 +3268,13 @@ def _build_apple_acct_info_section(devicename, Device):
     icloud_dname = Device.conf_icloud_dname
 
     icloud_dname_msg = ''
-    if (Device.conf_apple_acct_apple_id in Gb.AppleAcct_by_apple_id
+    _AppleAcct = Gb.AppleAcct_by_apple_id.get(Device.conf_apple_acct_apple_id)
+    if (_AppleAcct is not None
+            and Device.verified_ICLOUD is False
+            and _AppleAcct.is_location_data_refused):
+        icloud_dname_msg = f" {RED_ALERT}NO APPLE LOCATION DATA (Code-450)"
+
+    elif (_AppleAcct is not None
             and Device.verified_ICLOUD is False):
         icloud_dname_msg = ERR_NOT_IN_AA
         log_error_msg(  f"UNKNOWN APPLE DEVICE > {Device.fname_devicename}, "
@@ -3427,24 +3462,3 @@ def display_platform_operating_mode_msg():
                 "configuration parameters in the HA `configuration.yaml` file.")
 
     post_event(alert_msg)
-
-#------------------------------------------------------------------------------
-# UNUSED (10/31/2026) - not called anywhere. Commented out, delete after v3.8.0
-# def post_restart_icloud3_complete_msg():
-#     post_event(f"{EVLOG_ATTENTION}Initializing {Gb.icloud3_version_msg} > Complete")
-
-#     Gb.EvLog.update_event_log_display("")
-
-#------------------------------------------------------------------------------
-# UNUSED (10/31/2026) - not called anywhere. Commented out, delete after v3.8.0
-# def dump_gb_dictionaries_to_icloud_log():
-#     pass
-
-#     Gb.startup_lists['Gb.Devices_by_devicename_tracked']   = Gb.Devices_by_devicename_tracked
-#     Gb.startup_lists['Gb.Devices_by_devicename_monitored'] = Gb.Devices_by_devicename_monitored
-#     Gb.startup_lists['Gb.devicenames_by_mobapp_dname']  = Gb.devicenames_by_mobapp_dname
-#     Gb.startup_lists['Gb.mobile_app_device_fnames']  = Gb.mobile_app_device_fnames
-#     Gb.startup_lists['Gb.mobapp_fnames_by_mobapp_id'] = Gb.mobapp_fnames_by_mobapp_id
-#     Gb.startup_lists['Gb.mobapp_ids_by_mobapp_fname'] = Gb.mobapp_ids_by_mobapp_fname
-#     Gb.startup_lists['Gb.mobapp_fnames_disabled']    = Gb.mobapp_fnames_disabled
-#     Gb.startup_lists['Gb.model_display_name_by_raw_model']    = Gb.model_display_name_by_raw_model

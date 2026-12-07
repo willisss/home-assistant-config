@@ -4,6 +4,7 @@ from ..const            import (ICLOUD3,
                                 HHMMSS_ZERO, DATETIME_ZERO, NONE_FNAME, INACTIVE,
                                 ICLOUD, MOBAPP, NO_MOBAPP, NO_IOSAPP, HOME,
                                 DEVICE_TYPE_INZONE_INTERVALS, IPAD_CELL, WATCH_WIFI,
+                                IPHONE, MAC, DEVICE_TYPE_ICONS,
                                 BASE,
                                 MIN, MAX, STEP, RANGE_UM,
                                 IC3LOG_FILENAME,
@@ -22,7 +23,7 @@ from ..const_config     import (CONF_PARAMETER_TIME_STR, CONF_PICTURE_WWW_DIRS, 
                                 CONF_APPLE_ACCT, CONF_AADEV_NAME, CONF_AADEV_DEVICE_ID,
                                 CONF_USERNAME, CONF_FAMSHR_NAME, CONF_FAMSHR_DEVICE_ID,
                                 CONF_MOBILE_APP_DEVICE, CONF_IOSAPP_DEVICE, CONF_TRACKING_MODE,
-                                CONF_PASSWORD_SRP_ENABLED, CONF_EXCLUDED_SENSORS, CONF_PICTURE,
+                                CONF_EXCLUDED_SENSORS, CONF_PICTURE,
                                 CONF_INZONE_INTERVAL, CONF_TRACK_FROM_ZONES, CONF_DISPLAY_TEXT_AS,
                                 CONF_TRACK_FROM_BASE_ZONE, CF_DEFAULT_IC3_CONF_FILE,
                                 DEFAULT_PROFILE_CONF, DEFAULT_TRACKING_CONF, DEFAULT_GENERAL_CONF,
@@ -32,7 +33,7 @@ from ..const_config     import (CONF_PARAMETER_TIME_STR, CONF_PICTURE_WWW_DIRS, 
                                 CF_DEVICE_SENSORS, CONF_APPLE_ACCOUNTS, DEFAULT_APPLE_ACCOUNT_CONF,
                                 CONF_AUTH_METHODS, CURRENT, PUSH, HWKEY, TEXT, ZONE,
                                 CONF_SENSORS_MONITORED_DEVICES, CONF_SENSORS_TRACK_FROM_ZONES,
-                                CONF_DEVICE_TYPE, )
+                                CONF_DEVICE_TYPE, CONF_ICON, CONF_RAW_MODEL, CONF_MODEL, )
 from ..const_char       import (RARROW, RARROW2, NLSP4, )
 from ..const_sensor      import (SENSOR_DEFINITION, SENSOR_GROUPS, SENSOR_LIST_DISTANCE,
                                 SENSOR_FNAME, SENSOR_TYPE, SENSOR_ICON,
@@ -414,24 +415,6 @@ def get_conf_device(devicename):
 
     return Gb.conf_devices[idx]
 
-#-------------------------------------------------------------------------------------------
-# UNUSED (10/31/2026) - not called anywhere. Commented out, delete after v3.8.0
-# async def async_load_icloud3_ha_config_yaml(ha_config_yaml):
-
-#     Gb.ha_config_yaml_icloud3_platform = {}
-#     if ha_config_yaml == '':
-#         return
-
-#     ha_config_yaml_devtrkr_platforms = ordereddict_to_dict(ha_config_yaml)['device_tracker']
-
-#     ic3_ha_config_yaml = {}
-#     for ha_config_yaml_platform in ha_config_yaml_devtrkr_platforms:
-#         if ha_config_yaml_platform['platform'] == 'icloud3':
-#             ic3_ha_config_yaml = ha_config_yaml_platform.copy()
-#             break
-
-#     Gb.ha_config_yaml_icloud3_platform = ordereddict_to_dict(ic3_ha_config_yaml)
-
 #--------------------------------------------------------------------
 def build_log_file_filters():
 
@@ -553,40 +536,6 @@ def conf_apple_acct(idx_or_apple_id):
 
     return (DEFAULT_APPLE_ACCOUNT_CONF.copy(), 0)
 
-
-#--------------------------------------------------------------------
-# UNUSED (10/31/2026) - not called anywhere. Commented out, delete after v3.8.0
-# def apple_acct_apple_id_password(idx):
-#     '''
-#     Extract and return the Apple Account apple_id & password
-
-#     Note: idx = -1 when adding a new apple_id
-#     '''
-#     if idx < 0 or idx > (len(Gb.conf_apple_accounts)-1):
-#         return ('', '', '', True)
-
-#     try:
-#         return (Gb.conf_apple_accounts[idx][CONF_APPLE_ACCT],
-#             decode_password(Gb.conf_apple_accounts[idx][CONF_PASSWORD]),
-#             Gb.conf_apple_accounts[idx][CONF_LOCATE_ALL])
-#     except:
-#         return ('', '', '' , True)
-
-#--------------------------------------------------------------------
-# UNUSED (10/31/2026) - not called anywhere. Commented out, delete after v3.8.0
-# def apple_acct_password_for_apple_id(apple_id):
-#     '''
-#     Extract and return the Apple Account password for a apple_id
-#     '''
-#     if apple_id is None:
-#         return ''
-
-#     try:
-#         return [apple_acct[CONF_PASSWORD]
-#                                 for apple_acct in Gb.conf_apple_accounts
-#                                 if apple_acct[CONF_APPLE_ACCT] == apple_id][0]
-#     except:
-#         return ''
 
 #-------------------------------------------------------------------------------------------
 def device_cnts():
@@ -1048,7 +997,8 @@ def post_tracked_device_alerts():
 #--------------------------------------------------------------------
 def verify_apple_accts_have_tracked_device(changed_devicename=None):
     '''
-    Every Apple Account must have at least one tracked device. An account is only
+    An Apple Account with Monitored devices must have at least one Tracked device
+    (an account whose devices are all Inactive, or with no devices, is ok). An account is only
     refreshed when one of its tracked devices needs a location. Without one, its
     token expires and every refresh needs a Password signin (keep alive, retries).
 
@@ -1121,20 +1071,6 @@ def verify_apple_accts_have_tracked_device(changed_devicename=None):
 
     return changed_msgs
 
-#--------------------------------------------------------------------
-# UNUSED (10/31/2026) - not called anywhere. Commented out, delete after v3.8.0
-# def _convert_hhmmss_to_minutes(conf_group):
-
-#     time_fields = {pname: _hhmmss_to_minutes(pvalue)
-#                             for pname, pvalue in conf_group.items()
-#                             if (pname in CONF_PARAMETER_TIME_STR
-#                                     and instr(str(pvalue), ':'))}
-#     if time_fields != {}:
-#         conf_group.update(time_fields)
-#         return True
-
-#     return False
-
 def _hhmmss_to_minutes(hhmmss):
         hhmmss_parts = hhmmss.split(':')
         return int(hhmmss_parts[0])*60 + int(hhmmss_parts[1])
@@ -1170,20 +1106,6 @@ def _update_sensors():
         log_info_msg(   f"Updated Configuration File items (Sensors), "
                         f"Added-{new_items}, Deleted-{del_items})")
         return True
-
-#-----------------------------------------------------------
-# UNUSED (10/31/2026) - not called anywhere. Commented out, delete after v3.8.0
-# def _update_device_sensors():
-#     '''
-#     Update Gb.conf_device_sensors with new fields
-#     '''
-#     if (CF_DEVICE_SENSORS not in Gb.conf_data
-#             or is_empty(Gb.conf_device_sensors)
-#             or CONF_EXCLUDED_SENSORS not in Gb.conf_device_sensors):
-#         Gb.conf_device_sensors = DEFAULT_DEVICE_SENSORS_CONF.copy()
-#         return True
-
-#     return False
 
 #-------------------------------------------------------------------
 def _update_tracking_parameters():
@@ -1264,6 +1186,21 @@ def _update_device_parameters():
             log_info_msg(   f"Updated Configuration File items (Device), "
                             f"{conf_device[CONF_IC3_DEVICENAME]}, "
                             f"Added-{new_items}, Deleted-{del_items})")
+
+        # v3.8.2 - Macs were set up as an iPhone. Apple's deviceClass ('MacBookPro') is not
+        # in DEVICE_TYPE_NAMES. The raw_model/model fields are from Apple and are correct
+        if (conf_device[CONF_DEVICE_TYPE] != MAC
+                and (conf_device[CONF_RAW_MODEL].startswith(('Mac', 'iMac'))
+                    or conf_device[CONF_MODEL].startswith(('Mac', 'iMac')))):
+            old_device_type = conf_device[CONF_DEVICE_TYPE]
+            conf_device[CONF_DEVICE_TYPE] = MAC
+            if conf_device[CONF_ICON] == DEVICE_TYPE_ICONS[IPHONE]:
+                conf_device[CONF_ICON] = DEVICE_TYPE_ICONS[MAC]
+            update_flag = True
+            log_info_msg(   f"Updated Configuration File items (Device), "
+                            f"{conf_device[CONF_IC3_DEVICENAME]}, "
+                            f"DeviceType-{old_device_type}{RARROW}{MAC}, "
+                            f"Model-{conf_device[CONF_RAW_MODEL]}")
 
         Gb.conf_devices[cd_idx] = conf_device
 
