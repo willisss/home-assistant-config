@@ -167,6 +167,29 @@ Rollback: restore `planner.py`, `sources.py`, `app.py` and `config.json` from
 the 0.1.1 commit (5b4c3be on `work-item/459-brain5-shadow-review`) to
 `/addons/brain5_shadow`, reload the store and rebuild only this app.
 
+### Update 0.1.5 — 7 December 2026 (advice flapping near price boundaries)
+
+In phase 0, `sensor.brain5_mode_held` flipped Force <-> Self Use every 1–4
+minutes (about 40 flips on the 6 Dec evening peak, about 50 from 09:30 to 13:25
+on 7 Dec). The first plan slot ends at the next five-minute price boundary, so it
+shrinks each cycle. In its last minute or so the plan was indifferent between
+acting now and a moment later (and a 9.9 kW minute is under one 0.25 kWh energy
+step), so that slot often came out idle and the advice dropped to Self Use.
+
+0.1.5 decides `advisory_mode` and `advisory_battery_kw` from at least
+`advice_min_window_s` (policy, 120 s) of the plan: the first slot plus
+following slots until 120 s is covered. Slots of 120 s or more decide alone, as
+before. The plan itself is unchanged.
+
+- Repository validation: 28 tests pass. The new test (Force Charge and Force
+  Discharge held from 290 s down to 5 s before a boundary) fails against 0.1.4.
+- Score the archive by `version`: 0.1.5 advice differs from 0.1.4 in the last
+  two minutes of each interval.
+
+Rollback: restore `planner.py`, `policy.json` and `config.json` from the 0.1.4
+commit (9f9f1af) to `/addons/brain5_shadow`, reload the store and rebuild only
+this app.
+
 ### Access notes from the 0.1.0 installation
 
 Local status and HTML endpoints returned HTTP 200. Direct connector proxy access

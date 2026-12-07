@@ -167,11 +167,23 @@ def optimise(slots, initial, floor, ceiling, p):
     bw, ow = wear*moved(reference, initial), wear*moved(result, initial)
     if oc+ow > bc+bw+1e-7:
         raise ValueError('optimiser_worse_than_included_baseline')
-    first = result[0]
+    # The first slot runs only to the next price boundary and can be seconds
+    # long. Over so short a slot the plan is indifferent between acting now and
+    # a moment later, so deciding from it alone flapped the advice near every
+    # boundary. Decide from at least advice_min_window_s of the plan instead.
+    window_s = float(p.get('advice_min_window_s', 120))
+    first, covered = [], 0.0
+    for x in result:
+        first.append(x); covered += x['end']-x['start']
+        if covered >= window_s - 1e-6:
+            break
+    bat = sum(x['battery_ac_kwh'] for x in first)
+    imp = sum(x['import_kwh'] for x in first)
+    exp = sum(x['export_kwh'] for x in first)
     # Charging from surplus PV alone is ordinary Self Use. Force Charge means
     # the grid is importing while the battery charges.
-    advice = ('Force Charge' if first['battery_ac_kwh'] > .001 and first['import_kwh'] > .001 else
-              'Force Discharge' if first['battery_ac_kwh'] < -.001 and first['export_kwh'] > .001
+    advice = ('Force Charge' if bat > .001 and imp > .001 else
+              'Force Discharge' if bat < -.001 and exp > .001
               else 'Self Use')
     below = initial < floor - 1e-9
     recovered = next((x['end'] for x in result if x['energy_kwh'] >= floor - 1e-9), None)
@@ -180,7 +192,7 @@ def optimise(slots, initial, floor, ceiling, p):
                 start_below_reserve=below,
                 reserve_recovered_ts=(recovered if below else None),
                 terminal_kwh=terminal,floor_kwh=floor,ceiling_kwh=ceiling,
-                advisory_mode=advice,advisory_battery_kw=first['battery_ac_kwh']/slots[0].hours,
+                advisory_mode=advice,advisory_battery_kw=bat/(covered/3600),
                 ev_service_kwh=sum(s.ev_kw*s.hours for s in slots),
                 schedule=result,baseline_schedule=reference,state_count=len(nodes))
 

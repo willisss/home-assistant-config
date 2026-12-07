@@ -166,6 +166,29 @@ class Physics(unittest.TestCase):
             self.assertIsNone(plan['reserve_recovered_ts'])
             self.assertEqual(plan['state_count'],len(set([.5+i*.5 for i in range(10)]+[.5,5,initial,plan['terminal_kwh']]+[r['energy_kwh'] for r in plan['baseline_schedule']])))
 
+    def test_advice_stable_as_first_slot_shrinks_to_boundary(self):
+        # Live 0.1.4 flapped Force <-> Self Use every few minutes: the first
+        # slot ends at the next price boundary, and in its last minute the plan
+        # was indifferent between acting now and a moment later.
+        def run(left, now_price, peak_buy, peak_sell, solar):
+            slots=[Slot(0,left,now_price,now_price*.6,solar,3.4)]
+            t=left
+            for b,s in [(now_price,now_price*.6)]*6+[(.2,.1)]*12+[(peak_buy,peak_sell)]*24+[(.22,.14)]*24:
+                slots.append(Slot(t,t+300,b,s,0,3.0));t+=300
+            return optimise(slots,8.1,4.03,40.32,POLICY)
+        for left in (290,240,180,120,90,60,30,5):
+            plan=run(left,.125,.42,.29,4.0)
+            self.assertEqual(plan['advisory_mode'],'Force Charge',left)
+            self.assertGreater(plan['advisory_battery_kw'],1,left)
+        # Discharge side: evening peak now, cheap later.
+        for left in (290,120,60,30,5):
+            slots=[Slot(0,left,.45,.32,0,1.0)]
+            t=left
+            for b,s in [(.45,.32)]*6+[(.2,.05)]*36:
+                slots.append(Slot(t,t+300,b,s,0,1.0));t+=300
+            plan=optimise(slots,36,4.03,40.32,POLICY)
+            self.assertEqual(plan['advisory_mode'],'Force Discharge',left)
+
     def test_force_charge_advice_requires_grid_import(self):
         p=dict(POLICY,capacity_kwh=5,energy_step_kwh=.5)
         # Surplus PV charges the battery with no grid import: ordinary Self Use.

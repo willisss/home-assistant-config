@@ -34,5 +34,6 @@
   "ev_volts": 230.0,
   "laundry_active_w": 300.0,
   "laundry_heavy_w": 1800.0,
-  "laundry_heavy_a": 8.0
+  "laundry_heavy_a": 8.0,
+  "advice_min_window_s": 120
 }
