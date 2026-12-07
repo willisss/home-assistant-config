@@ -192,7 +192,11 @@ before. The plan itself is unchanged.
 - Score the archive by `version`: 0.1.5 advice differs from 0.1.4 in the last
   two minutes of each interval.
 
-Rollback: restore `planner.py`, `policy.json` and `config.json` from the 0.1.4
+Deployed 2026-12-07 14:17 with `brain5/deploy.sh` (tests, copy over the NUC ->
+HA hop with hash check, Supervisor store reload + update). First live cycle:
+version 0.1.5, observing, Force Charge at 10.39 kW.
+
+Rollback: restore `planner.py`, `policy.json`, `app.py` and `config.json` from the 0.1.4
 commit (9f9f1af) to `/addons/brain5_shadow`, reload the store and rebuild only
 this app.
 
