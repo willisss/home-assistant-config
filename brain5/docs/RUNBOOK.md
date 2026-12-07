@@ -167,6 +167,35 @@ Rollback: restore `planner.py`, `sources.py`, `app.py` and `config.json` from
 the 0.1.1 commit (5b4c3be on `work-item/459-brain5-shadow-review`) to
 `/addons/brain5_shadow`, reload the store and rebuild only this app.
 
+### Update 0.1.6 — 7 December 2026 (advice rule: real grid charging only)
+
+0.1.5 did not stop the flapping (about 20 flips 14:18–16:12 live). A read-only
+recording of Brain5's raw inputs every 30 s from 16:18 to 17:03 (81 valid
+cycles), replayed offline, showed the real cause. Most "Force Charge" advice
+was a 0.2–0.7 kW PV trickle into the battery plus a few Wh of house import.
+The rule (battery charging AND any import, 1 Wh thresholds) called that Force
+Charge. 0.1.5 summed a 120 s window, which also paired PV charging in one slot
+with import in another slot, so it flipped more than 0.1.4 (15 vs 0 flips over
+the recording).
+
+0.1.6 moves the rule to `planner.advise()`:
+- Window `advice_window_s` 600 s from now.
+- Only battery energy that came from the grid in the same slot counts
+  (min(battery charge, import)), and the mirror for discharge to the grid.
+- Force Charge/Discharge needs `advice_min_kw` (1.0 kW) averaged over the window.
+- Price guard: do not act now for a move the plan makes later in the window
+  unless the current price is within `advice_price_tolerance` (2c) of the price
+  where the plan acts. 2c, not 0.5c: Amber's next-slot forecasts often sit just
+  under the live price, which would defer real cheap charging.
+
+Replay of the recording: 0.1.5 rule 7–15 flips; 0.1.6 2 flips: one 5-minute
+Force Charge block (16:20:42–16:25:12, live 24.3c within 2c of the planned
+22.7c), Self Use otherwise. With a 0.5c tolerance it was 0 flips but deferred
+every charge. 30 tests pass; the recorded
+16:43:12 plan is a fixture that 0.1.5 advises Force Charge on.
+
+Rollback: `git checkout 42e0cf0 -- brain5/app` then `brain5/deploy.sh`.
+
 ### Update 0.1.5 — 7 December 2026 (advice flapping near price boundaries)
 
 In phase 0, `sensor.brain5_mode_held` flipped Force <-> Self Use every 1–4

@@ -35,5 +35,7 @@
   "laundry_active_w": 300.0,
   "laundry_heavy_w": 1800.0,
   "laundry_heavy_a": 8.0,
-  "advice_min_window_s": 120
+  "advice_window_s": 600,
+  "advice_min_kw": 1.0,
+  "advice_price_tolerance": 0.02
 }

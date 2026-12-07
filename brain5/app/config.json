@@ -1,6 +1,6 @@
 {
   "name": "Brain v5 Independent Shadow",
-  "version": "0.1.5",
+  "version": "0.1.6",
   "slug": "brain5_shadow",
   "description": "Independent, read-only solar/battery arbitrage planner and evidence recorder",
   "arch": ["amd64", "aarch64"],

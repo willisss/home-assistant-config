@@ -19,7 +19,7 @@ from unittest.mock import patch
 
 ROOT=Path(__file__).resolve().parents[1]
 sys.path.insert(0,str(ROOT))
-from planner import Slot, flow, optimise, ev_advice
+from planner import Slot, flow, optimise, ev_advice, advise
 from sources import (IDS, HISTORY_IDS, RawClient, make_slots, inventory, fuse_ev,
                      build_profile, bootstrap, price_rows, clean_channel)
 from app import Shadow, public_result, read_json, handler
@@ -188,6 +188,26 @@ class Physics(unittest.TestCase):
                 slots.append(Slot(t,t+300,b,s,0,1.0));t+=300
             plan=optimise(slots,36,4.03,40.32,POLICY)
             self.assertEqual(plan['advisory_mode'],'Force Discharge',left)
+
+    def test_advise_ignores_solar_trickle_with_import_in_another_slot(self):
+        # Recorded live plan, 7 Dec 16:43:12 (first three rows). 0.1.5 summed the
+        # window, saw battery charging (+0.014 kWh, from PV) and import (0.043
+        # kWh, in later slots with the battery idle) and advised Force Charge.
+        rows=[dict(start=0.0,end=107.08,import_kwh=0.0,export_kwh=0.0,battery_ac_kwh=0.0141),
+              dict(start=107.08,end=407.08,import_kwh=0.04258,export_kwh=0.0,battery_ac_kwh=0.0),
+              dict(start=407.08,end=707.08,import_kwh=0.04258,export_kwh=0.0,battery_ac_kwh=0.0)]
+        slots=[Slot(r['start'],r['end'],.284,.12,0,0) for r in rows]
+        self.assertEqual(advise(rows,slots,POLICY)[0],'Self Use')
+
+    def test_advise_waits_for_cheaper_charging_later_in_window(self):
+        # Plan idles now at 40c and grid-charges at full rate from 5 min at 10c.
+        rows=[dict(start=0.,end=300.,import_kwh=0.,export_kwh=0.,battery_ac_kwh=0.)]+\
+             [dict(start=300.*i,end=300.*(i+1),import_kwh=.9,export_kwh=0.,battery_ac_kwh=.8) for i in (1,2)]
+        late=[Slot(0,300,.40,.10,0,0),Slot(300,600,.10,.05,0,0),Slot(600,900,.10,.05,0,0)]
+        self.assertEqual(advise(rows,late,POLICY)[0],'Self Use')
+        # Same plan with the same price now: start charging now.
+        same=[Slot(0,300,.10,.05,0,0)]+late[1:]
+        self.assertEqual(advise(rows,same,POLICY)[0],'Force Charge')
 
     def test_force_charge_advice_requires_grid_import(self):
         p=dict(POLICY,capacity_kwh=5,energy_step_kwh=.5)
