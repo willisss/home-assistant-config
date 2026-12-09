@@ -165,7 +165,11 @@ brain4_apply:
             {% set df = states('sensor.brain4_data_fresh') %}
             {% set fresh = df not in ['False', 'false', 'unknown', 'unavailable', 'none'] %}
             {% set manual = states('input_select.brain4_manual_override') %}
-            {% set decision = states('sensor.brain4_decision') %}
+            {# Brain5 cutover: Brain5's held mode only while binary_sensor.brain5_in_control
+               is on (packages/brain5_handover.yaml); otherwise Brain4 as before. #}
+            {% set decision = states('sensor.brain5_mode_held')
+                              if is_state('binary_sensor.brain5_in_control', 'on')
+                              else states('sensor.brain4_decision') %}
             {% set sell_allowed = is_state('input_boolean.brain4_battery_sell_allowed', 'on') %}
             {% set fif_valid = is_state('input_boolean.brain4_feed_in_first_validated', 'on') %}
             {% if manual == 'Hold' %}
@@ -203,12 +207,16 @@ brain4_apply:
               {% elif shadow %}SHADOW_MODE
               {% elif not fresh %}SAFE_HOLD_STALE
               {% elif manual != 'Auto' %}MANUAL_{{ manual | upper | replace(' ','_') }}
-              {% else %}AUTO_{{ states('sensor.brain4_decision') | upper | replace(' ','_') }}{% endif %}
+              {% else %}AUTO_{{ (states('sensor.brain5_mode_held')
+                                 if is_state('binary_sensor.brain5_in_control', 'on')
+                                 else states('sensor.brain4_decision')) | upper | replace(' ','_') }}{% endif %}
             armed: "{{ is_state('input_boolean.brain4_controller_armed', 'on') }}"
             shadow_mode: "{{ is_state('input_boolean.brain4_shadow_mode', 'on') }}"
             data_fresh: "{{ states('sensor.brain4_data_fresh') }}"
             manual_override: "{{ states('input_select.brain4_manual_override') }}"
             shadow_decision: "{{ states('sensor.brain4_decision') }}"
+            brain5_decision: "{{ states('sensor.brain5_mode_held') }}"
+            decision_source: "{{ states('sensor.brain_decision_source') }}"
 
         - name: "Brain4 Write Gate Open"
           unique_id: brain4_write_gate_open
@@ -473,6 +481,7 @@ brain4_apply:
                     reason: "{{ applied_reason }}"
                     shadow_decision: "{{ states('sensor.brain4_decision') }}"
                     shadow_reason: "{{ states('sensor.brain4_reason') }}"
+                    decision_source: "{{ states('sensor.brain_decision_source') }}"
                     charge_kw: "{{ charge_kw }}"
                     capped_charge_kw: "{{ capped_charge_kw }}"
                     max_grid_draw_kw: "{{ max_grid_draw_kw }}"
@@ -560,6 +569,7 @@ brain4_apply:
             reason: "{{ applied_reason }}"
             shadow_decision: "{{ states('sensor.brain4_decision') }}"
             shadow_reason: "{{ states('sensor.brain4_reason') }}"
+            decision_source: "{{ states('sensor.brain_decision_source') }}"
             charge_kw: "{{ charge_kw }}"
             capped_charge_kw: "{{ capped_charge_kw }}"
             max_grid_draw_kw: "{{ max_grid_draw_kw }}"
@@ -650,6 +660,7 @@ brain4_apply:
             reason: "{{ state_attr('sensor.brain4_effective_desired_mode','reason') }}"
             shadow_decision: "{{ states('sensor.brain4_decision') }}"
             shadow_reason: "{{ states('sensor.brain4_reason') }}"
+            decision_source: "{{ states('sensor.brain_decision_source') }}"
             bridge_status: "{{ states('sensor.brain4_bridge_status') }}"
             bridge_gap_kwh: "{{ states('sensor.brain4_bridge_gap_kwh') }}"
             fast_soc_pct: "{{ states('sensor.brain4_fast_soc_pct') }}"

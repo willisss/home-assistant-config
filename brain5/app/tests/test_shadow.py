@@ -212,7 +212,7 @@ class Physics(unittest.TestCase):
         self.assertEqual(advise(rows[1:],same[1:],POLICY)[0],'Force Charge')
 
     def test_advise_ignores_one_energy_step_of_export(self):
-        # Replayed live plan, 9 Dec 18:33 (0.1.6): one 0.25 kWh step exported in
+        # Replayed live plan, 9 Dec 17:33 AEST (0.1.6): one 0.25 kWh step exported in
         # the 92 s left of the slot (7.7 kW), then 2.1 kW to the house. Over
         # 600 s that is 0.91 kW of grid discharge, and 1.5 kW a minute earlier,
         # so 0.1.6 flipped Force Discharge <-> Self Use every 1-3 minutes.

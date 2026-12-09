@@ -14,6 +14,25 @@ Phase 0 as built (this differs from the original sketch below):
 - `advisory_actionable` stays false by design. Phase 1 gates on
   `brain5_plan_usable` instead.
 
+Phase 1 wiring as built (2026-12-09, inert until the controller is set to Brain5):
+- `schedule.brain5_canary` (22:00–06:00 daily, YAML) and
+  `input_select.brain5_canary_scope` (`Overnight 22-06` / `All day`, for Phase 2).
+- `binary_sensor.brain5_in_control` is the single gate. It is on only when the
+  controller is Brain5, the canary window is open (or the scope is All day), and
+  `brain5_plan_usable` is on. Its `gate` attribute names the failing check.
+- `sensor.brain4_effective_desired_mode` takes `sensor.brain5_mode_held` in place
+  of `sensor.brain4_decision` while that gate is on. Every Brain4 gate still
+  applies after it. New attributes: `brain5_decision`, `decision_source`.
+- `sensor.brain_decision_source` (`brain4` / `brain5` / `brain4_fallback`) is
+  a state, so each hand-over shows in the logbook. It is also added to the
+  `brain4_decision_log` events.
+- `sensor.brain5_advice_changes_today` is a flap monitor (resets at midnight).
+- Dashboard **Brain5 Cutover** (`/brain5-cutover`, admin only). The `control` view
+  is for desktop and `phone` is a single column. It has the controller and scope,
+  roll-back and hand-over buttons with confirmation, Brain4's gates, health,
+  power and prices, a 24 h mode timeline and the logbook.
+- Both selects use `initial:`, so an HA restart always returns to Brain4 / Overnight.
+
 ## Principle: Brain5 decides, Brain4's apply layer still writes
 
 Brain5 never writes to the inverter itself. The existing

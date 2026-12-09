@@ -1,0 +1,757 @@
+{
+  "version": 1,
+  "minor_version": 1,
+  "key": "lovelace.brain5_cutover",
+  "data": {
+    "config": {
+      "views": [
+        {
+          "title": "Control",
+          "path": "control",
+          "icon": "mdi:monitor-dashboard",
+          "type": "sections",
+          "max_columns": 4,
+          "sections": [
+            {
+              "type": "grid",
+              "cards": [
+                {
+                  "type": "heading",
+                  "heading": "Who's driving",
+                  "icon": "mdi:steering"
+                },
+                {
+                  "type": "markdown",
+                  "content": "{% set src = states('sensor.brain_decision_source') %}{% set gate = state_attr('binary_sensor.brain5_in_control','gate') %}\n## {{ {'brain5':'🧠 Brain5 is deciding','brain4':'Brain4 is deciding','brain4_fallback':'⚠️ Brain4 fallback'}.get(src, src) }}\n**Gate:** {{ {'controller_brain4':'controller set to Brain4','outside_canary_window':'outside canary window','brain5_plan_unusable':'Brain5 plan not usable','brain5_in_control':'all checks pass'}.get(gate, gate) }}  \n**Desired:** {{ states('sensor.brain4_effective_desired_mode') }} ({{ state_attr('sensor.brain4_effective_desired_mode','reason') }})  \n**Inverter:** {{ states('select.fox_work_mode') }}  \n**Brain5 says:** {{ states('sensor.brain5_mode_held') }} · **Brain4 says:** {{ states('sensor.brain4_decision') }}  \n**Canary:** {{ states('input_select.brain5_canary_scope') }} · window {{ 'open' if is_state('schedule.brain5_canary','on') else 'closed' }}"
+                },
+                {
+                  "type": "tile",
+                  "entity": "sensor.brain_decision_source",
+                  "name": "Decision source",
+                  "grid_options": {
+                    "columns": 6
+                  }
+                },
+                {
+                  "type": "tile",
+                  "entity": "binary_sensor.brain5_in_control",
+                  "name": "Brain5 in control",
+                  "state_content": [
+                    "state",
+                    "gate"
+                  ],
+                  "grid_options": {
+                    "columns": 6
+                  }
+                },
+                {
+                  "type": "tile",
+                  "entity": "sensor.brain4_effective_desired_mode",
+                  "name": "Desired mode",
+                  "state_content": [
+                    "state",
+                    "decision_source"
+                  ],
+                  "grid_options": {
+                    "columns": 6
+                  }
+                },
+                {
+                  "type": "tile",
+                  "entity": "select.fox_work_mode",
+                  "name": "Inverter mode",
+                  "grid_options": {
+                    "columns": 6
+                  }
+                }
+              ]
+            },
+            {
+              "type": "grid",
+              "cards": [
+                {
+                  "type": "heading",
+                  "heading": "Cutover controls",
+                  "icon": "mdi:swap-horizontal"
+                },
+                {
+                  "type": "tile",
+                  "entity": "input_select.brain_controller",
+                  "name": "Controller",
+                  "features": [
+                    {
+                      "type": "select-options"
+                    }
+                  ],
+                  "grid_options": {
+                    "columns": 12
+                  }
+                },
+                {
+                  "type": "tile",
+                  "entity": "input_select.brain5_canary_scope",
+                  "name": "Canary scope",
+                  "features": [
+                    {
+                      "type": "select-options"
+                    }
+                  ],
+                  "grid_options": {
+                    "columns": 12
+                  }
+                },
+                {
+                  "type": "tile",
+                  "entity": "schedule.brain5_canary",
+                  "name": "Canary window 22:00-06:00",
+                  "state_content": [
+                    "state",
+                    "next_event"
+                  ],
+                  "grid_options": {
+                    "columns": 12
+                  }
+                },
+                {
+                  "type": "button",
+                  "name": "Roll back to Brain4",
+                  "icon": "mdi:undo-variant",
+                  "icon_height": "40px",
+                  "tap_action": {
+                    "action": "perform-action",
+                    "perform_action": "input_select.select_option",
+                    "target": {
+                      "entity_id": "input_select.brain_controller"
+                    },
+                    "data": {
+                      "option": "Brain4"
+                    },
+                    "confirmation": {
+                      "text": "Hand control back to Brain4?"
+                    }
+                  },
+                  "grid_options": {
+                    "columns": 6,
+                    "rows": 2
+                  }
+                },
+                {
+                  "type": "button",
+                  "name": "Hand to Brain5",
+                  "icon": "mdi:brain",
+                  "icon_height": "40px",
+                  "tap_action": {
+                    "action": "perform-action",
+                    "perform_action": "input_select.select_option",
+                    "target": {
+                      "entity_id": "input_select.brain_controller"
+                    },
+                    "data": {
+                      "option": "Brain5"
+                    },
+                    "confirmation": {
+                      "text": "Let Brain5 decide the inverter mode inside the canary window? Brain4's safety gates still apply."
+                    }
+                  },
+                  "grid_options": {
+                    "columns": 6,
+                    "rows": 2
+                  }
+                },
+                {
+                  "type": "heading",
+                  "heading": "Brain4 gates (apply to both)",
+                  "heading_style": "subtitle"
+                },
+                {
+                  "type": "tile",
+                  "entity": "input_boolean.brain4_controller_armed",
+                  "name": "Armed",
+                  "features": [
+                    {
+                      "type": "toggle"
+                    }
+                  ],
+                  "grid_options": {
+                    "columns": 6
+                  }
+                },
+                {
+                  "type": "tile",
+                  "entity": "input_boolean.brain4_shadow_mode",
+                  "name": "Shadow mode",
+                  "features": [
+                    {
+                      "type": "toggle"
+                    }
+                  ],
+                  "grid_options": {
+                    "columns": 6
+                  }
+                },
+                {
+                  "type": "tile",
+                  "entity": "input_boolean.brain4_battery_sell_allowed",
+                  "name": "Battery sell allowed",
+                  "features": [
+                    {
+                      "type": "toggle"
+                    }
+                  ],
+                  "grid_options": {
+                    "columns": 6
+                  }
+                },
+                {
+                  "type": "tile",
+                  "entity": "automation.brain4_apply_foxess_mode",
+                  "name": "Apply automation",
+                  "grid_options": {
+                    "columns": 6
+                  }
+                },
+                {
+                  "type": "tile",
+                  "entity": "input_select.brain4_manual_override",
+                  "name": "Manual override",
+                  "features": [
+                    {
+                      "type": "select-options"
+                    }
+                  ],
+                  "grid_options": {
+                    "columns": 12
+                  }
+                }
+              ]
+            },
+            {
+              "type": "grid",
+              "cards": [
+                {
+                  "type": "heading",
+                  "heading": "Brain5 health",
+                  "icon": "mdi:heart-pulse"
+                },
+                {
+                  "type": "tile",
+                  "entity": "binary_sensor.brain5_plan_usable",
+                  "name": "Plan usable",
+                  "grid_options": {
+                    "columns": 6
+                  }
+                },
+                {
+                  "type": "tile",
+                  "entity": "sensor.brain5_advice_changes_today",
+                  "name": "Advice changes today",
+                  "grid_options": {
+                    "columns": 6
+                  }
+                },
+                {
+                  "type": "tile",
+                  "entity": "sensor.brain5_mode_held",
+                  "name": "Brain5 mode",
+                  "state_content": [
+                    "state",
+                    "battery_kw"
+                  ],
+                  "grid_options": {
+                    "columns": 6
+                  }
+                },
+                {
+                  "type": "tile",
+                  "entity": "sensor.brain4_decision",
+                  "name": "Brain4 decision",
+                  "grid_options": {
+                    "columns": 6
+                  }
+                },
+                {
+                  "type": "tile",
+                  "entity": "sensor.brain5_vs_brain4",
+                  "name": "Agreement",
+                  "grid_options": {
+                    "columns": 6
+                  }
+                },
+                {
+                  "type": "tile",
+                  "entity": "sensor.brain5_plan",
+                  "name": "Brain5 plan",
+                  "state_content": [
+                    "status",
+                    "version"
+                  ],
+                  "grid_options": {
+                    "columns": 6
+                  }
+                },
+                {
+                  "type": "heading",
+                  "heading": "Apply counters",
+                  "heading_style": "subtitle"
+                },
+                {
+                  "type": "tile",
+                  "entity": "counter.brain4_apply_count",
+                  "name": "Applies",
+                  "grid_options": {
+                    "columns": 4
+                  }
+                },
+                {
+                  "type": "tile",
+                  "entity": "counter.brain4_apply_safety_block_count",
+                  "name": "Safety blocks",
+                  "grid_options": {
+                    "columns": 4
+                  }
+                },
+                {
+                  "type": "tile",
+                  "entity": "counter.brain4_apply_cooldown_block_count",
+                  "name": "Cooldown blocks",
+                  "grid_options": {
+                    "columns": 4
+                  }
+                }
+              ]
+            },
+            {
+              "type": "grid",
+              "cards": [
+                {
+                  "type": "heading",
+                  "heading": "Power & prices",
+                  "icon": "mdi:lightning-bolt"
+                },
+                {
+                  "type": "tile",
+                  "entity": "sensor.fox_battery_soc",
+                  "name": "Battery",
+                  "features": [
+                    {
+                      "type": "bar-gauge",
+                      "min": 0,
+                      "max": 100
+                    }
+                  ],
+                  "grid_options": {
+                    "columns": 12
+                  }
+                },
+                {
+                  "type": "tile",
+                  "entity": "sensor.amber_general_price",
+                  "name": "Buy",
+                  "grid_options": {
+                    "columns": 6
+                  }
+                },
+                {
+                  "type": "tile",
+                  "entity": "sensor.amber_feed_in_price",
+                  "name": "Sell",
+                  "grid_options": {
+                    "columns": 6
+                  }
+                },
+                {
+                  "type": "tile",
+                  "entity": "sensor.fox_grid_consumption",
+                  "name": "Grid import",
+                  "grid_options": {
+                    "columns": 6
+                  }
+                },
+                {
+                  "type": "tile",
+                  "entity": "sensor.fox_feed_in",
+                  "name": "Grid export",
+                  "grid_options": {
+                    "columns": 6
+                  }
+                },
+                {
+                  "type": "tile",
+                  "entity": "sensor.fox_battery_charge",
+                  "name": "Battery charge",
+                  "grid_options": {
+                    "columns": 6
+                  }
+                },
+                {
+                  "type": "tile",
+                  "entity": "sensor.fox_battery_discharge",
+                  "name": "Battery discharge",
+                  "grid_options": {
+                    "columns": 6
+                  }
+                },
+                {
+                  "type": "tile",
+                  "entity": "sensor.fox_load_power",
+                  "name": "House load",
+                  "grid_options": {
+                    "columns": 6
+                  }
+                },
+                {
+                  "type": "tile",
+                  "entity": "sensor.fox_pv1_power",
+                  "name": "PV1",
+                  "grid_options": {
+                    "columns": 3
+                  }
+                },
+                {
+                  "type": "tile",
+                  "entity": "sensor.fox_pv2_power",
+                  "name": "PV2",
+                  "grid_options": {
+                    "columns": 3
+                  }
+                }
+              ]
+            },
+            {
+              "type": "grid",
+              "column_span": 4,
+              "cards": [
+                {
+                  "type": "heading",
+                  "heading": "Last 24 hours",
+                  "icon": "mdi:chart-timeline"
+                },
+                {
+                  "type": "history-graph",
+                  "title": "Modes",
+                  "hours_to_show": 24,
+                  "entities": [
+                    {
+                      "entity": "sensor.brain_decision_source",
+                      "name": "Source"
+                    },
+                    {
+                      "entity": "select.fox_work_mode",
+                      "name": "Inverter"
+                    },
+                    {
+                      "entity": "sensor.brain4_effective_desired_mode",
+                      "name": "Desired"
+                    },
+                    {
+                      "entity": "sensor.brain5_mode_held",
+                      "name": "Brain5"
+                    },
+                    {
+                      "entity": "sensor.brain4_decision",
+                      "name": "Brain4"
+                    },
+                    {
+                      "entity": "binary_sensor.brain5_in_control",
+                      "name": "Brain5 in control"
+                    }
+                  ],
+                  "grid_options": {
+                    "columns": "full",
+                    "rows": 6
+                  }
+                },
+                {
+                  "type": "history-graph",
+                  "title": "Prices",
+                  "hours_to_show": 24,
+                  "entities": [
+                    {
+                      "entity": "sensor.amber_general_price",
+                      "name": "Buy",
+                      "color": "#e8590c"
+                    },
+                    {
+                      "entity": "sensor.amber_feed_in_price",
+                      "name": "Sell",
+                      "color": "#2f9e44"
+                    }
+                  ],
+                  "grid_options": {
+                    "columns": 12,
+                    "rows": 5
+                  }
+                },
+                {
+                  "type": "history-graph",
+                  "title": "Battery & grid",
+                  "hours_to_show": 24,
+                  "entities": [
+                    {
+                      "entity": "sensor.fox_battery_soc",
+                      "name": "SoC"
+                    },
+                    {
+                      "entity": "sensor.fox_grid_consumption",
+                      "name": "Import"
+                    },
+                    {
+                      "entity": "sensor.fox_feed_in",
+                      "name": "Export"
+                    }
+                  ],
+                  "grid_options": {
+                    "columns": 12,
+                    "rows": 5
+                  }
+                },
+                {
+                  "type": "logbook",
+                  "title": "Hand-overs and mode changes",
+                  "hours_to_show": 48,
+                  "target": {
+                    "entity_id": [
+                      "sensor.brain_decision_source",
+                      "input_select.brain_controller",
+                      "input_select.brain5_canary_scope",
+                      "select.fox_work_mode",
+                      "input_boolean.brain4_controller_armed",
+                      "input_select.brain4_manual_override"
+                    ]
+                  },
+                  "grid_options": {
+                    "columns": "full",
+                    "rows": 6
+                  }
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "title": "Phone",
+          "path": "phone",
+          "icon": "mdi:cellphone",
+          "type": "sections",
+          "max_columns": 1,
+          "sections": [
+            {
+              "type": "grid",
+              "cards": [
+                {
+                  "type": "markdown",
+                  "content": "{% set src = states('sensor.brain_decision_source') %}{% set gate = state_attr('binary_sensor.brain5_in_control','gate') %}\n### {{ {'brain5':'🧠 Brain5 is deciding','brain4':'Brain4 is deciding','brain4_fallback':'⚠️ Brain4 fallback'}.get(src, src) }}\n{{ {'controller_brain4':'Controller set to Brain4','outside_canary_window':'Outside canary window','brain5_plan_unusable':'Brain5 plan not usable','brain5_in_control':'All checks pass'}.get(gate, gate) }} · Inverter **{{ states('select.fox_work_mode') }}**  \nB5 {{ states('sensor.brain5_mode_held') }} · B4 {{ states('sensor.brain4_decision') }} · {{ states('sensor.brain5_advice_changes_today') }} B5 changes today"
+                },
+                {
+                  "type": "button",
+                  "name": "Roll back to Brain4",
+                  "icon": "mdi:undo-variant",
+                  "tap_action": {
+                    "action": "perform-action",
+                    "perform_action": "input_select.select_option",
+                    "target": {
+                      "entity_id": "input_select.brain_controller"
+                    },
+                    "data": {
+                      "option": "Brain4"
+                    },
+                    "confirmation": {
+                      "text": "Hand control back to Brain4?"
+                    }
+                  },
+                  "grid_options": {
+                    "columns": 6,
+                    "rows": 2
+                  }
+                },
+                {
+                  "type": "button",
+                  "name": "Hand to Brain5",
+                  "icon": "mdi:brain",
+                  "tap_action": {
+                    "action": "perform-action",
+                    "perform_action": "input_select.select_option",
+                    "target": {
+                      "entity_id": "input_select.brain_controller"
+                    },
+                    "data": {
+                      "option": "Brain5"
+                    },
+                    "confirmation": {
+                      "text": "Let Brain5 decide the inverter mode inside the canary window? Brain4's safety gates still apply."
+                    }
+                  },
+                  "grid_options": {
+                    "columns": 6,
+                    "rows": 2
+                  }
+                },
+                {
+                  "type": "tile",
+                  "entity": "input_select.brain_controller",
+                  "name": "Controller",
+                  "grid_options": {
+                    "columns": 12
+                  },
+                  "features": [
+                    {
+                      "type": "select-options"
+                    }
+                  ]
+                },
+                {
+                  "type": "tile",
+                  "entity": "input_select.brain5_canary_scope",
+                  "name": "Canary",
+                  "features": [
+                    {
+                      "type": "select-options"
+                    }
+                  ],
+                  "grid_options": {
+                    "columns": 12
+                  }
+                },
+                {
+                  "type": "tile",
+                  "entity": "sensor.fox_battery_soc",
+                  "name": "Battery",
+                  "grid_options": {
+                    "columns": 6
+                  }
+                },
+                {
+                  "type": "tile",
+                  "entity": "sensor.amber_general_price",
+                  "name": "Buy",
+                  "grid_options": {
+                    "columns": 6
+                  }
+                },
+                {
+                  "type": "tile",
+                  "entity": "sensor.amber_feed_in_price",
+                  "name": "Sell",
+                  "grid_options": {
+                    "columns": 6
+                  }
+                },
+                {
+                  "type": "tile",
+                  "entity": "sensor.fox_grid_consumption",
+                  "name": "Grid import",
+                  "grid_options": {
+                    "columns": 6
+                  }
+                },
+                {
+                  "type": "tile",
+                  "entity": "binary_sensor.brain5_plan_usable",
+                  "name": "Plan usable",
+                  "grid_options": {
+                    "columns": 6
+                  }
+                },
+                {
+                  "type": "tile",
+                  "entity": "sensor.brain5_vs_brain4",
+                  "name": "Agreement",
+                  "grid_options": {
+                    "columns": 6
+                  }
+                },
+                {
+                  "type": "history-graph",
+                  "title": "Modes, 12 h",
+                  "hours_to_show": 12,
+                  "entities": [
+                    {
+                      "entity": "sensor.brain_decision_source",
+                      "name": "Source"
+                    },
+                    {
+                      "entity": "select.fox_work_mode",
+                      "name": "Inverter"
+                    },
+                    {
+                      "entity": "sensor.brain5_mode_held",
+                      "name": "Brain5"
+                    },
+                    {
+                      "entity": "sensor.brain4_decision",
+                      "name": "Brain4"
+                    }
+                  ],
+                  "grid_options": {
+                    "columns": "full",
+                    "rows": 5
+                  }
+                },
+                {
+                  "type": "heading",
+                  "heading": "Brain4 gates",
+                  "heading_style": "subtitle"
+                },
+                {
+                  "type": "tile",
+                  "entity": "input_boolean.brain4_controller_armed",
+                  "name": "Armed",
+                  "features": [
+                    {
+                      "type": "toggle"
+                    }
+                  ],
+                  "grid_options": {
+                    "columns": 6
+                  }
+                },
+                {
+                  "type": "tile",
+                  "entity": "input_boolean.brain4_battery_sell_allowed",
+                  "name": "Sell allowed",
+                  "features": [
+                    {
+                      "type": "toggle"
+                    }
+                  ],
+                  "grid_options": {
+                    "columns": 6
+                  }
+                },
+                {
+                  "type": "tile",
+                  "entity": "input_select.brain4_manual_override",
+                  "name": "Manual override",
+                  "features": [
+                    {
+                      "type": "select-options"
+                    }
+                  ],
+                  "grid_options": {
+                    "columns": 12
+                  }
+                },
+                {
+                  "type": "logbook",
+                  "title": "Recent hand-overs",
+                  "hours_to_show": 24,
+                  "target": {
+                    "entity_id": [
+                      "sensor.brain_decision_source",
+                      "input_select.brain_controller",
+                      "select.fox_work_mode"
+                    ]
+                  },
+                  "grid_options": {
+                    "columns": "full",
+                    "rows": 5
+                  }
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    }
+  }
+}

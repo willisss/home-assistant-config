@@ -93,6 +93,15 @@
         "show_in_sidebar": true,
         "icon": "mdi:robot-mower",
         "mode": "storage"
+      },
+      {
+        "id": "brain5_cutover",
+        "url_path": "brain5-cutover",
+        "title": "Brain5 Cutover",
+        "require_admin": true,
+        "show_in_sidebar": true,
+        "icon": "mdi:brain",
+        "mode": "storage"
       }
     ]
   }

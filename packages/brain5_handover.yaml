@@ -1,6 +1,12 @@
 # Brain5 → Brain4 handover plumbing (see brain5/docs/CUTOVER.md).
-# Phase 0: observation only. Nothing here is read by the apply layer yet;
-# input_select.brain_controller is inert until Phase 1 wires it in.
+# The apply layer (packages/brain4_apply.yaml, sensor.brain4_effective_desired_mode)
+# takes Brain5's held mode instead of sensor.brain4_decision only while
+# binary_sensor.brain5_in_control is on: controller = Brain5, inside the canary
+# window, and the Brain5 plan usable. Otherwise Brain4 decides, exactly as before.
+# All Brain4 gates (arm, shadow, manual override, Hold, stale data, sell allowed,
+# grid cap, hold/cooldown/debounce) still apply on top.
+# Rollback: set input_select.brain_controller to Brain4. Both selects reset to
+# their safe initial value (Brain4, Overnight) on every HA restart.
 
 brain5_handover:
   input_select:
@@ -11,6 +17,54 @@ brain5_handover:
         - Brain4
         - Brain5
       initial: Brain4
+    brain5_canary_scope:
+      name: "Brain5 Canary Scope"
+      icon: mdi:clock-outline
+      options:
+        - "Overnight 22-06"
+        - "All day"
+      initial: "Overnight 22-06"
+
+  # Phase 1 canary window, 22:00-06:00 every day.
+  schedule:
+    brain5_canary:
+      name: "Brain5 Canary"
+      icon: mdi:weather-night
+      monday:
+        - from: "00:00:00"
+          to: "06:00:00"
+        - from: "22:00:00"
+          to: "24:00:00"
+      tuesday:
+        - from: "00:00:00"
+          to: "06:00:00"
+        - from: "22:00:00"
+          to: "24:00:00"
+      wednesday:
+        - from: "00:00:00"
+          to: "06:00:00"
+        - from: "22:00:00"
+          to: "24:00:00"
+      thursday:
+        - from: "00:00:00"
+          to: "06:00:00"
+        - from: "22:00:00"
+          to: "24:00:00"
+      friday:
+        - from: "00:00:00"
+          to: "06:00:00"
+        - from: "22:00:00"
+          to: "24:00:00"
+      saturday:
+        - from: "00:00:00"
+          to: "06:00:00"
+        - from: "22:00:00"
+          to: "24:00:00"
+      sunday:
+        - from: "00:00:00"
+          to: "06:00:00"
+        - from: "22:00:00"
+          to: "24:00:00"
 
   template:
     # Last valid Brain5 mode, held through the short price-gap windows after
@@ -64,3 +118,54 @@ brain5_handover:
           attributes:
             brain5: "{{ states('sensor.brain5_mode_held') }}"
             brain4: "{{ states('sensor.brain4_decision') }}"
+
+    - binary_sensor:
+        # The one gate the apply layer reads. On = Brain5 decides the mode.
+        - name: "Brain5 In Control"
+          unique_id: brain5_in_control
+          icon: mdi:brain
+          state: >
+            {{ is_state('input_select.brain_controller', 'Brain5')
+               and (is_state('input_select.brain5_canary_scope', 'All day')
+                    or is_state('schedule.brain5_canary', 'on'))
+               and is_state('binary_sensor.brain5_plan_usable', 'on') }}
+          attributes:
+            gate: >
+              {% if not is_state('input_select.brain_controller', 'Brain5') %}controller_brain4
+              {% elif not (is_state('input_select.brain5_canary_scope', 'All day')
+                           or is_state('schedule.brain5_canary', 'on')) %}outside_canary_window
+              {% elif not is_state('binary_sensor.brain5_plan_usable', 'on') %}brain5_plan_unusable
+              {% else %}brain5_in_control{% endif %}
+
+    - sensor:
+        # Who supplied the decision the apply layer is acting on. A state, so
+        # every hand-over shows in the logbook.
+        - name: "Brain Decision Source"
+          unique_id: brain_decision_source
+          icon: mdi:source-branch
+          state: >
+            {% if is_state('binary_sensor.brain5_in_control', 'on') %}brain5
+            {% elif is_state('input_select.brain_controller', 'Brain5') %}brain4_fallback
+            {% else %}brain4{% endif %}
+
+    # Flap monitor: changes of Brain5's held mode since midnight.
+    - triggers:
+        - trigger: state
+          entity_id: sensor.brain5_mode_held
+          id: change
+        - trigger: time
+          at: "00:00:00"
+          id: reset
+      sensor:
+        - name: "Brain5 Advice Changes Today"
+          unique_id: brain5_advice_changes_today
+          icon: mdi:swap-vertical-circle-outline
+          state_class: measurement
+          state: >
+            {% set n = this.state | int(0) %}
+            {% if trigger.id == 'reset' %}0
+            {% elif trigger.from_state is not none and trigger.to_state is not none
+                    and trigger.from_state.state != trigger.to_state.state
+                    and trigger.from_state.state in ['Self Use', 'Force Charge', 'Force Discharge']
+                    and trigger.to_state.state in ['Self Use', 'Force Charge', 'Force Discharge'] %}{{ n + 1 }}
+            {% else %}{{ n }}{% endif %}

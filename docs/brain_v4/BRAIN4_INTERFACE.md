@@ -263,11 +263,12 @@ curated tables above._
 
 - `automation.ev_smart_apply_recommended_charge_current`
 
-### `binary_sensor` (11)
+### `binary_sensor` (12)
 
 - `binary_sensor.amber_price_spike`
 - `binary_sensor.brain4_insurance_canary_charge_request`
 - `binary_sensor.brain4_ranked_shadow_in_buy`
+- `binary_sensor.brain5_in_control`
 - `binary_sensor.ev_circuit_voltage_drop_high_shadow`
 - `binary_sensor.ev_drawing_power`
 - `binary_sensor.ev_low_supply_voltage_shadow`
@@ -397,7 +398,7 @@ curated tables above._
 
 - `select.fox_work_mode`
 
-### `sensor` (109)
+### `sensor` (111)
 
 - `sensor.amber_feed_in_forecast`
 - `sensor.amber_feed_in_price`
@@ -457,6 +458,8 @@ curated tables above._
 - `sensor.brain4_solar_surplus_power_kw`
 - `sensor.brain4_today_remaining_solar_kwh`
 - `sensor.brain4_usable_battery_kwh`
+- `sensor.brain5_mode_held`
+- `sensor.brain_decision_source`
 - `sensor.electricity_price_avg_7_days`
 - `sensor.ev_active_charger_voltage_shadow`
 - `sensor.ev_charge_limit_effective`
@@ -517,6 +520,6 @@ curated tables above._
 
 - `switch.eva_charge`
 
-**Total exact entity IDs: 216.**
+**Total exact entity IDs: 219.**
 
 <!-- END GENERATED ENTITY REFERENCES -->
