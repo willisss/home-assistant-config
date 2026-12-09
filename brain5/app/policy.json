@@ -28,7 +28,7 @@
   "ev_enabled": true,
   "ev_trip": false,
   "ev_cheap_price": 0.06,
-  "ev_charge_mode_price": 0.20,
+  "ev_charge_mode_price": 0.2,
   "ev_spill_pct": 95.0,
   "ev_low_amps": 6.0,
   "ev_volts": 230.0,
@@ -37,5 +37,10 @@
   "laundry_heavy_a": 8.0,
   "advice_window_s": 600,
   "advice_min_kw": 1.0,
-  "advice_price_tolerance": 0.02
+  "advice_price_tolerance": 0.02,
+  "advice_min_kwh": 1.0,
+  "advice_hold_window_s": 3600,
+  "advice_hold_min_kw": 0.5,
+  "advice_hold_price_tolerance": 0.04,
+  "advice_min_hold_s": 900
 }

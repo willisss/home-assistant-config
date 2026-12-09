@@ -205,9 +205,46 @@ class Physics(unittest.TestCase):
              [dict(start=300.*i,end=300.*(i+1),import_kwh=.9,export_kwh=0.,battery_ac_kwh=.8) for i in (1,2)]
         late=[Slot(0,300,.40,.10,0,0),Slot(300,600,.10,.05,0,0),Slot(600,900,.10,.05,0,0)]
         self.assertEqual(advise(rows,late,POLICY)[0],'Self Use')
-        # Same plan with the same price now: start charging now.
+        # Same price now: 0.8 kWh in the window is under advice_min_kwh (0.1.7),
+        # so this waits for the next cycle, when the charging is under way.
         same=[Slot(0,300,.10,.05,0,0)]+late[1:]
-        self.assertEqual(advise(rows,same,POLICY)[0],'Force Charge')
+        self.assertEqual(advise(rows,same,POLICY)[0],'Self Use')
+        self.assertEqual(advise(rows[1:],same[1:],POLICY)[0],'Force Charge')
+
+    def test_advise_ignores_one_energy_step_of_export(self):
+        # Replayed live plan, 9 Dec 18:33 (0.1.6): one 0.25 kWh step exported in
+        # the 92 s left of the slot (7.7 kW), then 2.1 kW to the house. Over
+        # 600 s that is 0.91 kW of grid discharge, and 1.5 kW a minute earlier,
+        # so 0.1.6 flipped Force Discharge <-> Self Use every 1-3 minutes.
+        def rows(first_s):
+            out=[dict(start=0.,end=first_s,import_kwh=0.,export_kwh=.22,battery_ac_kwh=-.25)]
+            t=first_s
+            for _ in range(3):
+                out.append(dict(start=t,end=t+300,import_kwh=0.,export_kwh=0.,battery_ac_kwh=-.175));t+=300
+            return out
+        for first_s in (212.,152.,92.):
+            r=rows(first_s)
+            slots=[Slot(x['start'],x['end'],.38,.246,0,2.1) for x in r]
+            self.assertEqual(advise(r,slots,POLICY)[0],'Self Use',first_s)
+
+    def test_advise_holds_force_but_leaves_on_price_spike(self):
+        # Charging at 6c now; plan pauses this window, charges again in 30 min.
+        def plan(buy_now):
+            r=[dict(start=300.*i,end=300.*(i+1),import_kwh=0.,export_kwh=0.,battery_ac_kwh=0.) for i in range(6)]
+            r+=[dict(start=300.*i,end=300.*(i+1),import_kwh=.8,export_kwh=0.,battery_ac_kwh=.75) for i in range(6,12)]
+            s=[Slot(x['start'],x['end'],buy_now if i<6 else .06,.03,0,0) for i,x in enumerate(r)]
+            return r,s
+        r,s=plan(.07)
+        self.assertEqual(advise(r,s,POLICY)[0],'Self Use')
+        # Already in Force Charge: the hour-long hold window keeps it.
+        self.assertEqual(advise(r,s,POLICY,('Force Charge',-600.))[0],'Force Charge')
+        # Price jumps to 30c now: leave at once, even inside the minimum hold.
+        r,s=plan(.30)
+        self.assertEqual(advise(r,s,POLICY,('Force Charge',-60.))[0],'Self Use')
+        # Entering a Force mode is never delayed by a recent change.
+        r=[dict(start=300.*i,end=300.*(i+1),import_kwh=.9,export_kwh=0.,battery_ac_kwh=.8) for i in range(3)]
+        s=[Slot(x['start'],x['end'],.05,.02,0,0) for x in r]
+        self.assertEqual(advise(r,s,POLICY,('Self Use',-10.))[0],'Force Charge')
 
     def test_force_charge_advice_requires_grid_import(self):
         p=dict(POLICY,capacity_kwh=5,energy_step_kwh=.5)

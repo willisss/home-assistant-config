@@ -15,7 +15,7 @@ import time
 from planner import optimise, add_ev_envelope
 from sources import RawClient, bootstrap, build_profile, make_slots, inventory, fuse_ev, EVIDENCE_NAMES
 
-VERSION='0.1.6'
+VERSION='0.1.7'
 PRICE_GAP_BLOCKERS={'current_price_interval_invalid','price_missing_now'}
 PROMOTION_BLOCKERS=[
     'observer_has_no_actuator_adapter', 'prospective_soak_not_accepted',
@@ -70,6 +70,9 @@ class Shadow:
                      'shadow_only':True,'actuation_path':'none','live_promotion_ready':False}
         self.lock=threading.Lock();self.last_archive=None;self.archived_valid=False
         self.last_heartbeat=time.time()
+        # (mode, since_ts) of the last published advice, for advise() hysteresis.
+        # Not persisted: a restart starts with no hold.
+        self.advice=None
         self.policy_hash=hashlib.sha256(json.dumps(policy,sort_keys=True).encode()).hexdigest()
         h=hashlib.sha256()
         for filename in ('planner.py','sources.py','app.py','policy.json','ui.html'):
@@ -109,8 +112,10 @@ class Shadow:
                 ev=fuse_ev(states,now,self.policy)
                 central=add_ev_envelope(make_slots(states,self.profile,now,self.policy),ev,e/self.policy['capacity_kwh']*100,self.policy)
                 stress=add_ev_envelope(make_slots(states,self.profile,now,self.policy,True),ev,e/self.policy['capacity_kwh']*100,self.policy)
-                plan=optimise(central,e,f,c,self.policy)
+                plan=optimise(central,e,f,c,self.policy,self.advice)
                 stressed=optimise(stress,e,f,c,self.policy)
+                if self.advice is None or plan['advisory_mode']!=self.advice[0]:
+                    self.advice=(plan['advisory_mode'],now)
                 result=dict(base,status='observing' if self.profile['mature'] else 'warming',
                             valid_until=min(now+120,central[0].end),blockers=[],
                             profile=self.profile,ev=ev,central=plan,stress=stressed,

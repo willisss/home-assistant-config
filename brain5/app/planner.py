@@ -109,7 +109,7 @@ def baseline(slots, initial, floor, ceiling, p):
     return rows
 
 
-def optimise(slots, initial, floor, ceiling, p):
+def optimise(slots, initial, floor, ceiling, p, prev_advice=None):
     validate(p, slots, initial, floor, ceiling)
     reference = baseline(slots, initial, floor, ceiling, p)
     terminal = reference[-1]['energy_kwh']
@@ -167,7 +167,7 @@ def optimise(slots, initial, floor, ceiling, p):
     bw, ow = wear*moved(reference, initial), wear*moved(result, initial)
     if oc+ow > bc+bw+1e-7:
         raise ValueError('optimiser_worse_than_included_baseline')
-    advice, advisory_kw = advise(result, slots, p)
+    advice, advisory_kw = advise(result, slots, p, prev_advice)
     below = initial < floor - 1e-9
     recovered = next((x['end'] for x in result if x['energy_kwh'] >= floor - 1e-9), None)
     return dict(baseline_cost_aud=bc,optimised_cost_aud=oc,
@@ -180,17 +180,8 @@ def optimise(slots, initial, floor, ceiling, p):
                 schedule=result,baseline_schedule=reference,state_count=len(nodes))
 
 
-def advise(result, slots, p):
-    """Inverter mode advice from the start of a plan. Pure; see comments."""
-    # Advice is a mode the inverter holds for minutes, so decide it from a
-    # window of the plan (advice_window_s), not the first slot alone: that slot
-    # runs only to the next price boundary and can be seconds long.
-    # Only grid-to-battery charging (battery-to-grid discharging) counts, and
-    # only at advice_min_kw or more averaged over the window. Counting any
-    # import while the battery trickle-charges from PV made Force Charge out of
-    # a few watt-hours of load noise, which flapped the advice (0.1.4/0.1.5).
-    window_s = float(p.get('advice_window_s', 600))
-    min_kw = float(p.get('advice_min_kw', 1.0))
+def _force(result, slots, window_s, min_kw, min_kwh, tol):
+    """Force mode the first window_s of the plan calls for, or 'Self Use'."""
     n, covered = 0, 0.0
     for x in result:
         n += 1; covered += x['end']-x['start']
@@ -198,21 +189,57 @@ def advise(result, slots, p):
             break
     first = result[:n]
     hours = covered/3600
-    bat = sum(x['battery_ac_kwh'] for x in first)
     grid_charge = [min(max(x['battery_ac_kwh'], 0.), x['import_kwh']) for x in first]
     grid_discharge = [min(max(-x['battery_ac_kwh'], 0.), x['export_kwh']) for x in first]
     # Acting now for a move the plan makes later in the window is only right if
     # now is no worse a price than the slots where the plan acts.
     charge_buy = [slots[k].buy for k in range(n) if grid_charge[k] > .001]
     discharge_sell = [slots[k].sell for k in range(n) if grid_discharge[k] > .001]
-    tol = float(p.get('advice_price_tolerance', 0.02))
-    if sum(grid_charge)/hours >= min_kw and slots[0].buy <= max(charge_buy)+tol:
-        advice = 'Force Charge'
-    elif sum(grid_discharge)/hours >= min_kw and slots[0].sell >= min(discharge_sell)-tol:
-        advice = 'Force Discharge'
-    else:
-        advice = 'Self Use'
-    return advice, bat/hours
+    charge, discharge = sum(grid_charge), sum(grid_discharge)
+    if (charge_buy and charge/hours >= min_kw and charge >= min_kwh
+            and slots[0].buy <= max(charge_buy)+tol):
+        return 'Force Charge'
+    if (discharge_sell and discharge/hours >= min_kw and discharge >= min_kwh
+            and slots[0].sell >= min(discharge_sell)-tol):
+        return 'Force Discharge'
+    return 'Self Use'
+
+
+def advise(result, slots, p, prev=None):
+    """Inverter mode advice from the start of a plan. Pure; see comments.
+
+    prev is (mode, since_ts) of the advice last published, or None."""
+    # Advice is a mode the inverter holds for minutes, so decide it from a
+    # window of the plan (advice_window_s), not the first slot alone: that slot
+    # runs only to the next price boundary and can be seconds long.
+    # Only grid-to-battery charging (battery-to-grid discharging) counts. Counting
+    # any import while the battery trickle-charges from PV made Force Charge out
+    # of load noise (0.1.4/0.1.5).
+    # Entering Force also needs advice_min_kwh in the window: the optimiser moves
+    # energy in energy_step_kwh (0.25) steps, and one step that it shifts between
+    # "now" and a moment later on a sub-cent price difference averaged 1.5 kW over
+    # 600 s. That flipped the advice ~47 times a day under 0.1.6 (9 Dec).
+    advice = _force(result, slots, float(p.get('advice_window_s', 600)),
+                    float(p.get('advice_min_kw', 1.0)), float(p.get('advice_min_kwh', 0.)),
+                    float(p.get('advice_price_tolerance', 0.02)))
+    # Hysteresis: once in a Force mode, stay while the plan still does that over
+    # a longer window (looser power and price band), and for at least
+    # advice_min_hold_s. Entering a Force mode is never delayed.
+    # The minimum hold still needs the plan to make that move somewhere in the
+    # hold window at a price within the band, so a price spike ends it at once.
+    if prev and prev[0] in ('Force Charge', 'Force Discharge') and advice == 'Self Use':
+        young = slots[0].start - prev[1] < float(p.get('advice_min_hold_s', 0))
+        if _force(result, slots, float(p.get('advice_hold_window_s', 3600)),
+                  0. if young else float(p.get('advice_hold_min_kw', 0.5)), 0.,
+                  float(p.get('advice_hold_price_tolerance', 0.04))) == prev[0]:
+            advice = prev[0]
+    n, covered = 0, 0.0
+    for x in result:
+        n += 1; covered += x['end']-x['start']
+        if covered >= float(p.get('advice_window_s', 600)) - 1e-6:
+            break
+    bat = sum(x['battery_ac_kwh'] for x in result[:n])
+    return advice, bat/(covered/3600)
 
 
 def ev_advice(soc, target, plugged, home, laundry, max_amps, surplus_kw,

@@ -196,6 +196,39 @@ every charge. 30 tests pass; the recorded
 
 Rollback: `git checkout 42e0cf0 -- brain5/app` then `brain5/deploy.sh`.
 
+### Update 0.1.7 — 9 December 2026 (advice hysteresis)
+
+0.1.6 still flipped: `sensor.brain5_mode_held` changed 99 times between 7 Dec
+17:17 and 9 Dec 19:00, 69 of them on 9 Dec. A minute-by-minute replay of 9 Dec
+06:30–19:10, built from HA history (recorder drops Solcast `detailedForecast`
+and the EV limit `max`, so the replay injected their current values), gave 67
+changes, close to the 69 live. Two causes:
+- **Evening (18:25–19:05):** the optimiser moves energy in 0.25 kWh steps. It
+  shifted one step of export between the current partial slot and later ones
+  on sub-cent price differences. Over 600 s one step averages 1.5 kW, which
+  clears `advice_min_kw`.
+- **Midday (11:30–13:40, prices 5.5–9c):** the plan grid-charged in scattered
+  5-minute slots, chasing 1–2c gaps. Whether a charging slot fell inside the
+  10-minute window, and whether the 2c price guard held, was close to random.
+
+0.1.7 in `planner.advise()` (pure, with the previous advice passed in by `app.py`):
+- **Enter** Force only with `advice_min_kwh` (1.0 kWh, four steps) of grid
+  charging/discharging in the 600 s window, as well as 1 kW.
+- **Stay** in Force while the plan still does that move at `advice_hold_min_kw`
+  (0.5 kW) over `advice_hold_window_s` (3600 s), within
+  `advice_hold_price_tolerance` (4c).
+- **Minimum hold** of `advice_min_hold_s` (900 s): in that time, Force stays
+  while the plan makes that move anywhere in the hour at a price within 4c. A
+  price spike still ends it at once (replay 17:01). Entering Force is never delayed.
+- The hold state is in memory only; a restart starts with no hold.
+
+Replay of 9 Dec: 67 → 11 changes. They are Force Charge blocks 12:16–12:28,
+12:41–13:39, 14:31–16:31 (pre-peak charging at 9–12c before a 36–39c peak), and
+17:00–17:18 (one spike exit), then Force Discharge from 19:05. 32 tests pass,
+including the 18:33 single-step fixture.
+
+Rollback: `git checkout 36e7c7f -- brain5/app` then `brain5/deploy.sh`.
+
 ### Update 0.1.5 — 7 December 2026 (advice flapping near price boundaries)
 
 In phase 0, `sensor.brain5_mode_held` flipped Force <-> Self Use every 1–4
