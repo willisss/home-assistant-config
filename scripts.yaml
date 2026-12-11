@@ -511,4 +511,19 @@ codex_change_log_entry:
     data:
       level: info
       message: 'Codex Change Log: {{ entry }}'
-
+lounge_tv_show_cameras:
+  alias: Lounge TV - Show cameras
+  description: Wake the lounge Apple TV and open the UniFi Protect app (camera grid).
+    AirPlaying an HA camera stream to this Apple TV does not work (tested 2026-12-11),
+    so the Protect app is the route.
+  icon: mdi:cctv
+  mode: single
+  sequence:
+  - action: media_player.turn_on
+    target:
+      entity_id: media_player.loungeappletv
+  - action: media_player.select_source
+    target:
+      entity_id: media_player.loungeappletv
+    data:
+      source: Protect

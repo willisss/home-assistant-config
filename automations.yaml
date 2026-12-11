@@ -3866,3 +3866,31 @@
     target:
       entity_id: automation.brain4_end_manual_force_charge_15_00_one_off_2026_12_07
   mode: single
+- id: '1796983207294'
+  alias: Doorbell - show cameras on lounge TV
+  description: When the front doorbell rings and the lounge Apple TV is already on
+    (in use), open the Protect app so whoever is watching sees the cameras. Does nothing
+    if the Apple TV is off/standby, so an empty lounge is never woken.
+  triggers:
+  - trigger: state
+    entity_id: event.front_door_doorbell
+    not_from:
+    - unavailable
+    not_to:
+    - unavailable
+    - unknown
+  conditions:
+  - condition: state
+    entity_id: event.front_door_doorbell
+    attribute: event_type
+    state: ring
+  - condition: state
+    entity_id: media_player.loungeappletv
+    state:
+    - 'on'
+    - idle
+    - playing
+    - paused
+  actions:
+  - action: script.lounge_tv_show_cameras
+  mode: single

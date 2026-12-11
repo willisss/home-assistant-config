@@ -343,6 +343,16 @@
                   "icon": "mdi:cctv"
                 },
                 {
+                  "type": "tile",
+                  "entity": "script.lounge_tv_show_cameras",
+                  "name": "Show cameras on lounge TV",
+                  "icon": "mdi:television-play",
+                  "tap_action": {
+                    "action": "perform-action",
+                    "perform_action": "script.lounge_tv_show_cameras"
+                  }
+                },
+                {
                   "type": "grid",
                   "columns": 2,
                   "square": false,
