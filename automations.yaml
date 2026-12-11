@@ -3868,9 +3868,11 @@
   mode: single
 - id: '1796983207294'
   alias: Doorbell - show cameras on lounge TV
-  description: When the front doorbell rings and the lounge Apple TV is already on
-    (in use), open the Protect app so whoever is watching sees the cameras. Does nothing
-    if the Apple TV is off/standby, so an empty lounge is never woken.
+  description: 'DISABLED 2026-12-11 (fallback only). Superseded by HomeKit doorbell
+    picture-in-picture: Scrypted exports the Protect Front Door to Apple Home as a
+    doorbell, and tvOS shows a PiP on the lounge Apple TV when it rings. Re-enable
+    this only if the PiP stops working; it switches the Apple TV to the Protect app
+    on a ring, and only when the Apple TV is already on.'
   triggers:
   - trigger: state
     entity_id: event.front_door_doorbell
@@ -3894,3 +3896,4 @@
   actions:
   - action: script.lounge_tv_show_cameras
   mode: single
+  initial_state: false
