@@ -30,7 +30,8 @@
 #      5 h until Amy noticed the TV-room blind. sensor.zigbee_mains_devices_
 #      unavailable_pct counts z2m light/switch/fan entities (mains routers)
 #      that are unavailable; if >= 50% for 5 min while the bridge reports
-#      connected, Rich's iPhone gets a time-sensitive alert. Fix that worked:
+#      connected, the addon is restarted (max once/hour, host must ping) and
+#      Rich's iPhone is told whether it recovered within 15 min. Fix that worked:
 #      restart the z2m addon (radio re-initialised from coordinator backup).
 #
 # Safety rails:
@@ -173,12 +174,14 @@ zigbee_watchdog:
                 notification_id: zigbee_watchdog_unreachable
 
     - id: zigbee_watchdog_radio_stuck_alert
-      alias: "Zigbee2MQTT - alert when mesh down but bridge up"
+      alias: "Zigbee2MQTT - restart and alert when mesh down but bridge up"
       description: >-
         Coordinator radio wedged (e.g. INVALID_PARAM on every send) while the
         z2m bridge still reports connected: >= 50% of mains Zigbee devices
-        unavailable for 5 min. Notify Rich's iPhone. The bridge-down case is
-        covered by zigbee_watchdog_mobile_alert_10m.
+        unavailable for 5 min. Restart the z2m add-on (at most once an hour,
+        only if the coordinator host pings), wait up to 15 min for devices to
+        come back, and tell Rich's iPhone the outcome. The bridge-down case is
+        covered by zigbee_watchdog_auto_restart / _mobile_alert_10m.
       mode: single
       triggers:
         - trigger: numeric_state
@@ -190,25 +193,102 @@ zigbee_watchdog:
         - condition: state
           entity_id: binary_sensor.zigbee2mqtt_bridge_connection_state
           state: "on"
+      variables:
+        pct_at_trigger: "{{ states('sensor.zigbee_mains_devices_unavailable_pct') }}"
+        recently_restarted: >-
+          {{ (as_timestamp(now())
+              - as_timestamp(states('input_datetime.zigbee_watchdog_last_action'), 0))
+             < 3600 }}
       actions:
-        - action: notify.mobile_app_iphone17pro
-          data:
-            title: "Zigbee mesh down"
-            message: >-
-              {{ states('sensor.zigbee_mains_devices_unavailable_pct') }}% of
-              mains Zigbee devices are unavailable but Zigbee2MQTT says it is
-              connected, so the coordinator radio is probably wedged. Fix:
-              restart the Zigbee2MQTT add-on.
-            data:
-              push:
-                interruption-level: time-sensitive
-              tag: zigbee-mesh-down
-        - action: persistent_notification.create
-          data:
-            title: "Zigbee mesh down (bridge up)"
-            message: >-
-              {{ states('sensor.zigbee_mains_devices_unavailable_pct') }}% of
-              mains Zigbee devices unavailable at
-              {{ now().strftime('%Y-%m-%d %H:%M') }}. Restart the
-              Zigbee2MQTT add-on.
-            notification_id: zigbee_watchdog_mesh_down
+        - choose:
+            # ----- Restart once (host reachable, none in the last hour) ------
+            - conditions:
+                - condition: state
+                  entity_id: binary_sensor.zigbee_coordinator_reachable
+                  state: "on"
+                - condition: template
+                  value_template: "{{ not recently_restarted }}"
+              sequence:
+                - action: input_text.set_value
+                  target:
+                    entity_id: input_text.zigbee_watchdog_last_action_kind
+                  data:
+                    value: "addon_restart (mesh down, bridge up)"
+                - action: input_datetime.set_datetime
+                  target:
+                    entity_id: input_datetime.zigbee_watchdog_last_action
+                  data:
+                    timestamp: "{{ as_timestamp(now()) }}"
+                - action: hassio.addon_restart
+                  continue_on_error: true
+                  data:
+                    addon: 45df7312_zigbee2mqtt
+                - wait_for_trigger:
+                    - trigger: numeric_state
+                      entity_id: sensor.zigbee_mains_devices_unavailable_pct
+                      below: 50
+                      for:
+                        minutes: 2
+                  timeout:
+                    minutes: 15
+                  continue_on_timeout: true
+                - if:
+                    - condition: template
+                      value_template: "{{ wait.trigger is not none }}"
+                  then:
+                    - action: notify.mobile_app_iphone17pro
+                      data:
+                        title: "Zigbee mesh recovered"
+                        message: >-
+                          {{ pct_at_trigger }}% of mains Zigbee devices went
+                          unavailable with the bridge still up. Restarted
+                          Zigbee2MQTT automatically; now
+                          {{ states('sensor.zigbee_mains_devices_unavailable_pct') }}%
+                          unavailable.
+                        data:
+                          tag: zigbee-mesh-down
+                  else:
+                    - action: notify.mobile_app_iphone17pro
+                      data:
+                        title: "Zigbee mesh still down"
+                        message: >-
+                          Restarted Zigbee2MQTT but
+                          {{ states('sensor.zigbee_mains_devices_unavailable_pct') }}%
+                          of mains Zigbee devices are still unavailable after
+                          15 min. Check the coordinator at 192.168.1.10
+                          (restart its Zigbee radio).
+                        data:
+                          push:
+                            interruption-level: time-sensitive
+                          tag: zigbee-mesh-down
+                    - action: persistent_notification.create
+                      data:
+                        title: "Zigbee mesh still down after restart"
+                        message: >-
+                          Auto-restart of Zigbee2MQTT at
+                          {{ states('input_datetime.zigbee_watchdog_last_action') }}
+                          did not recover the mesh. Check the coordinator at
+                          192.168.1.10.
+                        notification_id: zigbee_watchdog_mesh_down
+          # ----- No restart (host unreachable or restarted <1 h ago) ---------
+          default:
+            - action: notify.mobile_app_iphone17pro
+              data:
+                title: "Zigbee mesh down"
+                message: >-
+                  {{ pct_at_trigger }}% of mains Zigbee devices are unavailable
+                  but Zigbee2MQTT says it is connected.
+                  {{ 'Coordinator 192.168.1.10 is not pingable.'
+                     if is_state('binary_sensor.zigbee_coordinator_reachable', 'off')
+                     else 'Not auto-restarting: watchdog already acted within the last hour.' }}
+                data:
+                  push:
+                    interruption-level: time-sensitive
+                  tag: zigbee-mesh-down
+            - action: persistent_notification.create
+              data:
+                title: "Zigbee mesh down (bridge up)"
+                message: >-
+                  {{ pct_at_trigger }}% of mains Zigbee devices unavailable at
+                  {{ now().strftime('%Y-%m-%d %H:%M') }}; no auto-restart.
+                notification_id: zigbee_watchdog_mesh_down
