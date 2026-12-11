@@ -23,6 +23,15 @@
 #      addon would just loop again) and instead fires a persistent notification.
 #   4. input_datetime.zigbee_watchdog_last_action records the last action
 #      timestamp; input_text.zigbee_watchdog_last_action_kind records the kind.
+#   5. Radio-stuck detection (added 2026-12-11). On 2026-12-11 14:47 the
+#      coordinator radio started rejecting every send with INVALID_PARAM
+#      ("adapter not commissioned") while the TCP socket and the z2m bridge
+#      both stayed up, so (2)/(3) never fired and the whole mesh was dead for
+#      5 h until Amy noticed the TV-room blind. sensor.zigbee_mains_devices_
+#      unavailable_pct counts z2m light/switch/fan entities (mains routers)
+#      that are unavailable; if >= 50% for 5 min while the bridge reports
+#      connected, Rich's iPhone gets a time-sensitive alert. Fix that worked:
+#      restart the z2m addon (radio re-initialised from coordinator backup).
 #
 # Safety rails:
 #   * Trigger requires the bridge-down state to persist for 2 minutes (avoids
@@ -61,6 +70,30 @@ zigbee_watchdog:
             minutes: 2
           delay_off:
             seconds: 30
+
+    - sensor:
+        - name: "Zigbee Mains Devices Unavailable Pct"
+          unique_id: zigbee_mains_devices_unavailable_pct
+          unit_of_measurement: "%"
+          state_class: measurement
+          icon: mdi:zigbee
+          # Mains-powered z2m devices (lights/plugs/switches/fans) are routers
+          # and are pinged by z2m availability, so a mass drop = radio/mesh down.
+          state: >-
+            {% set ns = namespace(t=0, u=0) %}
+            {% for e in integration_entities('mqtt')
+                 if e.split('.')[0] in ['light', 'switch', 'fan'] %}
+              {% set ids = device_attr(device_id(e), 'identifiers')
+                           | default([], true) | list %}
+              {% if ids | map('last') | select('match', 'zigbee2mqtt_0x')
+                        | list | count > 0 %}
+                {% set ns.t = ns.t + 1 %}
+                {% if states(e) in ['unavailable', 'unknown'] %}
+                  {% set ns.u = ns.u + 1 %}
+                {% endif %}
+              {% endif %}
+            {% endfor %}
+            {{ (100 * ns.u / ns.t) | round(0) if ns.t > 0 else 0 }}
 
   input_datetime:
     zigbee_watchdog_last_action:
@@ -139,3 +172,43 @@ zigbee_watchdog:
                   Investigate the coordinator host (power, network, ser2net).
                 notification_id: zigbee_watchdog_unreachable
 
+    - id: zigbee_watchdog_radio_stuck_alert
+      alias: "Zigbee2MQTT - alert when mesh down but bridge up"
+      description: >-
+        Coordinator radio wedged (e.g. INVALID_PARAM on every send) while the
+        z2m bridge still reports connected: >= 50% of mains Zigbee devices
+        unavailable for 5 min. Notify Rich's iPhone. The bridge-down case is
+        covered by zigbee_watchdog_mobile_alert_10m.
+      mode: single
+      triggers:
+        - trigger: numeric_state
+          entity_id: sensor.zigbee_mains_devices_unavailable_pct
+          above: 49
+          for:
+            minutes: 5
+      conditions:
+        - condition: state
+          entity_id: binary_sensor.zigbee2mqtt_bridge_connection_state
+          state: "on"
+      actions:
+        - action: notify.mobile_app_iphone17pro
+          data:
+            title: "Zigbee mesh down"
+            message: >-
+              {{ states('sensor.zigbee_mains_devices_unavailable_pct') }}% of
+              mains Zigbee devices are unavailable but Zigbee2MQTT says it is
+              connected, so the coordinator radio is probably wedged. Fix:
+              restart the Zigbee2MQTT add-on.
+            data:
+              push:
+                interruption-level: time-sensitive
+              tag: zigbee-mesh-down
+        - action: persistent_notification.create
+          data:
+            title: "Zigbee mesh down (bridge up)"
+            message: >-
+              {{ states('sensor.zigbee_mains_devices_unavailable_pct') }}% of
+              mains Zigbee devices unavailable at
+              {{ now().strftime('%Y-%m-%d %H:%M') }}. Restart the
+              Zigbee2MQTT add-on.
+            notification_id: zigbee_watchdog_mesh_down
