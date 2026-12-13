@@ -20,10 +20,17 @@ from homeassistant.components.bluetooth import (
     BluetoothServiceInfoBleak,
 )
 from homeassistant.config_entries import ConfigEntry, ConfigEntryState
-from homeassistant.const import CONF_PASSWORD, EVENT_HOMEASSISTANT_STOP, Platform
+from homeassistant.const import (
+    CONF_PASSWORD,
+    EVENT_HOMEASSISTANT_STOP,
+    MAJOR_VERSION,
+    MINOR_VERSION,
+    Platform,
+)
 from homeassistant.core import CALLBACK_TYPE, Event, HomeAssistant, callback
 from homeassistant.exceptions import ConfigEntryAuthFailed, ConfigEntryNotReady
 from homeassistant.helpers import aiohttp_client
+from homeassistant.helpers import config_validation as cv
 from homeassistant.helpers import issue_registry as ir
 from homeassistant.helpers.device_registry import DeviceEntry
 from homeassistant.helpers.device_registry import (
@@ -90,6 +97,8 @@ from .models import (
 )
 from .notifications import MowerNotifier
 from .services import async_setup_services
+
+CONFIG_SCHEMA = cv.config_entry_only_config_schema(DOMAIN)
 
 PLATFORMS: list[Platform] = [
     Platform.BINARY_SENSOR,
@@ -765,7 +774,13 @@ def _wire_cloud_account(
                     (DOMAIN, device_name), entry.entry_id
                 )
             ) is not None:
-                device_registry.async_remove_device(device.id)
+                # Before 2026.8 a device is shared with other integrations for the same MAC.
+                if (MAJOR_VERSION, MINOR_VERSION) < (2026, 8):
+                    device_registry.async_update_device(
+                        device.id, remove_config_entry_id=entry.entry_id
+                    )
+                else:
+                    device_registry.async_remove_device(device.id)
             await store.async_remove_device(device_name)
 
         if entry.state is ConfigEntryState.LOADED:
