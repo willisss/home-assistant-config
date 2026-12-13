@@ -10,3 +10,4 @@
 - [x] Deck / Cornford gate lights after the AB#525 fix: 5 Dec evening the automation turned the lights on and off cleanly with no latched hold, and there was no overnight re-lighting. Closed 2026-12-06.
 - [ ] 2026-12-07: TV soundbar (local API, packages/tv_soundbar_local.yaml): check overnight history for missed polls (`sensor.tv_soundbar_volume` blipped unavailable once at switch-off) and false on/off flips. Off→on test passed 2026-12-06.
 - [x] Scratch scripts with credentials (`scripts/{aud,aud2,day,dz,rh}.py`) deleted 2026-12-06.
+- [ ] 2026-12-14: Zigbee outages on 11 Dec (14:48–19:45) and 14 Dec (05:59–06:10) were the SLZB-MR4U flashing new coordinator firmware on its own (20261124→20261209→20261212). Rich to turn off Zigbee firmware auto-update in the SLZB web UI (http://192.168.1.10). Safety net live: `automation.zigbee2mqtt_restart_after_coordinator_firmware_change` restarts z2m 60 s after the version changes.

@@ -292,3 +292,60 @@ zigbee_watchdog:
                   {{ pct_at_trigger }}% of mains Zigbee devices unavailable at
                   {{ now().strftime('%Y-%m-%d %H:%M') }}; no auto-restart.
                 notification_id: zigbee_watchdog_mesh_down
+
+    # Root cause of the 2026-12-11 and 2026-12-14 outages: the SLZB-MR4U
+    # flashed new coordinator firmware on its own (20261124 -> 20261209 at
+    # 2026-12-11 14:48:40, -> 20261212 at 2026-12-14 05:58:57). The flash
+    # wipes the radio's network state but z2m keeps its TCP session, so every
+    # send fails with INVALID_PARAM until z2m restarts and restores from
+    # coordinator_backup.json. Restart z2m as soon as the version changes
+    # instead of waiting for the mesh-down rule (5+ min of dead devices).
+    - id: zigbee_watchdog_coordinator_fw_changed
+      alias: "Zigbee2MQTT - restart after coordinator firmware change"
+      description: >-
+        The coordinator radio (SLZB-MR4U CC2674P10, update.slzb_mr4u_zigbee_firmware_2)
+        installed new firmware. Wait 60 s for the radio to boot, restart the
+        z2m add-on so it re-commissions the radio from its backup, and tell
+        Rich's iPhone.
+      mode: single
+      triggers:
+        - trigger: state
+          entity_id: update.slzb_mr4u_zigbee_firmware_2
+          attribute: installed_version
+      conditions:
+        - condition: template
+          value_template: >-
+            {{ trigger.from_state is not none and trigger.to_state is not none
+               and trigger.from_state.attributes.installed_version not in [none, '', 'unknown']
+               and trigger.to_state.attributes.installed_version not in [none, '', 'unknown']
+               and trigger.from_state.attributes.installed_version
+                   != trigger.to_state.attributes.installed_version }}
+      variables:
+        fw_from: "{{ trigger.from_state.attributes.installed_version }}"
+        fw_to: "{{ trigger.to_state.attributes.installed_version }}"
+      actions:
+        - delay:
+            seconds: 60
+        - action: input_text.set_value
+          target:
+            entity_id: input_text.zigbee_watchdog_last_action_kind
+          data:
+            value: "addon_restart (coordinator fw {{ fw_from }} -> {{ fw_to }})"
+        - action: input_datetime.set_datetime
+          target:
+            entity_id: input_datetime.zigbee_watchdog_last_action
+          data:
+            timestamp: "{{ as_timestamp(now()) }}"
+        - action: hassio.addon_restart
+          continue_on_error: true
+          data:
+            addon: 45df7312_zigbee2mqtt
+        - action: notify.mobile_app_iphone17pro
+          data:
+            title: "Zigbee coordinator firmware changed"
+            message: >-
+              The SLZB-MR4U radio updated itself ({{ fw_from }} -> {{ fw_to }}).
+              Restarted Zigbee2MQTT to re-commission it. Turn off firmware
+              auto-update on the SLZB (http://192.168.1.10) to stop this.
+            data:
+              tag: zigbee-coordinator-fw
