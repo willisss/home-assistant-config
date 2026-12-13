@@ -293,9 +293,9 @@ zigbee_watchdog:
                   {{ now().strftime('%Y-%m-%d %H:%M') }}; no auto-restart.
                 notification_id: zigbee_watchdog_mesh_down
 
-    # Root cause of the 2026-12-11 and 2026-12-14 outages: the SLZB-MR4U
-    # flashed new coordinator firmware on its own (20261124 -> 20261209 at
-    # 2026-12-11 14:48:40, -> 20261212 at 2026-12-14 05:58:57). The flash
+    # Root cause of the 2026-12-11 and 2026-12-14 outages: coordinator
+    # firmware updates installed from HA's update entity (20261124 -> 20261209
+    # at 2026-12-11 14:48:40, -> 20261212 at 2026-12-14 05:58:57). The flash
     # wipes the radio's network state but z2m keeps its TCP session, so every
     # send fails with INVALID_PARAM until z2m restarts and restores from
     # coordinator_backup.json. Restart z2m as soon as the version changes
@@ -303,8 +303,8 @@ zigbee_watchdog:
     - id: zigbee_watchdog_coordinator_fw_changed
       alias: "Zigbee2MQTT - restart after coordinator firmware change"
       description: >-
-        The coordinator radio (SLZB-MR4U CC2674P10, update.slzb_mr4u_zigbee_firmware_2)
-        installed new firmware. Wait 60 s for the radio to boot, restart the
+        New firmware was installed on the coordinator radio (SLZB-MR4U
+        CC2674P10, update.slzb_mr4u_zigbee_firmware_2). Wait 60 s for the radio to boot, restart the
         z2m add-on so it re-commissions the radio from its backup, and tell
         Rich's iPhone.
       mode: single
@@ -344,8 +344,7 @@ zigbee_watchdog:
           data:
             title: "Zigbee coordinator firmware changed"
             message: >-
-              The SLZB-MR4U radio updated itself ({{ fw_from }} -> {{ fw_to }}).
-              Restarted Zigbee2MQTT to re-commission it. Turn off firmware
-              auto-update on the SLZB (http://192.168.1.10) to stop this.
+              SLZB-MR4U coordinator firmware changed ({{ fw_from }} -> {{ fw_to }}).
+              Restarted Zigbee2MQTT so the radio rejoins the mesh.
             data:
               tag: zigbee-coordinator-fw
