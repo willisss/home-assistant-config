@@ -12,10 +12,10 @@ import os
 import threading
 import time
 
-from planner import optimise, add_ev_envelope
+from planner import optimise, add_ev_envelope, peak_reserve
 from sources import RawClient, bootstrap, build_profile, make_slots, inventory, fuse_ev, EVIDENCE_NAMES
 
-VERSION='0.1.7'
+VERSION='0.1.8'
 PRICE_GAP_BLOCKERS={'current_price_interval_invalid','price_missing_now'}
 PROMOTION_BLOCKERS=[
     'observer_has_no_actuator_adapter', 'prospective_soak_not_accepted',
@@ -112,7 +112,7 @@ class Shadow:
                 ev=fuse_ev(states,now,self.policy)
                 central=add_ev_envelope(make_slots(states,self.profile,now,self.policy),ev,e/self.policy['capacity_kwh']*100,self.policy)
                 stress=add_ev_envelope(make_slots(states,self.profile,now,self.policy,True),ev,e/self.policy['capacity_kwh']*100,self.policy)
-                plan=optimise(central,e,f,c,self.policy,self.advice)
+                plan=optimise(central,e,f,c,self.policy,self.advice,peak_reserve(central,self.policy,stress))
                 stressed=optimise(stress,e,f,c,self.policy)
                 if self.advice is None or plan['advisory_mode']!=self.advice[0]:
                     self.advice=(plan['advisory_mode'],now)

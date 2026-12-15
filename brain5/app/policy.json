@@ -42,5 +42,6 @@
   "advice_hold_window_s": 3600,
   "advice_hold_min_kw": 0.5,
   "advice_hold_price_tolerance": 0.04,
-  "advice_min_hold_s": 900
+  "advice_min_hold_s": 900,
+  "peak_reserve_buy": 0.3
 }

@@ -196,6 +196,25 @@ every charge. 30 tests pass; the recorded
 
 Rollback: `git checkout 42e0cf0 -- brain5/app` then `brain5/deploy.sh`.
 
+### Update 0.1.8 — 15 December 2026 (peak reserve)
+
+On 15 Dec (all-day control) Brain5 sold about 24 kWh at 26–35c from 17:05 and
+was down to ~9 kWh by 20:00 on a hot night. A replay from HA history showed the
+plan was sound: it ran the house from the battery through the peak, then
+bought overnight at 22–25c and recharged at 3–8c the next day (+$4.20 vs self
+use after wear). But nothing stopped a plan from selling to the floor just
+before a late-evening spike.
+
+0.1.8 adds `planner.peak_reserve()`: while the buy price stays at or above
+`peak_reserve_buy` (0.30), the plan may not discharge to the grid below
+floor + the energy needed to run the house until that high-price run ends,
+using the stress forecast (p90 load, p10 solar, EV excluded). Self use is
+never limited, so the baseline stays admissible and the reserve never causes
+grid charging. On the 15 Dec 17:06 replay it did not bind (4.8 kWh spare vs
+~2 kWh needed). 37 tests pass.
+
+Rollback: `git checkout d296668 -- brain5/app` then `brain5/deploy.sh`.
+
 ### Update 0.1.7 — 9 December 2026 (advice hysteresis)
 
 0.1.6 still flipped: `sensor.brain5_mode_held` changed 99 times between 7 Dec

@@ -19,7 +19,7 @@ from unittest.mock import patch
 
 ROOT=Path(__file__).resolve().parents[1]
 sys.path.insert(0,str(ROOT))
-from planner import Slot, flow, optimise, ev_advice, advise
+from planner import Slot, flow, optimise, ev_advice, advise, peak_reserve
 from sources import (IDS, HISTORY_IDS, RawClient, make_slots, inventory, fuse_ev,
                      build_profile, bootstrap, price_rows, clean_channel)
 from app import Shadow, public_result, read_json, handler
@@ -456,6 +456,48 @@ class Runtime(unittest.TestCase):
         manifest=json.loads((ROOT/'config.json').read_text())
         for capability in ('map','devices','privileged','docker_api','host_network','ports'):
             self.assertNotIn(capability,manifest)
+
+
+class PeakReserve(unittest.TestCase):
+    """0.1.8: keep enough to run the house through the rest of a high-price run."""
+    P=dict(POLICY,peak_reserve_buy=.30,wear_cost_per_kwh=0.)
+
+    def evening(self):
+        # Two 1 h peak slots at 45c buy / 35c sell, then cheap 15c / 5c slots.
+        h=3600
+        return [Slot(0,h,.45,.35,0,1),Slot(h,2*h,.45,.35,0,1),
+                Slot(2*h,3*h,.15,.05,0,1),Slot(3*h,4*h,.15,.05,0,1)]
+
+    def test_reserve_covers_rest_of_run_only(self):
+        slots=self.evening();eta=math.sqrt(self.P['round_trip_efficiency'])
+        r=peak_reserve(slots,self.P)
+        self.assertAlmostEqual(r[0],1/eta)   # slot 1 still to cover
+        self.assertEqual(r[1:],[0.,0.,0.])   # run over after slot 1
+
+    def test_stress_load_is_used(self):
+        slots=self.evening();stress=[replace(s,load_kw=2) for s in slots]
+        eta=math.sqrt(self.P['round_trip_efficiency'])
+        self.assertAlmostEqual(peak_reserve(slots,self.P,stress)[0],2/eta)
+
+    def test_disabled_without_threshold(self):
+        p=dict(POLICY);p.pop('peak_reserve_buy',None)
+        self.assertEqual(peak_reserve(self.evening(),p),[0.]*4)
+
+    def test_optimiser_keeps_reserve_when_selling(self):
+        slots=self.evening();floor,cap=4.,40.
+        free=optimise(slots,20,floor,cap,self.P)
+        kept=optimise(slots,20,floor,cap,self.P,reserve=peak_reserve(slots,self.P))
+        self.assertGreater(free['schedule'][0]['export_kwh'],kept['schedule'][0]['export_kwh']-1e-9)
+        eta=math.sqrt(self.P['round_trip_efficiency'])
+        self.assertGreaterEqual(kept['schedule'][0]['energy_kwh'],floor+1/eta-1e-6)
+        # Self use is not limited: the house still runs from the battery in slot 1.
+        self.assertAlmostEqual(kept['schedule'][1]['import_kwh'],0.,places=6)
+
+    def test_reserve_never_forces_grid_charging(self):
+        # Starting below the reserve must not buy at peak prices to fill it.
+        slots=self.evening()
+        plan=optimise(slots,5,4.,40.,self.P,reserve=peak_reserve(slots,self.P))
+        self.assertLessEqual(plan['schedule'][0]['battery_ac_kwh'],1e-9)
 
 
 if __name__=='__main__':unittest.main()

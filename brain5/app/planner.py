@@ -109,7 +109,30 @@ def baseline(slots, initial, floor, ceiling, p):
     return rows
 
 
-def optimise(slots, initial, floor, ceiling, p, prev_advice=None):
+def peak_reserve(slots, p, stress=None):
+    """DC kWh to keep above the floor at the end of each slot, for selling.
+
+    While the buy price stays at or above peak_reserve_buy, keep enough to run
+    the house from the battery until that run of slots ends, using the stress
+    (p90 load, p10 solar) forecast. It limits only discharging to the grid, so
+    a spike late in the peak never meets an empty battery. EV charging is
+    left out: it is deferrable. 15 Dec 2026: the plan sold down to ~9 kWh by
+    20:00 on a hot night with nothing held back for a late spike."""
+    price = float(p.get('peak_reserve_buy', math.inf))
+    eta = math.sqrt(p['round_trip_efficiency'])
+    src = stress or slots
+    need = []
+    for s in slots:
+        t = next((x for x in src if x.start <= s.start + 1e-6 < x.end), s)
+        need.append(max(0., t.load_kw - t.solar_kw)*s.hours/eta)
+    out, r = [0.]*len(slots), 0.
+    for k in range(len(slots)-1, -1, -1):
+        out[k] = r
+        r = need[k] + r if slots[k].buy >= price else 0.
+    return out
+
+
+def optimise(slots, initial, floor, ceiling, p, prev_advice=None, reserve=None):
     validate(p, slots, initial, floor, ceiling)
     reference = baseline(slots, initial, floor, ceiling, p)
     terminal = reference[-1]['energy_kwh']
@@ -127,7 +150,8 @@ def optimise(slots, initial, floor, ceiling, p, prev_advice=None):
     eta = math.sqrt(p['round_trip_efficiency'])
     # Battery wear: AUD per kWh of stored-energy movement (charge or discharge).
     wear = float(p.get('wear_cost_per_kwh', 0.0))
-    for s in slots:
+    for k, s in enumerate(slots):
+        keep = floor + reserve[k] if reserve else None
         next_costs, back = {}, {}
         for i, (cost, throughput) in costs.items():
             energy = nodes[i]
@@ -137,6 +161,11 @@ def optimise(slots, initial, floor, ceiling, p, prev_advice=None):
                 delta = nodes[j]-energy
                 f = flow(s, delta, p)
                 if f is None:
+                    continue
+                # Peak reserve: no selling from the battery below it. Self
+                # use is never limited, so the baseline path stays admissible.
+                if (keep is not None and delta < 0 and f['export_kwh'] > 1e-9
+                        and nodes[j] < keep - 1e-9):
                     continue
                 score = (cost+f['cost']+wear*abs(delta), throughput+abs(delta))
                 old = next_costs.get(j)
