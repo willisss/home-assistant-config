@@ -3897,3 +3897,29 @@
   - action: script.lounge_tv_show_cameras
   mode: single
   initial_state: false
+- id: '1797339062690'
+  alias: 'Bedroom AC: fan to auto (one-off 16 Dec 00:50)'
+  description: 'One-off at Rich''s request on 15 Dec 2026: two hours after 22:50,
+    set the master bedroom IR aircon fan to auto, then disable itself. Skips if the
+    AC is off so IR does not turn it back on. Safe to delete afterwards.'
+  triggers:
+  - trigger: time
+    at: 00:50:00
+  conditions: []
+  actions:
+  - if:
+    - condition: not
+      conditions:
+      - condition: state
+        entity_id: climate.master_bedroom_ir
+        state: 'off'
+    then:
+    - action: climate.set_fan_mode
+      target:
+        entity_id: climate.master_bedroom_ir
+      data:
+        fan_mode: auto
+  - action: automation.turn_off
+    target:
+      entity_id: automation.bedroom_ac_fan_to_auto_one_off_16_dec_00_50
+  mode: single
