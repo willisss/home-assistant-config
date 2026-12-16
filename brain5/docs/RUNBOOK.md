@@ -196,6 +196,26 @@ every charge. 30 tests pass; the recorded
 
 Rollback: `git checkout 42e0cf0 -- brain5/app` then `brain5/deploy.sh`.
 
+### Update 0.1.9 — 17 December 2026 (overnight reserve)
+
+The battery ran empty at about 02:30 on both 15–16 and 16–17 Dec, and the house
+then ran from the grid until morning at 22–28c. 0.1.8's reserve only covered a
+run of slots with buy ≥ 30c, so the 22–26c night was never protected: on 16 Dec
+the plan sold down to ~5 kWh by 20:00. Rich asked for a better overnight
+reserve.
+
+0.1.9 changes only policy: `peak_reserve_buy` 0.30 → 0.20. The evening peak and
+the overnight 21–26c run now count as one run, so the plan keeps enough (p90
+load) to run the house from the battery until the price drops below 20c in the
+morning. It still limits only selling; it never grid-charges to build a
+reserve. Replay of 16 Dec 17:00 (`brain5/tools/replay.py`, with Solcast rebuilt
+from its own cache): 30c kept 5.0 kWh at 21:00 and ran out overnight; 20c keeps
+16.6 kWh at 21:00, 8.8 kWh at 04:00 and 4.8 kWh at 06:00. Planned benefit falls
+$3.10 → $2.33 for the day (less evening export). 22c was nearly the same
+($2.39) but overnight prices dip to 21c, which would end the run early.
+
+Rollback: set `peak_reserve_buy` back to 0.3 (or `git checkout 3e83377 -- brain5/app`) then `brain5/deploy.sh`.
+
 ### Update 0.1.8 — 15 December 2026 (peak reserve)
 
 On 15 Dec (all-day control) Brain5 sold about 24 kWh at 26–35c from 17:05 and
