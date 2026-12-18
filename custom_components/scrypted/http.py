@@ -17,7 +17,6 @@ from aiohttp.web_exceptions import (
     HTTPBadGateway,
     HTTPBadRequest,
     HTTPNotFound,
-    HTTPUnauthorized,
 )
 from multidict import CIMultiDict
 from yarl import URL
@@ -153,6 +152,17 @@ def _entry_base_url(host: str) -> str:
     return f"https://{ip}:{port}"
 
 
+def proxy_entry_id(entry_id: str) -> str:
+    """Return an entry ID as it appears in browser-facing proxy URLs.
+
+    Home Assistant generates config entry IDs as uppercase ULIDs, but the
+    side panel is registered under a lowercase path and the Scrypted NVR UI
+    derives that panel path from the proxy URL it was loaded from. Lowercasing
+    the ID everywhere keeps the two in agreement.
+    """
+    return entry_id.lower()
+
+
 class ScryptedView(HomeAssistantView):
     """Proxy a config entry's Scrypted server for the panel, cards and media.
 
@@ -203,10 +213,17 @@ class ScryptedView(HomeAssistantView):
         )
 
     def _get_entry(self, entry_id: str) -> ConfigEntry:
-        """Return a set-up entry, or 404 without echoing the ID into logs."""
-        if (entry := self.hass.data.get(DOMAIN, {}).get(entry_id)) is None:
-            raise HTTPNotFound()
-        return entry
+        """Return a set-up entry, or 404 without echoing the ID into logs.
+
+        Browser-facing URLs use the lowercase form from proxy_entry_id while
+        the configured entries use Home Assistant's generated ID, so compare
+        case-insensitively.
+        """
+        wanted = proxy_entry_id(entry_id)
+        for configured_id, entry in self.hass.data.get(DOMAIN, {}).items():
+            if proxy_entry_id(configured_id) == wanted:
+                return entry
+        raise HTTPNotFound()
 
     @staticmethod
     def _create_url(entry: ConfigEntry, path: str) -> str:
@@ -236,8 +253,12 @@ class ScryptedView(HomeAssistantView):
                     },
                 )
 
+            # Returned, never raised: Home Assistant's ban middleware counts a
+            # raised 401 as a failed login and bans the caller after a few,
+            # and a page whose session lapsed (a laptop waking, a phone in a
+            # pocket) sends several of these from the user's own device.
             if not self._is_authorized(request):
-                raise HTTPUnauthorized()
+                return web.Response(status=401, text="401: Unauthorized")
             entry = self._get_entry(entry_id)
 
             if path == ENTRYPOINT_HTML_FILENAME:
@@ -248,8 +269,9 @@ class ScryptedView(HomeAssistantView):
                     (await self.entrypoint_html)
                     .replace("__DOMAIN__", DOMAIN)
                     # The registered ID, never the request's: it lands in a
-                    # script.
-                    .replace("__ENTRY_ID__", entry.entry_id)
+                    # script. Lowercased like every proxy URL it is compared
+                    # against.
+                    .replace("__ENTRY_ID__", proxy_entry_id(entry.entry_id))
                     .replace("__UI__", "nvr" if nvr else "core")
                 )
                 return web.Response(
